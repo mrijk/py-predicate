@@ -4,6 +4,7 @@ from typing import Annotated
 
 import typer
 
+from predicate import ge_p
 from predicate.coverage.purity import (
     FunctionInfo,
     ModuleInfo,
@@ -31,7 +32,7 @@ def purity(
     exercise: Annotated[bool, typer.Option("--exercise", help="Also exercise each function in a sandbox")] = False,
     calls: Annotated[int, typer.Option("--calls", "-n", help="Generated calls per function")] = 10,
     timeout: Annotated[float, typer.Option(help="Seconds before an exercised function is killed")] = 10.0,
-    jobs: Annotated[int, typer.Option("--jobs", "-j", help="Functions exercised in parallel")] = 4,
+    jobs: Annotated[int, typer.Option("--jobs", "-j", min=1, help="Functions exercised in parallel"), ge_p(1)] = 4,
     failed: Annotated[
         bool, typer.Option("--failed", help="With --exercise: only list/snapshot failed exercises")
     ] = False,
