@@ -1,7 +1,8 @@
 import math
 from dataclasses import dataclass, field
-from typing import Any, override
+from typing import Annotated, Any, override
 
+from predicate.ge_predicate import ge_p
 from predicate.predicate import Explanation, Predicate
 
 
@@ -10,8 +11,8 @@ class IsClosePredicate[T](Predicate[T]):
     """A predicate class that models approximate float equality."""
 
     target: float
-    rel_tol: float = field(default=1e-9)
-    abs_tol: float = field(default=0.0)
+    rel_tol: Annotated[float, ge_p(0.0)] = field(default=1e-9)  # math.isclose rejects negative tolerances
+    abs_tol: Annotated[float, ge_p(0.0)] = field(default=0.0)
 
     def __call__(self, x: float) -> bool:
         return math.isclose(x, self.target, rel_tol=self.rel_tol, abs_tol=self.abs_tol)
@@ -29,6 +30,8 @@ class IsClosePredicate[T](Predicate[T]):
         return {"reason": f"{x} is not close to {self.target!r}"}
 
 
-def is_close_p(target: float, *, rel_tol: float = 1e-9, abs_tol: float = 0.0) -> IsClosePredicate[Any]:
+def is_close_p(
+    target: float, *, rel_tol: Annotated[float, ge_p(0.0)] = 1e-9, abs_tol: Annotated[float, ge_p(0.0)] = 0.0
+) -> IsClosePredicate[Any]:
     """Return True if the value is approximately equal to target, otherwise False."""
     return IsClosePredicate(target=target, rel_tol=rel_tol, abs_tol=abs_tol)

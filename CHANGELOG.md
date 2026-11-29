@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- fix generate_true hanging for gt_p, ge_p, lt_p and le_p with bounds far from 0 (#441)
+- is_close_p only accepts non-negative rel_tol and abs_tol
 - fix is_normal_p false-value generation getting stuck on infinities before reaching NaN and subnormal values
 - recur_p and mutual_recur_p: the `predicate_0` argument is replaced by a plain `empty: bool = True` (the result for empty input; a predicate could never be applied to a missing element)
 - generate_true and generate_false support for recur_p
