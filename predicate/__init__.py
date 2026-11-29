@@ -1,6 +1,6 @@
 """The py-predicate module."""
 
-__version__ = "1.12.0"
+__version__ = "1.13.0"
 
 from predicate.accepts_predicate import accepts_p
 from predicate.all_predicate import all_p

@@ -30,6 +30,7 @@ from collections.abc import (
     Set,
     Sized,
 )
+from contextlib import suppress
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
 from enum import Enum
@@ -489,10 +490,8 @@ def generate_unique(predicate: UniquePredicate[Any], *, value_p: Predicate[Any] 
         values_by_key: dict[object, Any] = {}
         for value in batch:
             key = value if predicate.key is None else predicate.key(value)
-            try:
+            with suppress(TypeError):  # an unhashable key can't be deduplicated: skip the value
                 values_by_key.setdefault(key, value)
-            except TypeError:
-                continue
         yield list(values_by_key.values())
 
 

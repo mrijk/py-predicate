@@ -1,15 +1,5 @@
 [
   {
-    "path": "predicate/generator/generate_true.py",
-    "file_name": "generate_true.py",
-    "functions": [
-      {
-        "name": "generate_unique",
-        "complexity": 11
-      }
-    ]
-  },
-  {
     "path": "predicate/optimizer/and_optimizer.py",
     "file_name": "and_optimizer.py",
     "functions": [

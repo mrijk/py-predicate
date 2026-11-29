@@ -1,25 +1,17 @@
 from inspect import Parameter
 from typing import Any, AsyncIterator, Callable, Iterator, TypeVar, get_origin
 
-from more_itertools import take
-
 from predicate import always_true_p, is_instance_p
 from predicate.predicate import Predicate
 from predicate.spec.exercise_helpers import (
-    GENERATOR_ITEMS,
-    call_args,
-    check_exception,
+    async_run_exercise,
     check_signature_against_spec,
     exercise_param_predicate,
-    generate_values,
     get_return_predicate,
     is_skipped_param,
     no_spec_error,
     resolved_signature,
-    take_async,
-    verify_items,
-    verify_result,
-    yield_predicate,
+    run_exercise,
 )
 from predicate.spec.spec import Spec
 
@@ -70,48 +62,8 @@ def _resolve_class_spec(f: Callable[..., Any], spec: Spec | None) -> Spec:
 
 
 def exercise_class(f: Callable[..., Any], spec: Spec | None, n: int) -> Iterator[tuple[Any, ...]]:
-    spec = _resolve_class_spec(f, spec)
-    return_p, values = generate_values(spec, n)
-    sig = resolved_signature(f.__call__)  # type: ignore
-    item_p = yield_predicate(f.__call__)  # type: ignore[operator]
-
-    for value in values:
-        args, kwargs = call_args(sig, value)
-        try:
-            result = f(*args, **kwargs)
-            # A generator's body only runs when it's iterated, so take its items here (#380)
-            items = take(GENERATOR_ITEMS, result) if item_p is not None else None
-        except Exception as exc:
-            yield tuple(value.values()), check_exception(spec, value, exc)
-            continue
-        verify_result(spec, return_p, value, result, sig)
-        if item_p is not None and items is not None:
-            verify_items(item_p, value, items)
-            result = items
-        yield tuple(value.values()), result
+    return run_exercise(f, f.__call__, _resolve_class_spec(f, spec), n)  # type: ignore[operator]
 
 
-async def async_exercise_class(f: Callable[..., Any], spec: Spec | None, n: int) -> AsyncIterator[tuple[Any, ...]]:
-    spec = _resolve_class_spec(f, spec)
-    return_p, values = generate_values(spec, n)
-    sig = resolved_signature(f.__call__)  # type: ignore
-    item_p = yield_predicate(f.__call__)  # type: ignore[operator]
-
-    for value in values:
-        args, kwargs = call_args(sig, value)
-        try:
-            if item_p is None:
-                result = await f(*args, **kwargs)
-                items = None
-            else:
-                # An async generator function isn't awaited: its items are taken, which runs its body (#380)
-                result = f(*args, **kwargs)
-                items = await take_async(result, GENERATOR_ITEMS)
-        except Exception as exc:
-            yield tuple(value.values()), check_exception(spec, value, exc)
-            continue
-        verify_result(spec, return_p, value, result, sig)
-        if item_p is not None and items is not None:
-            verify_items(item_p, value, items)
-            result = items
-        yield tuple(value.values()), result
+def async_exercise_class(f: Callable[..., Any], spec: Spec | None, n: int) -> AsyncIterator[tuple[Any, ...]]:
+    return async_run_exercise(f, f.__call__, _resolve_class_spec(f, spec), n)  # type: ignore[operator]
