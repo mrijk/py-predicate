@@ -1259,7 +1259,11 @@ def generate_list_of_p(
 ) -> Iterator[Any]:
     predicate = list_of_predicate.predicate
 
-    yield from (take(length, generate_true(predicate)) for length in random_lengths(length_p))
+    for length in random_lengths(length_p):
+        true_values = take(length, values_or_nothing(generate_true(predicate)))
+        if len(true_values) < length:  # the predicate can't be true that often (#454)
+            return
+        yield true_values
 
 
 @generate_true.register(TupleOfPredicate)
