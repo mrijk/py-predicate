@@ -1,7 +1,7 @@
 import asyncio
 import sys
 from functools import partial
-from typing import Any
+from typing import Any, Protocol
 
 import pytest
 
@@ -763,3 +763,21 @@ def test_postcondition_receives_snapshot_of_original_argument():
 
     assert result is None
     assert items == [1, 2, 42]
+
+
+def test_instrument_protocol_without_runtime_checkable():
+    # #378: a working call is no longer rejected with a TypeError from isinstance()
+    class Closer(Protocol):
+        def close(self) -> None: ...
+
+    class File:
+        def close(self) -> None: ...
+
+    @instrument
+    def shutdown(resource: Closer) -> str:
+        resource.close()
+        return "closed"
+
+    assert shutdown(File()) == "closed"
+    with pytest.raises(SpecViolationError):
+        shutdown(3)

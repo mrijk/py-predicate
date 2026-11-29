@@ -1,3 +1,5 @@
+from typing import Protocol
+
 import pytest
 from more_itertools import one
 
@@ -44,3 +46,44 @@ def test_is_instance_consumes(iterable, expected_end):
 
 def test_is_instance_klass():
     assert is_instance_p(int).klass == (int,)
+
+
+def test_is_instance_p_protocol_without_runtime_checkable():
+    # #378, #468: isinstance() refuses such a protocol, so its members are checked instead
+    class Closer(Protocol):
+        def close(self): ...
+
+    class File:
+        def close(self): ...
+
+    predicate = is_instance_p(Closer)
+
+    assert predicate(File())
+    assert not predicate(1)
+
+
+def test_is_instance_p_protocol_with_data_member():
+    class Edge(Protocol):
+        size: int | None
+
+    class Sized:
+        size = 3
+
+    predicate = is_instance_p(Edge)
+
+    assert predicate(Sized())
+    assert not predicate(1)
+
+
+def test_is_instance_p_protocol_among_classes():
+    class Closer(Protocol):
+        def close(self): ...
+
+    class File:
+        def close(self): ...
+
+    predicate = is_instance_p(int, Closer)
+
+    assert predicate(1)
+    assert predicate(File())
+    assert not predicate("x")

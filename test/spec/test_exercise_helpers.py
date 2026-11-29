@@ -17,6 +17,7 @@ from typing import (
     NewType,
     NoReturn,
     NotRequired,
+    Protocol,
     Required,
     TextIO,
     Tuple,
@@ -24,6 +25,7 @@ from typing import (
     TypeVar,
     Unpack,
     get_args,
+    runtime_checkable,
 )
 
 import pytest
@@ -52,6 +54,41 @@ from predicate.spec.exercise_helpers import (
 from predicate.spec.instrument import instrument
 from predicate.spec.spec import SpecViolationError
 from spec.test_functions.typed_dicts_postponed import Options
+
+
+class _Closer(Protocol):
+    def close(self) -> None: ...
+
+
+@runtime_checkable
+class _RuntimeCloser(Protocol):
+    def close(self) -> None: ...
+
+
+class _File:
+    def close(self) -> None: ...
+
+
+def test_annotation_to_predicate_protocol_without_runtime_checkable():
+    # #378: isinstance() refuses such a protocol, so its members are checked instead
+    predicate = annotation_to_predicate(_Closer)
+
+    assert predicate(_File())
+    assert not predicate(3)
+
+
+def test_annotation_to_predicate_runtime_checkable_protocol():
+    predicate = annotation_to_predicate(_RuntimeCloser)
+
+    assert predicate(_File())
+    assert not predicate(3)
+
+
+def test_annotation_to_predicate_collection_of_protocol():
+    predicate = annotation_to_predicate(collections.abc.Sequence[_Closer])
+
+    assert predicate([_File()])
+    assert not predicate([3])
 
 
 def test_annotation_to_predicate_set():

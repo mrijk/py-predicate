@@ -4,14 +4,21 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import PurePath
 from types import ModuleType
-from typing import Annotated, Any, Hashable, TypeGuard, get_origin, override
+from typing import Annotated, Any, Hashable, Protocol, TypeGuard, get_origin, override
 from uuid import UUID
 
 from predicate import always_false_p
 from predicate.ge_predicate import ge_p
 from predicate.has_length_predicate import has_length_p
 from predicate.helpers import join_with_or
+from predicate.implements_protocol_predicate import implements_protocol_p
 from predicate.predicate import Explanation, Predicate
+
+
+def _is_instance(x: object, klass: type) -> bool:
+    if issubclass(klass, Protocol):
+        return implements_protocol_p(klass)(x)
+    return isinstance(x, klass)
 
 
 @dataclass
@@ -26,7 +33,11 @@ class IsInstancePredicate[T](Predicate[T]):
             return False
         if (origin := get_origin(self.instance_klass[0])) is not None:
             return isinstance(x, origin)
-        return isinstance(x, self.instance_klass)
+        try:
+            return isinstance(x, self.instance_klass)
+        except TypeError:
+            # isinstance() refuses a protocol that isn't @runtime_checkable: check its members instead (#378)
+            return any(_is_instance(x, klass) for klass in self.instance_klass)
 
     def __repr__(self) -> str:
         name = self.instance_klass[0].__name__
