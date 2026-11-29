@@ -1,6 +1,17 @@
 # CHANGELOG.md
 
 
+## 1.13.0
+
+Features:
+
+- exercise supports `snapshot` for callable classes: `fn` and `fn_p` receive `old`, as for functions
+
+Changes:
+
+- exercise: a missing or invalid spec is raised when `exercise` is called, not on the first iteration
+- exercise_function and exercise_class share one implementation
+
 ## 1.12.0
 
 Features:

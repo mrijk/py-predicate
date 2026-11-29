@@ -17,6 +17,7 @@ from typing import (
     Annotated,
     Any,
     AsyncIterable,
+    AsyncIterator,
     BinaryIO,
     Callable,
     Final,
@@ -828,6 +829,68 @@ def verify_items[T](item_p: Predicate[Any], value: dict[str, Any], items: list[T
     items_p = all_p(item_p)
     if not items_p(items):
         raise SpecViolationError(f"Not conform spec: yielded {explain(items_p, items)} for inputs {value}")
+
+
+def verified_result(
+    spec: Spec,
+    return_p: Predicate[Any],
+    item_p: Predicate[Any] | None,
+    value: dict[str, Any],
+    sig: Signature,
+    old: dict[str, Any],
+    result: Any,
+    items: list[Any] | None,
+) -> Any:
+    """Check an exercised call's result (or the items of a generator's) against the spec, and return what to yield."""
+    verify_result(spec, return_p, value, result, sig, old)
+    if item_p is None or items is None:
+        return result
+    verify_items(item_p, value, items)
+    return items
+
+
+def run_exercise(f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int) -> Iterator[tuple[Any, ...]]:
+    """Call f with n generated inputs and check each result; target is what carries f's signature."""
+    return_p, values = generate_values(spec, n)
+    sig = resolved_signature(target)
+    item_p = yield_predicate(target)
+
+    for value in values:
+        args, kwargs = call_args(sig, value)
+        old = capture_old(spec, value)
+        try:
+            result = f(*args, **kwargs)
+            # A generator's body only runs when it's iterated, so take its items here (#380)
+            items = take(GENERATOR_ITEMS, result) if item_p is not None else None
+        except Exception as exc:
+            yield tuple(value.values()), check_exception(spec, value, exc)
+        else:
+            yield tuple(value.values()), verified_result(spec, return_p, item_p, value, sig, old, result, items)
+
+
+async def async_run_exercise(
+    f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int
+) -> AsyncIterator[tuple[Any, ...]]:
+    """Call f like run_exercise does, for an async f."""
+    return_p, values = generate_values(spec, n)
+    sig = resolved_signature(target)
+    item_p = yield_predicate(target)
+
+    for value in values:
+        args, kwargs = call_args(sig, value)
+        old = capture_old(spec, value)
+        try:
+            if item_p is None:
+                result = await f(*args, **kwargs)
+                items = None
+            else:
+                # An async generator function isn't awaited: its items are taken, which runs its body (#380)
+                result = f(*args, **kwargs)
+                items = await take_async(result, GENERATOR_ITEMS)
+        except Exception as exc:
+            yield tuple(value.values()), check_exception(spec, value, exc)
+        else:
+            yield tuple(value.values()), verified_result(spec, return_p, item_p, value, sig, old, result, items)
 
 
 def check_exception(spec: Spec, value: dict[str, Any], exc: Exception) -> Exception:

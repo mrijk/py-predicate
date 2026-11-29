@@ -3,7 +3,7 @@ from typing import Any, TypeGuard, TypeVar
 
 import pytest
 
-from predicate import ge_p, is_bool_p, is_float_p, is_int_p, pos_p, zero_p
+from predicate import ge_p, is_bool_p, is_float_p, is_int_p, is_list_of_p, pos_p, zero_p
 from predicate.predicate import Predicate
 from predicate.spec.exercise import Spec, exercise
 from predicate.spec.spec import InvalidSpecError, SpecViolationError
@@ -328,3 +328,17 @@ async def test_exercise_async_class_raises_unexpected():
 
     with pytest.raises(SpecViolationError):
         [r async for r in exercise(Foo(), spec=spec)]
+
+
+def test_exercise_class_passes_old_to_fn_with_snapshot():
+    class Append:
+        def __call__(self, lst: list[int], x: int) -> None:
+            lst.append(x)
+
+    spec = {
+        "args": {"lst": is_list_of_p(is_int_p), "x": is_int_p},
+        "snapshot": {"lst": list.copy},
+        "fn": lambda lst, x, ret, old: len(lst) == len(old["lst"]) + 1,
+    }
+
+    assert len(list(exercise(Append(), spec, 5))) == 5
