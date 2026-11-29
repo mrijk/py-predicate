@@ -1,4 +1,5 @@
 import collections.abc
+import contextlib
 import inspect
 import io
 import random
@@ -186,10 +187,13 @@ def callable_name(f: Callable[..., Any]) -> str:
 
 
 def is_context_manager_function(f: Any) -> bool:
-    # contextlib doesn't mark the function, but __wrapped__ is the (async) generator function it decorated
+    # contextlib doesn't mark the function, but __wrapped__ is the (async) generator function it decorated. Other
+    # decorators (singledispatch, functools.wraps) set __wrapped__ too, so also require the wrapper to come from contextlib
     wrapped = getattr(f, "__wrapped__", None)
-    return (isgeneratorfunction(wrapped) or isasyncgenfunction(wrapped)) and not (
-        isgeneratorfunction(f) or isasyncgenfunction(f)
+    return (
+        (isgeneratorfunction(wrapped) or isasyncgenfunction(wrapped))
+        and not (isgeneratorfunction(f) or isasyncgenfunction(f))
+        and getattr(getattr(f, "__code__", None), "co_filename", None) == contextlib.__file__
     )
 
 
