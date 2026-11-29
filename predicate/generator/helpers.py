@@ -319,13 +319,15 @@ def random_strings_lower(v: str) -> Iterator[str]:
         yield v[:k] + (random.choice(lower) + _random_tail() if lower and random.random() < 0.5 else "")
 
 
-def random_floats(lower: float = -1e-6, upper: float = 1e6) -> Iterator[float]:
+def random_floats(lower: float = -1e6, upper: float = 1e6) -> Iterator[float]:
     if lower > upper:
         return  # an empty range, e.g. ge_lt_p(0.0, 0.0): no value fits, and the loop below would never yield
 
+    anchor = min(max(0.0, lower), upper)  # the point of the range closest to 0, so the windows can't miss the range
+
     def between(limit: float) -> Iterator[float]:
-        low = max(-limit, lower)
-        high = min(limit, upper)
+        low = max(anchor - limit, lower)
+        high = min(anchor + limit, upper)
         if high >= low:
             yield from (random.uniform(low, high) for _ in range(int(limit)))
 
@@ -339,9 +341,11 @@ def random_ints(lower: int = -sys.maxsize, upper: int = sys.maxsize, **_kwargs: 
     if lower > upper:
         return  # an empty range, e.g. ge_lt_p(0, 0): no value fits, and the loop below would never yield
 
+    anchor = min(max(0, lower), upper)  # the point of the range closest to 0, so the windows can't miss the range
+
     def between(limit: int) -> Iterator[int]:
-        low = max(-limit, lower)
-        high = min(limit, upper)
+        low = max(anchor - limit, lower)
+        high = min(anchor + limit, upper)
         if high >= low:
             yield from (random.randint(low, high) for _ in range(limit))
 

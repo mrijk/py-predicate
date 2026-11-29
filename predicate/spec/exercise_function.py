@@ -1,9 +1,10 @@
 from collections.abc import Mapping
-from inspect import Parameter
+from inspect import Parameter, Signature
 from typing import Any, AsyncIterator, Callable, Iterator
 
 from more_itertools import take
 
+from predicate.predicate import Predicate
 from predicate.spec.exercise_helpers import (
     GENERATOR_ITEMS,
     bind_shared_type_vars,
@@ -52,6 +53,23 @@ def _resolve_function_spec(f: Callable[..., Any], spec: Spec | None) -> Spec:
     return check_signature_against_spec(f, spec)
 
 
+def _verified_result(
+    spec: Spec,
+    return_p: Predicate[Any],
+    item_p: Predicate[Any] | None,
+    value: dict[str, Any],
+    sig: Signature,
+    old: dict[str, Any],
+    result: Any,
+    items: list[Any] | None,
+) -> Any:
+    verify_result(spec, return_p, value, result, sig, old)
+    if item_p is None or items is None:
+        return result
+    verify_items(item_p, value, items)
+    return items
+
+
 def exercise_function(f: Callable[..., Any], spec: Spec | None, n: int) -> Iterator[tuple[Any, ...]]:
     spec = _resolve_function_spec(f, spec)
     return_p, values = generate_values(spec, n)
@@ -67,12 +85,8 @@ def exercise_function(f: Callable[..., Any], spec: Spec | None, n: int) -> Itera
             items = take(GENERATOR_ITEMS, result) if item_p is not None else None
         except Exception as exc:
             yield tuple(value.values()), check_exception(spec, value, exc)
-            continue
-        verify_result(spec, return_p, value, result, sig, old)
-        if item_p is not None and items is not None:
-            verify_items(item_p, value, items)
-            result = items
-        yield tuple(value.values()), result
+        else:
+            yield tuple(value.values()), _verified_result(spec, return_p, item_p, value, sig, old, result, items)
 
 
 async def async_exercise_function(f: Callable[..., Any], spec: Spec | None, n: int) -> AsyncIterator[tuple[Any, ...]]:
@@ -94,9 +108,5 @@ async def async_exercise_function(f: Callable[..., Any], spec: Spec | None, n: i
                 items = await take_async(result, GENERATOR_ITEMS)
         except Exception as exc:
             yield tuple(value.values()), check_exception(spec, value, exc)
-            continue
-        verify_result(spec, return_p, value, result, sig, old)
-        if item_p is not None and items is not None:
-            verify_items(item_p, value, items)
-            result = items
-        yield tuple(value.values()), result
+        else:
+            yield tuple(value.values()), _verified_result(spec, return_p, item_p, value, sig, old, result, items)
