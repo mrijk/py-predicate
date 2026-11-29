@@ -145,6 +145,10 @@ def generate_all_p(
 ) -> Iterator[Any]:
     predicate = all_predicate.predicate
 
+    # No false item exists (e.g. always_true_p), so no iterable is false either (#388)
+    if not take(1, generate_false(predicate)):
+        return
+
     while True:
         yield _generate_at_least_one_false(predicate, length_p=length_p)
 
@@ -667,6 +671,10 @@ def generate_list_of_p(
     list_of_predicate: ListOfPredicate[Any], *, length_p: Predicate[Any] = default_at_least_one_length_p
 ) -> Iterator[Any]:
     predicate = list_of_predicate.predicate
+
+    # No false item exists (e.g. always_true_p), so no iterable is false either (#388)
+    if not take(1, generate_false(predicate)):
+        return
 
     while True:
         yield list(_generate_at_least_one_false(predicate, length_p=length_p))
