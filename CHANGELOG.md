@@ -1,20 +1,55 @@
 # CHANGELOG.md
 
 
-## Unreleased
-
-- fix generate_true hanging for gt_p, ge_p, lt_p and le_p with bounds far from 0 (#441)
-- is_close_p only accepts non-negative rel_tol and abs_tol
-- fix is_normal_p false-value generation getting stuck on infinities before reaching NaN and subnormal values
-- recur_p and mutual_recur_p: the `predicate_0` argument is replaced by a plain `empty: bool = True` (the result for empty input; a predicate could never be applied to a missing element)
-- generate_true and generate_false support for recur_p
+## 1.12.0
 
 Features:
 
-- new string predicate contains_p with matching and non-matching generators
-- is_int_str_p checks strings using Python int conversion, with true/false generators
+- purity analysis: new is_pure_p (with transitive impurity, reasons and categories) and a purity report CLI with sandboxed
+  `--exercise`, flaky detection, `--failed`, CI gates, JSON output and excludes
+- Hypothesis integration: from_predicate, given_predicate, from_spec and given_spec
+- Pydantic PredicateValidator (also available as `predicate.pydantic`) with JSON Schema generation
+- new string predicate contains_p, and case and whitespace string predicates
+- is_int_str_p checks strings using Python int conversion
+- new iterable uniqueness predicates
 - non_neg_p and non_pos_p comparison shortcuts include zero
 - float conveniences: is_integer_valued_p, is_within_p and is_probability_p
+- generate_true and generate_false for recur_p, CompPredicate, CompiledPredicate, Implies, IsSamePredicate, AcceptsPredicate,
+  IsValidSpecPredicate and is_partial_p
+- explain_failure for set, recur, lazy, this, root and accepts predicates; Explanation type alias for explain results
+- exercise checks the values yielded by a generator against its Iterator[T] return annotation (#263)
+- py.typed marker (PEP 561); strict mypy
+- graphviz is an optional dependency
+
+Breaking changes:
+
+- recur_p and mutual_recur_p: the `predicate_0` argument is replaced by a plain `empty: bool = True` (the result for empty
+  input; a predicate could never be applied to a missing element)
+- is_same is private
+- Predicate is an abstract base class
+- and_p, or_p and xor_p return their concrete types
+- is_close_p only accepts non-negative rel_tol and abs_tol
+
+Fixes:
+
+- generate_true hanging for gt_p, ge_p, lt_p and le_p with bounds far from 0 (#441)
+- generate_true and generate_false no longer loop forever when no value exists, e.g. for set_of, count, match, exactly,
+  struct, frozendict_of, has_key, xor, is_list_of_p of an unsatisfiable repeat (#454) and is_dict_of_p() (#455)
+- generate_false yields nothing for all_p and is_list_of_p of an always-true predicate (#388)
+- is_normal_p false-value generation getting stuck on infinities before reaching NaN and subnormal values
+- exercise and instrument: @contextmanager functions (#326), and only contextlib-wrapped generators are treated as context
+  managers (#456)
+- exercise: parameters that do not fit, protocol, abstract class, union and unhashable arguments, and keywords as generated
+  names; a missing ret accepts any result
+- accepts_p for or_p, xor_p and in_p; xor optimizer rule for p ^ (~p & q); overlapping ranges, ne(v), tautologies and
+  contradictions are optimized
+- to_latex passes the parameter through compound and set predicates
+- eq_p and ne_p explain_failure use the repr of x; CompPredicate.explain_failure explains fn(x)
+- IsSamePredicate.explain_failure compares truth tables
+
+## Earlier entries still listed as Unreleased (shipped in 1.9 to 1.11)
+
+Features:
 
 - new type check predicate is_frozendict_p (Python 3.15+, always False on older versions)
 - generator support for frozenset, frozendict, sentinel and template
