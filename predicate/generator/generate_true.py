@@ -42,6 +42,7 @@ from pathlib import PurePath
 from time import struct_time
 from types import CodeType, FrameType, ModuleType, NoneType, UnionType
 from typing import (
+    Annotated,
     Any,
     Final,
     ForwardRef,
@@ -665,10 +666,10 @@ def generate_recur(predicate: RecurPredicate[Any], *, length_p: Predicate[Any] =
         lengths = satisfying(lengths, lambda length: length > 0, FILTER_ATTEMPTS)
 
     for length, start in zip(lengths, starts, strict=False):
-        yield recur_values(predicate, length, start) if length else []
+        yield recur_values(predicate, length, start) if length > 0 else []
 
 
-def recur_values(predicate: RecurPredicate[Any], length: int, start: Any) -> list[Any]:
+def recur_values(predicate: RecurPredicate[Any], length: Annotated[int, ge_p(0)], start: Any) -> list[Any]:
     def chain_values(x: Any) -> Iterator[Any]:
         while True:
             yield x
