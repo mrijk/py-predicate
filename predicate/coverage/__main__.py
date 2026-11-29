@@ -1,16 +1,20 @@
 import json
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
 from predicate import ge_p
 from predicate.coverage.purity import (
+    DEFAULT_EXCLUDE,
     FunctionInfo,
     ModuleInfo,
     analyze,
+    by_package,
     count_flaky,
+    exercisable_percentage,
     failed_only,
+    percentage,
     summarize,
     summarize_exercise,
 )
@@ -37,26 +41,92 @@ def purity(
         bool, typer.Option("--failed", help="With --exercise: only list/snapshot failed exercises")
     ] = False,
     runs: Annotated[int, typer.Option(help="Times each function is exercised; differing results are flaky")] = 5,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the report as JSON instead of text")] = False,
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--exclude", help=f"Glob of files to skip, repeatable. Always skipped: {', '.join(DEFAULT_EXCLUDE)}"
+        ),
+    ] = None,
+    min_pure: Annotated[
+        float | None, typer.Option(min=0, max=100, help="Exit with 1 when less than this percentage is pure")
+    ] = None,
+    min_exercisable: Annotated[
+        float | None,
+        typer.Option(
+            min=0, max=100, help="With --exercise: exit with 1 when less than this percentage can be exercised"
+        ),
+    ] = None,
 ) -> None:
     """Report pure and impure public functions. Note: this imports (executes) the analyzed modules."""
-    if failed and not exercise:
-        raise typer.BadParameter("--failed needs --exercise")
+    if (failed or min_exercisable is not None) and not exercise:
+        raise typer.BadParameter("--failed and --min-exercisable need --exercise")
     if exercise:
         typer.echo(WARNING, err=True)
-    modules = analyze(path, exercise=exercise, calls=calls, timeout=timeout, jobs=jobs, runs=runs)
+    patterns = [*DEFAULT_EXCLUDE, *(exclude or [])]
+    modules = analyze(path, exercise=exercise, calls=calls, timeout=timeout, jobs=jobs, runs=runs, exclude=patterns)
     shown = failed_only(modules) if failed else modules
+    _output(modules, shown, exercise, as_json, snapshot)
+    _exit_on_failed_gates(_gate_failures(modules, min_pure, min_exercisable))
+
+
+def _output(
+    modules: list[ModuleInfo], shown: list[ModuleInfo], exercise: bool, as_json: bool, snapshot: Path | None
+) -> None:
     if snapshot is not None:
         snapshot.write_text(json.dumps(shown, indent=2) + "\n")
-    _report(modules, shown, exercise)
+    if as_json:
+        typer.echo(json.dumps({"summary": _summary(modules, exercise), "modules": shown}, indent=2))
+    else:
+        _report(modules, shown, exercise)
+
+
+def _exit_on_failed_gates(failures: list[str]) -> None:
+    for failure in failures:
+        typer.echo(failure, err=True)
+    if failures:
+        raise typer.Exit(1)
+
+
+def _summary(modules: list[ModuleInfo], exercise: bool) -> dict[str, Any]:
+    summary = summarize(modules)
+    result: dict[str, Any] = {**summary, "pure_percentage": percentage(summary["pure"], summary["total"])}
+    if exercise:
+        result |= {
+            "exercise": summarize_exercise(modules),
+            "flaky": count_flaky(modules),
+            "exercisable_percentage": exercisable_percentage(modules),
+        }
+    return result
+
+
+def _gate_failures(modules: list[ModuleInfo], min_pure: float | None, min_exercisable: float | None) -> list[str]:
+    summary = summarize(modules)
+    pure = percentage(summary["pure"], summary["total"])
+    exercisable = exercisable_percentage(modules)
+    return [
+        message
+        for message, failed in [
+            (f"FAIL: {pure:.1f}% pure, below --min-pure {min_pure}", min_pure is not None and pure < min_pure),
+            (
+                f"FAIL: {exercisable:.1f}% exercisable, below --min-exercisable {min_exercisable}",
+                min_exercisable is not None and exercisable < min_exercisable,
+            ),
+        ]
+        if failed
+    ]
 
 
 def _report(modules: list[ModuleInfo], shown: list[ModuleInfo], exercise: bool) -> None:
     summary = summarize(modules)
     total = summary["total"]
-    percentage = 100 * summary["pure"] / total if total else 0
-    typer.echo(f"{summary['pure']}/{total} public functions pure ({percentage:.0f}%), {summary['impure']} impure")
+    pure = percentage(summary["pure"], total)
+    typer.echo(f"{summary['pure']}/{total} public functions pure ({pure:.0f}%), {summary['impure']} impure")
     if exercise:
         typer.echo(f"exercise: {summarize_exercise(modules)}, {count_flaky(modules)} flaky")
+    typer.echo("by package:")
+    for package, counts in by_package(modules).items():
+        typer.echo(f"  {package}: {counts['pure']}/{counts['total']} pure")
     for module in shown:
         if "error" in module:
             typer.echo(f"{module['path']}: ERROR {module['error']}")

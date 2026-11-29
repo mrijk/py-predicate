@@ -4,6 +4,7 @@ import sys
 from collections import Counter
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from fnmatch import fnmatch
 from pathlib import Path
 from types import ModuleType
 from typing import Annotated, Any, NotRequired, Required, TypedDict, cast
@@ -42,6 +43,14 @@ class ModuleInfo(TypedDict):
     file_name: str
     functions: list[FunctionInfo]
     error: NotRequired[str]
+
+
+# Matched against the file name and against the path with a leading slash, so "*/test/*" also catches "test/x.py"
+DEFAULT_EXCLUDE = ("test_*.py", "*_test.py", "conftest.py", "*/test/*", "*/tests/*")
+
+
+def _excluded(file: Path, patterns: tuple[str, ...] | list[str]) -> bool:
+    return any(fnmatch(file.name, p) or fnmatch(f"/{file.as_posix()}", p) for p in patterns)
 
 
 def _package_name(file: Path) -> tuple[Path, str] | None:
@@ -125,13 +134,14 @@ def analyze(
     timeout: float = 10.0,
     jobs: Annotated[int, ge_p(1)] = 4,
     runs: int = 5,
+    exclude: tuple[str, ...] | list[str] = DEFAULT_EXCLUDE,
 ) -> list[ModuleInfo]:
     """Report the purity of all public module-level functions found under path. Imports (executes) the modules.
 
-    With exercise=True each function is also exercised `runs` times in a sandboxed subprocess, see
+    Files matching an exclude glob are skipped, unless path is that single file. With exercise=True each function is also exercised `runs` times in a sandboxed subprocess, see
     predicate.coverage.sandbox.
     """
-    files = [path] if path.is_file() else sorted(path.rglob("*.py"))
+    files = [path] if path.is_file() else [f for f in sorted(path.rglob("*.py")) if not _excluded(f, exclude)]
     modules = [_analyze_file(file) for file in files]
     if exercise:
         targets = [(Path(m["path"]), f) for m in modules for f in m["functions"]]
@@ -170,3 +180,23 @@ def failed_only(modules: list[ModuleInfo]) -> list[ModuleInfo]:
         for m in modules
     ]
     return [m for m in kept if m["functions"]]
+
+
+def percentage(part: int, total: int) -> float:
+    return 100 * part / total if total else 100.0  # nothing to check can't violate a gate
+
+
+def exercisable_percentage(modules: list[ModuleInfo]) -> float:
+    """Share of the exercised functions that could be exercised at all (not-exercisable is decided by the signature)."""
+    counts = summarize_exercise(modules)
+    return percentage(sum(counts.values()) - counts.get("not-exercisable", 0), sum(counts.values()))
+
+
+def by_package(modules: list[ModuleInfo]) -> dict[str, dict[str, int]]:
+    """Pure and total public functions per directory, the ones with the most impure functions first."""
+    packages: dict[str, dict[str, int]] = {}
+    for m in modules:
+        counts = packages.setdefault(str(Path(m["path"]).parent), {"total": 0, "pure": 0})
+        counts["total"] += len(m["functions"])
+        counts["pure"] += sum(f["pure"] for f in m["functions"])
+    return dict(sorted(packages.items(), key=lambda item: (item[1]["pure"] - item[1]["total"], item[0])))

@@ -227,3 +227,69 @@ def test_report_functions_are_exercisable(name):
     # the modules are typed as ModuleInfo, so exercise draws no dict without "functions"
     for _ in range(3):
         consume(exercise_function(getattr(purity, name), None, 20))
+
+
+def test_exclude_tests_by_default_and_by_glob(tmp_path):
+    (tmp_path / "mod.py").write_text(SOURCE)
+    (tmp_path / "other.py").write_text(SOURCE)
+    (tmp_path / "test_mod.py").write_text(SOURCE)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "helper.py").write_text(SOURCE)
+
+    def names(modules):
+        return sorted(m["file_name"] for m in modules)
+
+    assert names(analyze(tmp_path)) == ["mod.py", "other.py"]
+    assert names(analyze(tmp_path, exclude=["other.py"])) == ["helper.py", "mod.py", "test_mod.py"]
+    assert names(analyze(tmp_path / "test_mod.py")) == ["test_mod.py"]  # an explicit file is never excluded
+
+
+def test_cli_min_pure_gate(tmp_path):
+    (tmp_path / "mod.py").write_text(SOURCE)  # 50% pure
+    runner = CliRunner()
+
+    assert runner.invoke(app, [str(tmp_path / "mod.py"), "--min-pure", "50"]).exit_code == 0
+    failing = runner.invoke(app, [str(tmp_path / "mod.py"), "--min-pure", "51"])
+
+    assert failing.exit_code == 1
+    assert "FAIL: 50.0% pure, below --min-pure 51.0" in failing.output
+
+
+def test_cli_min_exercisable_gate(tmp_path):
+    (tmp_path / "mod.py").write_text("def ok(x: int) -> int:\n    return x\n\ndef untyped(x, *args):\n    return x\n")
+    base = [str(tmp_path / "mod.py"), "--exercise", "-n", "2", "--runs", "1"]
+    runner = CliRunner()
+
+    assert runner.invoke(app, [*base, "--min-exercisable", "50"]).exit_code == 0
+    failing = runner.invoke(app, [*base, "--min-exercisable", "51"])
+
+    assert failing.exit_code == 1
+    assert "below --min-exercisable" in failing.output
+
+
+def test_cli_min_exercisable_needs_exercise(tmp_path):
+    (tmp_path / "mod.py").write_text(SOURCE)
+
+    assert CliRunner().invoke(app, [str(tmp_path / "mod.py"), "--min-exercisable", "50"]).exit_code != 0
+
+
+def test_cli_json(tmp_path):
+    (tmp_path / "mod.py").write_text(SOURCE)
+
+    result = CliRunner().invoke(app, [str(tmp_path / "mod.py"), "--json"])
+
+    report = json.loads(result.output)
+    assert report["summary"] == {"total": 2, "pure": 1, "impure": 1, "pure_percentage": 50.0}
+    assert [f["name"] for f in report["modules"][0]["functions"]] == ["pure", "impure"]
+
+
+def test_cli_by_package(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "mod.py").write_text(SOURCE)
+    (tmp_path / "b").mkdir()
+    (tmp_path / "b" / "mod.py").write_text("def pure(x):\n    return x\n")
+
+    result = CliRunner().invoke(app, [str(tmp_path)])
+
+    lines = result.output.splitlines()
+    assert lines.index(f"  {tmp_path / 'a'}: 1/2 pure") < lines.index(f"  {tmp_path / 'b'}: 1/1 pure")
