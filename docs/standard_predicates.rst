@@ -1004,6 +1004,34 @@ are not recursive, and neither is a function that only contains a recursive inne
 checked through the function it wraps. Functions without retrievable source, such as builtins or C extensions, are not
 recursive, and recursion on another object (``child.depth()``) is not found.
 
+is_tail_recursive_p
+-------------------
+
+This predicate tests if a function is tail recursive: it is recursive (see ``is_recursive_p``) and every call to itself
+is a tail call, a call whose result is returned as is.
+
+.. code-block:: python
+
+    from predicate import is_tail_recursive_p
+
+    def factorial(n):
+        return 1 if n <= 1 else n * factorial(n - 1)
+
+    def factorial_acc(n, acc=1):
+        return acc if n <= 1 else factorial_acc(n - 1, acc * n)
+
+    assert is_tail_recursive_p(factorial_acc)
+    assert not is_tail_recursive_p(factorial)
+
+A call is a tail call when it is the value of a ``return``, also in the branches of ``if``, ``for``, ``while`` and
+``match``, in the branches of a conditional expression and in the last operand of ``and`` and ``or``. It is not a tail
+call when the result is used (``n * f(n - 1)``, an argument, a list), when the call is a statement of its own, inside a
+``try`` or ``with``, in a comprehension, lambda or nested function, or when it is awaited or yielded from. A function
+with a single call that is not a tail call is not tail recursive.
+
+The check is syntactic, and Python doesn't eliminate tail calls: a tail recursive function can still hit the recursion
+limit. The limits of ``is_recursive_p`` apply: mutual recursion and recursion on another object are not found.
+
 is_pure_p
 ---------
 
