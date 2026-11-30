@@ -572,6 +572,87 @@ This predicate tests if an iterable is empty.
     assert is_empty_p([])
     assert is_empty_p("")
 
+divisible_by_p
+--------------
+
+This predicate tests if an integer is divisible by n. ``multiple_of_p`` is an alias.
+
+.. code-block:: python
+
+    from predicate import divisible_by_p
+
+    assert divisible_by_p(3)(9)
+    assert not divisible_by_p(3)(4)
+
+coprime_with_p
+--------------
+
+This predicate tests if an integer has no common divisor with n other than 1.
+
+.. code-block:: python
+
+    from predicate import coprime_with_p
+
+    assert coprime_with_p(9)(4)
+    assert not coprime_with_p(9)(6)
+
+is_factor_of_p
+--------------
+
+This predicate tests if an integer is a (nonzero) factor of n.
+
+.. code-block:: python
+
+    from predicate import is_factor_of_p
+
+    assert is_factor_of_p(12)(3)
+    assert not is_factor_of_p(12)(5)
+
+is_byte_p
+---------
+
+This predicate tests if an integer is in the range 0..255. ``is_uint8_p`` is an alias.
+``is_int32_p`` and ``is_int64_p`` do the same for signed 32-bit and 64-bit integers.
+
+.. code-block:: python
+
+    from predicate import is_byte_p, is_int32_p
+
+    assert is_byte_p(255)
+    assert not is_byte_p(256)
+    assert is_int32_p(-(2**31))
+    assert not is_int32_p(2**31)
+
+has_bit_set_p
+-------------
+
+This predicate tests if bit i of an integer is set, where bit 0 is the least significant.
+``has_all_bits_p(mask)`` tests if all bits of the mask are set.
+
+.. code-block:: python
+
+    from predicate import has_all_bits_p, has_bit_set_p
+
+    assert has_bit_set_p(2)(0b100)
+    assert not has_bit_set_p(1)(0b100)
+    assert has_all_bits_p(0b101)(0b111)
+    assert not has_all_bits_p(0b101)(0b100)
+
+popcount_p
+----------
+
+This predicate applies a predicate to the number of set bits of an integer.
+``bit_length_p`` does the same for the bit length (``int.bit_length``).
+
+.. code-block:: python
+
+    from predicate import bit_length_p, eq_p, le_p, popcount_p
+
+    assert popcount_p(eq_p(1))(8)
+    assert not popcount_p(eq_p(1))(7)
+    assert bit_length_p(le_p(8))(255)
+    assert not bit_length_p(le_p(8))(256)
+
 is_even_p
 ---------
 

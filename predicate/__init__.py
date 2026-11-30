@@ -12,6 +12,7 @@ from predicate.comp_predicate import comp_p
 from predicate.contains_predicate import contains_p
 from predicate.count_predicate import count_p, exactly_one_p, exactly_zero_p
 from predicate.dict_of_predicate import is_dict_of_p
+from predicate.divisibility_predicate import coprime_with_p, divisible_by_p, is_factor_of_p, multiple_of_p
 from predicate.eq_predicate import eq_false_p, eq_p, eq_true_p, zero_p
 from predicate.exactly_predicate import exactly_n
 from predicate.exception_predicate import exception_p
@@ -78,6 +79,16 @@ from predicate.is_lambda_predicate import is_lambda_p, is_lambda_with_signature_
 from predicate.is_pure_predicate import is_pure_p
 from predicate.is_recursive_predicate import is_mutually_recursive_p, is_recursive_p, is_tail_recursive_p
 from predicate.is_partial_predicate import is_partial_p, is_partial_with_signature_p
+from predicate.int_predicates import (
+    bit_length_p,
+    has_all_bits_p,
+    has_bit_set_p,
+    is_byte_p,
+    is_int32_p,
+    is_int64_p,
+    is_uint8_p,
+    popcount_p,
+)
 from predicate.is_named_tuple_predicate import is_named_tuple_p
 from predicate.is_none_predicate import is_none_p, none_is_exception_p, none_is_true_p
 from predicate.is_not_none_predicate import is_not_none_p, none_is_false_p
@@ -180,6 +191,10 @@ __all__ = [
     "fn_p",
     "ge_le_p",
     "ge_lt_p",
+    "coprime_with_p",
+    "divisible_by_p",
+    "is_factor_of_p",
+    "multiple_of_p",
     "ge_p",
     "generate_false",
     "generate_true",
@@ -209,6 +224,14 @@ __all__ = [
     "is_async_p",
     "is_bool_p",
     "is_bytes_p",
+    "bit_length_p",
+    "popcount_p",
+    "has_all_bits_p",
+    "has_bit_set_p",
+    "is_byte_p",
+    "is_int32_p",
+    "is_int64_p",
+    "is_uint8_p",
     "is_callable_p",
     "is_close_p",
     "is_complex_p",

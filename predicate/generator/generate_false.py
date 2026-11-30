@@ -23,6 +23,7 @@ from predicate.compile_predicate import CompiledPredicate
 from predicate.contains_predicate import ContainsPredicate
 from predicate.count_predicate import CountPredicate
 from predicate.dict_of_predicate import DictOfPredicate
+from predicate.divisibility_predicate import CoprimeWithPredicate, DivisibleByPredicate, IsFactorOfPredicate
 from predicate.eq_predicate import EqPredicate
 from predicate.exactly_predicate import ExactlyPredicate
 from predicate.exception_predicate import ExceptionPredicate
@@ -332,6 +333,13 @@ def generate_gt_lt(predicate: GtLtPredicate[Any]) -> Iterator[Any]:
             )
         case _:
             raise ValueError(f"Can't generate for type {type(lower)}")
+
+
+@generate_false.register(DivisibleByPredicate)
+@generate_false.register(CoprimeWithPredicate)
+@generate_false.register(IsFactorOfPredicate)
+def generate_divisibility(predicate: Predicate[int]) -> Iterator[Any]:
+    yield from satisfying(random_ints(), lambda x: not predicate(x), FILTER_ATTEMPTS)
 
 
 @generate_false.register(GePredicate)

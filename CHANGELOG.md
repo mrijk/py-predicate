@@ -8,6 +8,10 @@ Features:
 - new predicate is_recursive_p checks if a function calls itself (#404); mutual recursion is excluded
 - new predicate is_mutually_recursive_p checks if a function calls itself through other functions (#405)
 - new predicate is_tail_recursive_p checks if all of its calls to itself are tail calls
+- new predicates divisible_by_p (alias multiple_of_p), coprime_with_p and is_factor_of_p (#406)
+- new predicates is_byte_p (alias is_uint8_p), is_int32_p and is_int64_p for fixed-width integer ranges (#406)
+- new predicates has_bit_set_p and has_all_bits_p (#406)
+- new predicates popcount_p and bit_length_p test the number of set bits and the bit length of an integer (#406)
 - exercise supports `snapshot` for callable classes: `fn` and `fn_p` receive `old`, as for functions
 
 Changes:
