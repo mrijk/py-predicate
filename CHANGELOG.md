@@ -17,6 +17,7 @@ Features:
 - new kind-of-callable predicates: is_coroutine_function_p, is_generator_function_p, is_async_generator_p, is_method_p,
   is_class_method_p, is_static_method_p, is_builtin_p, is_class_p and is_decorated_p (#403)
 - new predicate calls_p(name) checks if a function calls a function or method by that name (#403)
+- new predicates uses_global_p(name) and has_docstring_p (#403)
 - exercise supports `snapshot` for callable classes: `fn` and `fn_p` receive `old`, as for functions
 
 Changes:

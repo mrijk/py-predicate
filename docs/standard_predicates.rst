@@ -1188,6 +1188,24 @@ This predicate tests if the source of a function calls a function or method with
 ``name(...)`` and ``obj.name(...)`` both match; nothing is resolved, so it is syntactic. Decorators are not looked at.
 Like the other source-based predicates it needs source: builtins and the REPL never match.
 
+uses_global_p
+-------------
+
+This predicate tests if a function reads or writes a global (or builtin) name. It looks at the bytecode, including nested
+functions, so it needs no source.
+
+.. code-block:: python
+
+    from predicate import uses_global_p
+
+    def f():
+        return COUNTER + 1
+
+    assert uses_global_p("COUNTER")(f)
+    assert not uses_global_p("OTHER")(f)
+
+Builtins like ``len`` are globals too. ``has_docstring_p`` tests for a non-blank docstring.
+
 is_pure_p
 ---------
 
