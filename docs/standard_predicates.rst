@@ -1170,6 +1170,24 @@ Predicates on the kind of a callable, based on ``inspect``: ``is_coroutine_funct
 ``is_static_method_p`` only recognizes the raw ``staticmethod`` object (``C.__dict__["f"]``): ``C.f`` is a plain
 function. ``is_method_p`` is True for bound methods, including class methods.
 
+calls_p
+-------
+
+This predicate tests if the source of a function calls a function or method with the given name.
+
+.. code-block:: python
+
+    from predicate import calls_p
+
+    def f(x):
+        return helper(x)
+
+    assert calls_p("helper")(f)
+    assert not calls_p("other")(f)
+
+``name(...)`` and ``obj.name(...)`` both match; nothing is resolved, so it is syntactic. Decorators are not looked at.
+Like the other source-based predicates it needs source: builtins and the REPL never match.
+
 is_pure_p
 ---------
 

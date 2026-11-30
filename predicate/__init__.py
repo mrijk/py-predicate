@@ -76,6 +76,7 @@ from predicate.is_instance_predicate import (
     is_frozendict_p,
 )
 from predicate.is_lambda_predicate import is_lambda_p, is_lambda_with_signature_p
+from predicate.calls_predicate import calls_p
 from predicate.callable_kind_predicates import (
     is_async_generator_p,
     is_builtin_p,
@@ -179,6 +180,7 @@ from predicate.unique_predicate import unique_by_p, unique_p
 
 __all__ = [
     "accepts_p",
+    "calls_p",
     "is_async_generator_p",
     "is_builtin_p",
     "is_class_method_p",
