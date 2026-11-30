@@ -6,6 +6,7 @@
 Features:
 
 - new predicate is_recursive_p checks if a function calls itself (#404); mutual recursion is excluded
+- new predicate is_mutually_recursive_p checks if a function calls itself through other functions (#405)
 - new predicate is_tail_recursive_p checks if all of its calls to itself are tail calls
 - exercise supports `snapshot` for callable classes: `fn` and `fn_p` receive `old`, as for functions
 
