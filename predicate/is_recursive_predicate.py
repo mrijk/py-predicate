@@ -42,21 +42,62 @@ def _is_self_call(call: ast.Call, fn: Any, target: Any, scope: dict[str, Any]) -
 _NO_SOURCE: Final[tuple[ast.Module, list[ast.Call]]] = (ast.Module(body=[], type_ignores=[]), [])
 
 
-def _self_calls(fn: Any) -> tuple[ast.Module, list[ast.Call]]:
-    """Return the parsed source of fn and the calls in it to fn itself."""
+def _function(fn: Any) -> FunctionType | None:
     target = unwrap(fn)  # a decorated function: look at the function that was decorated
     target = target.__func__ if ismethod(target) else target
-    if not isfunction(target):  # builtins, C extensions, partials, callable objects
-        return _NO_SOURCE
+    return target if isfunction(target) else None  # not builtins, C extensions, partials, callable objects
+
+
+def _parse(target: FunctionType) -> ast.Module | None:
     try:
         lines, _ = getsourcelines(target)
-        tree = ast.parse(dedent("".join(lines)))
+        return ast.parse(dedent("".join(lines)))
     except (OSError, TypeError, SyntaxError):  # no source: the REPL, or a lambda that isn't a whole statement
+        return None
+
+
+def _self_calls(fn: Any) -> tuple[ast.Module, list[ast.Call]]:
+    """Return the parsed source of fn and the calls in it to fn itself."""
+    target = _function(fn)
+    tree = _parse(target) if target else None
+    if not (target and tree):
         return _NO_SOURCE
     scope = _scope(target)
     return tree, [
         node for node in ast.walk(tree) if isinstance(node, ast.Call) and _is_self_call(node, fn, target, scope)
     ]
+
+
+def _callee(call: ast.Call, target: FunctionType, scope: dict[str, Any]) -> Any:
+    """Return the function a call refers to, if it can be resolved by name (or Owner.name)."""
+    local = target.__code__.co_varnames
+    match call.func:
+        case ast.Name(id=name) if name not in local:
+            return scope.get(name)
+        case ast.Attribute(value=ast.Name(id=owner), attr=attr) if owner not in local:
+            return getattr(scope.get(owner), attr, None)
+        case _:
+            return None
+
+
+def _callees(target: FunctionType) -> list[FunctionType]:
+    tree = _parse(target)
+    scope = _scope(target)
+    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)] if tree else []
+    return [fn for fn in (_function(_callee(call, target, scope)) for call in calls) if fn]
+
+
+def _reachable(fns: frozenset[FunctionType], seen: frozenset[FunctionType] = frozenset()) -> frozenset[FunctionType]:
+    """Return the functions called, directly or not, by fns, together with seen."""
+    new = frozenset(callee for fn in fns for callee in _callees(fn)) - seen
+    return _reachable(new, seen | new) if new else seen
+
+
+def _is_mutually_recursive(fn: Any) -> bool:
+    # ponytail: only callees resolvable by name; calls through self or on other objects are not followed
+    target = _function(fn)
+    others = frozenset(callee for callee in _callees(target) if callee is not target) if target else frozenset()
+    return target in _reachable(others, others)
 
 
 def _tail_expressions(expr: ast.expr) -> Iterator[ast.expr]:
@@ -117,3 +158,8 @@ is_tail_recursive_p: Final[Predicate[Any]] = fn_p(fn=_is_tail_recursive)
 in ``return f(n - 1, acc * n)``, also from the branches of a conditional expression and the last operand of ``and`` and
 ``or``. Not a call that is part of a larger expression, in a try or with, in a comprehension, lambda or nested function,
 or that is awaited or yielded from."""
+
+is_mutually_recursive_p: Final[Predicate[Any]] = fn_p(fn=_is_mutually_recursive)
+"""Heuristic: True for a function that, through one or more other functions, calls itself, as in ``is_even`` and
+``is_odd`` calling each other. Callees are found by name (or ``module.name``); calls through ``self`` or on other
+objects are not followed. Direct recursion alone doesn't count, see ``is_recursive_p``."""

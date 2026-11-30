@@ -1032,6 +1032,27 @@ with a single call that is not a tail call is not tail recursive.
 The check is syntactic, and Python doesn't eliminate tail calls: a tail recursive function can still hit the recursion
 limit. The limits of ``is_recursive_p`` apply: mutual recursion and recursion on another object are not found.
 
+is_mutually_recursive_p
+-----------------------
+
+This predicate tests if a function is mutually recursive: it calls itself through one or more other functions.
+
+.. code-block:: python
+
+    from predicate import is_mutually_recursive_p
+
+    def is_even(n):
+        return True if n == 0 else is_odd(n - 1)
+
+    def is_odd(n):
+        return False if n == 0 else is_even(n - 1)
+
+    assert is_mutually_recursive_p(is_even)
+    assert not is_mutually_recursive_p(factorial)
+
+Callees are found by name (or ``module.name``). Calls through ``self`` or on other objects are not followed, and direct
+recursion alone doesn't count: use ``is_recursive_p`` for that.
+
 is_pure_p
 ---------
 
