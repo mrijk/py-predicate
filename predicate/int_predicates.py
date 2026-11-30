@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from functools import partial
 
 from predicate.comp_predicate import CompPredicate, comp_p
 from predicate.function_predicate import fn_p
@@ -19,19 +20,24 @@ is_int64_p = ge_le_p(-(2**63), 2**63 - 1)
 """Return True for an integer that fits a signed 64-bit integer."""
 
 
+def _generate_all_bits(mask: int) -> Iterator[int]:
+    yield from (x | mask for x in random_ints())
+
+
+def _generate_missing_bit(mask: int) -> Iterator[int]:
+    # clear the lowest bit of the mask; an empty mask is always satisfied, so nothing to generate
+    yield from (x & ~(mask & -mask) for x in random_ints()) if mask else iter(())
+
+
 def has_all_bits_p(mask: int) -> Predicate[int]:
     """Return True if all bits of the mask are set in the value (x & mask == mask), otherwise False."""
     if mask < 0:
         raise ValueError("has_all_bits_p: mask must not be negative")
-
-    def generate_true() -> Iterator[int]:
-        yield from (x | mask for x in random_ints())
-
-    def generate_false() -> Iterator[int]:
-        # clear the lowest bit of the mask; an empty mask is always satisfied, so nothing to generate
-        yield from (x & ~(mask & -mask) for x in random_ints()) if mask else iter(())
-
-    return fn_p(lambda x: x & mask == mask, generate_true_fn=generate_true, generate_false_fn=generate_false)
+    return fn_p(
+        lambda x: x & mask == mask,
+        generate_true_fn=partial(_generate_all_bits, mask),
+        generate_false_fn=partial(_generate_missing_bit, mask),
+    )
 
 
 def has_bit_set_p(i: int) -> Predicate[int]:
