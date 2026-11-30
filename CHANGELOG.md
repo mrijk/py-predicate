@@ -5,6 +5,7 @@
 
 Features:
 
+- new predicate is_recursive_p checks if a function calls itself (#404); mutual recursion is excluded
 - exercise supports `snapshot` for callable classes: `fn` and `fn_p` receive `old`, as for functions
 
 Changes:

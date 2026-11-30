@@ -980,6 +980,30 @@ This predicate tests if a type is a ``Protocol``.
     assert is_protocol_p()(SupportsClose)
     assert not is_protocol_p()(int)
 
+is_recursive_p
+--------------
+
+This predicate tests if a function is recursive, using a heuristic on its source code: the function calls itself, by
+name, through an alias or, for a method, through its first parameter (``self`` or ``cls``) or its class.
+
+.. code-block:: python
+
+    from predicate import is_recursive_p
+
+    def factorial(n):
+        return 1 if n <= 1 else n * factorial(n - 1)
+
+    def add(x, y):
+        return x + y
+
+    assert is_recursive_p(factorial)
+    assert not is_recursive_p(add)
+
+Only direct recursion counts. Mutually recursive functions, where ``is_even`` calls ``is_odd`` and the other way around,
+are not recursive, and neither is a function that only contains a recursive inner function. A decorated function is
+checked through the function it wraps. Functions without retrievable source, such as builtins or C extensions, are not
+recursive, and recursion on another object (``child.depth()``) is not found.
+
 is_pure_p
 ---------
 
