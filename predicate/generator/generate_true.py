@@ -5,6 +5,7 @@ import inspect
 import io
 import ipaddress
 import logging
+import math
 import os
 import random
 import re
@@ -84,6 +85,7 @@ from predicate.compile_predicate import CompiledPredicate
 from predicate.contains_predicate import ContainsPredicate
 from predicate.count_predicate import CountPredicate
 from predicate.dict_of_predicate import DictOfPredicate, is_dict_of_p
+from predicate.divisibility_predicate import CoprimeWithPredicate, DivisibleByPredicate, IsFactorOfPredicate
 from predicate.eq_predicate import EqPredicate, eq_p
 from predicate.exactly_predicate import ExactlyPredicate
 from predicate.exception_predicate import ExceptionPredicate
@@ -423,6 +425,29 @@ def generate_gt_lt(predicate: GtLtPredicate[Any]) -> Iterator[Any]:
             yield from random_floats(lower=lower + 0.01, upper=upper - 0.01)  # TODO
         case _:
             raise ValueError(f"Can't generate for type {type(lower)}")
+
+
+@generate_true.register(DivisibleByPredicate)
+def generate_divisible_by(predicate: DivisibleByPredicate) -> Iterator[Any]:
+    yield from (k * predicate.n for k in random_ints(lower=-1000, upper=1000))
+
+
+@generate_true.register(CoprimeWithPredicate)
+def generate_coprime_with(predicate: CoprimeWithPredicate) -> Iterator[Any]:
+    yield from satisfying(random_ints(), predicate, FILTER_ATTEMPTS)
+
+
+@generate_true.register(IsFactorOfPredicate)
+def generate_is_factor_of(predicate: IsFactorOfPredicate) -> Iterator[Any]:
+    n = abs(predicate.n)
+    if n == 0:
+        yield from satisfying(random_ints(), predicate, FILTER_ATTEMPTS)
+    else:
+        # ponytail: trial division up to sqrt(n), sample divisors if huge n matters
+        small = [d for d in range(1, math.isqrt(n) + 1) if n % d == 0]
+        divisors = [s * d for d in small for s in (1, -1)] + [s * n // d for d in small for s in (1, -1)]
+        while True:
+            yield random.choice(divisors)
 
 
 @generate_true.register(GePredicate)
