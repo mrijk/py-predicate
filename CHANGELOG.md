@@ -12,6 +12,8 @@ Features:
 - new predicates is_byte_p (alias is_uint8_p), is_int32_p and is_int64_p for fixed-width integer ranges (#406)
 - new predicates has_bit_set_p and has_all_bits_p (#406)
 - new predicates popcount_p and bit_length_p test the number of set bits and the bit length of an integer (#406)
+- new signature predicates for callables: arity_p, arity_ge_p, arity_le_p, has_param_p, is_variadic_p, is_keyword_only_p,
+  has_annotations_p and returns_type_p (#403)
 - exercise supports `snapshot` for callable classes: `fn` and `fn_p` receive `old`, as for functions
 
 Changes:

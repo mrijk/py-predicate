@@ -1134,6 +1134,25 @@ This predicate tests if a function is mutually recursive: it calls itself throug
 Callees are found by name (or ``module.name``). Calls through ``self`` or on other objects are not followed, and direct
 recursion alone doesn't count: use ``is_recursive_p`` for that.
 
+arity_p
+-------
+
+Signature-based predicates on callables, using ``inspect.signature``. A value without a signature (e.g. ``42``) never
+matches.
+
+.. code-block:: python
+
+    from predicate import arity_p, has_param_p, is_variadic_p, returns_type_p
+
+    def f(a, b) -> int: ...
+
+    assert arity_p(2)(f)  # also arity_ge_p and arity_le_p
+    assert has_param_p("a")(f)
+    assert not is_variadic_p(f)  # *args or **kwargs
+    assert returns_type_p(int)(f)  # return annotation; string annotations are not resolved
+
+``is_keyword_only_p`` and ``has_annotations_p`` complete the set.
+
 is_pure_p
 ---------
 
