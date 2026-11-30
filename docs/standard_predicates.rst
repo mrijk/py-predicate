@@ -980,6 +980,58 @@ This predicate tests if a type is a ``Protocol``.
     assert is_protocol_p()(SupportsClose)
     assert not is_protocol_p()(int)
 
+is_recursive_p
+--------------
+
+This predicate tests if a function is recursive, using a heuristic on its source code: the function calls itself, by
+name, through an alias or, for a method, through its first parameter (``self`` or ``cls``) or its class.
+
+.. code-block:: python
+
+    from predicate import is_recursive_p
+
+    def factorial(n):
+        return 1 if n <= 1 else n * factorial(n - 1)
+
+    def add(x, y):
+        return x + y
+
+    assert is_recursive_p(factorial)
+    assert not is_recursive_p(add)
+
+Only direct recursion counts. Mutually recursive functions, where ``is_even`` calls ``is_odd`` and the other way around,
+are not recursive, and neither is a function that only contains a recursive inner function. A decorated function is
+checked through the function it wraps. Functions without retrievable source, such as builtins or C extensions, are not
+recursive, and recursion on another object (``child.depth()``) is not found.
+
+is_tail_recursive_p
+-------------------
+
+This predicate tests if a function is tail recursive: it is recursive (see ``is_recursive_p``) and every call to itself
+is a tail call, a call whose result is returned as is.
+
+.. code-block:: python
+
+    from predicate import is_tail_recursive_p
+
+    def factorial(n):
+        return 1 if n <= 1 else n * factorial(n - 1)
+
+    def factorial_acc(n, acc=1):
+        return acc if n <= 1 else factorial_acc(n - 1, acc * n)
+
+    assert is_tail_recursive_p(factorial_acc)
+    assert not is_tail_recursive_p(factorial)
+
+A call is a tail call when it is the value of a ``return``, also in the branches of ``if``, ``for``, ``while`` and
+``match``, in the branches of a conditional expression and in the last operand of ``and`` and ``or``. It is not a tail
+call when the result is used (``n * f(n - 1)``, an argument, a list), when the call is a statement of its own, inside a
+``try`` or ``with``, in a comprehension, lambda or nested function, or when it is awaited or yielded from. A function
+with a single call that is not a tail call is not tail recursive.
+
+The check is syntactic, and Python doesn't eliminate tail calls: a tail recursive function can still hit the recursion
+limit. The limits of ``is_recursive_p`` apply: mutual recursion and recursion on another object are not found.
+
 is_pure_p
 ---------
 

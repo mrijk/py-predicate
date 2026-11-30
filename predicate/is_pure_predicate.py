@@ -65,7 +65,7 @@ def _dotted_name(node: ast.expr) -> str | None:
 
 def _resolve(fn: FunctionType, dotted: str) -> Any:
     name, *attrs = dotted.split(".")
-    scope = {**vars(builtins), **fn.__globals__, **getclosurevars(fn).nonlocals}
+    scope = vars(builtins) | fn.__globals__ | dict(getclosurevars(fn).nonlocals)
     try:
         return reduce(getattr, attrs, scope[name])
     except (KeyError, AttributeError):  # locals, parameters, dynamic attributes: unknown, not impure
