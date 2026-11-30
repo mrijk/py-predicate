@@ -1153,6 +1153,23 @@ matches.
 
 ``is_keyword_only_p`` and ``has_annotations_p`` complete the set.
 
+is_generator_function_p
+-----------------------
+
+Predicates on the kind of a callable, based on ``inspect``: ``is_coroutine_function_p`` (alias of ``is_async_p``),
+``is_generator_function_p``, ``is_async_generator_p``, ``is_method_p``, ``is_class_method_p``, ``is_static_method_p``,
+``is_builtin_p``, ``is_class_p`` and ``is_decorated_p`` (has ``__wrapped__``).
+
+.. code-block:: python
+
+    from predicate import is_class_method_p, is_generator_function_p
+
+    assert is_generator_function_p(gen)
+    assert is_class_method_p(C.create)
+
+``is_static_method_p`` only recognizes the raw ``staticmethod`` object (``C.__dict__["f"]``): ``C.f`` is a plain
+function. ``is_method_p`` is True for bound methods, including class methods.
+
 is_pure_p
 ---------
 

@@ -14,6 +14,8 @@ Features:
 - new predicates popcount_p and bit_length_p test the number of set bits and the bit length of an integer (#406)
 - new signature predicates for callables: arity_p (takes a number or a predicate, e.g. `arity_p(ge_p(2))`), has_param_p,
   is_variadic_p, is_keyword_only_p, has_annotations_p and returns_type_p (#403)
+- new kind-of-callable predicates: is_coroutine_function_p, is_generator_function_p, is_async_generator_p, is_method_p,
+  is_class_method_p, is_static_method_p, is_builtin_p, is_class_p and is_decorated_p (#403)
 - exercise supports `snapshot` for callable classes: `fn` and `fn_p` receive `old`, as for functions
 
 Changes:
