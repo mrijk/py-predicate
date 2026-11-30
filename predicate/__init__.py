@@ -78,8 +78,6 @@ from predicate.is_instance_predicate import (
 from predicate.is_lambda_predicate import is_lambda_p, is_lambda_with_signature_p
 from predicate.is_pure_predicate import is_pure_p
 from predicate.signature_predicates import (
-    arity_ge_p,
-    arity_le_p,
     arity_p,
     has_annotations_p,
     has_param_p,
@@ -170,8 +168,6 @@ from predicate.unique_predicate import unique_by_p, unique_p
 
 __all__ = [
     "accepts_p",
-    "arity_ge_p",
-    "arity_le_p",
     "arity_p",
     "has_annotations_p",
     "has_param_p",

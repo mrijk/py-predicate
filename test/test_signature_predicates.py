@@ -1,11 +1,11 @@
 from predicate import (
-    arity_ge_p,
-    arity_le_p,
     arity_p,
+    ge_p,
     has_annotations_p,
     has_param_p,
     is_keyword_only_p,
     is_variadic_p,
+    le_p,
     returns_type_p,
 )
 
@@ -33,10 +33,10 @@ def return_only() -> int:
 def test_arity():
     assert arity_p(2)(plain)
     assert not arity_p(1)(plain)
-    assert arity_ge_p(2)(plain)
-    assert not arity_ge_p(3)(plain)
-    assert arity_le_p(2)(plain)
-    assert not arity_le_p(1)(plain)
+    assert arity_p(ge_p(2))(plain)
+    assert not arity_p(ge_p(3))(plain)
+    assert arity_p(le_p(2))(plain)
+    assert not arity_p(le_p(1))(plain)
 
 
 def test_has_param():
@@ -68,4 +68,5 @@ def test_returns_type():
 
 def test_no_signature():
     assert not arity_p(0)(42)
+    assert not arity_p(le_p(5))(42)
     assert not is_variadic_p(42)

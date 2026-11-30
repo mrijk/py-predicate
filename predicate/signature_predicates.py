@@ -2,6 +2,8 @@ from collections.abc import Callable
 from inspect import Parameter, Signature, signature
 from typing import Any, Final
 
+from predicate.comp_predicate import comp_p
+from predicate.eq_predicate import eq_p
 from predicate.function_predicate import fn_p
 from predicate.predicate import Predicate
 
@@ -19,19 +21,14 @@ def _check(f: Any, test: Callable[[list[Parameter]], bool]) -> bool:
     return params is not None and test(params)
 
 
-def arity_p(n: int) -> Predicate[Any]:
-    """Return True if the callable has exactly n parameters, otherwise False."""
-    return fn_p(lambda f: _check(f, lambda ps: len(ps) == n))
+def _has_signature(f: Any) -> bool:
+    return _params(f) is not None
 
 
-def arity_ge_p(n: int) -> Predicate[Any]:
-    """Return True if the callable has at least n parameters, otherwise False."""
-    return fn_p(lambda f: _check(f, lambda ps: len(ps) >= n))
-
-
-def arity_le_p(n: int) -> Predicate[Any]:
-    """Return True if the callable has at most n parameters, otherwise False."""
-    return fn_p(lambda f: _check(f, lambda ps: len(ps) <= n))
+def arity_p(n: int | Predicate[int]) -> Predicate[Any]:
+    """Return True if the number of parameters of the callable is n, or satisfies the predicate, otherwise False."""
+    predicate = eq_p(n) if isinstance(n, int) else n
+    return fn_p(_has_signature) & comp_p(lambda f: len(signature(f).parameters), predicate)
 
 
 def has_param_p(name: str) -> Predicate[Any]:

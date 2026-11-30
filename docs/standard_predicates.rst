@@ -1146,7 +1146,7 @@ matches.
 
     def f(a, b) -> int: ...
 
-    assert arity_p(2)(f)  # also arity_ge_p and arity_le_p
+    assert arity_p(2)(f)  # or a predicate, e.g. arity_p(ge_p(2))
     assert has_param_p("a")(f)
     assert not is_variadic_p(f)  # *args or **kwargs
     assert returns_type_p(int)(f)  # return annotation; string annotations are not resolved
