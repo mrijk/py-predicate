@@ -76,7 +76,28 @@ from predicate.is_instance_predicate import (
     is_frozendict_p,
 )
 from predicate.is_lambda_predicate import is_lambda_p, is_lambda_with_signature_p
+from predicate.calls_predicate import calls_p
+from predicate.global_predicates import has_docstring_p, uses_global_p
+from predicate.callable_kind_predicates import (
+    is_async_generator_p,
+    is_builtin_p,
+    is_class_method_p,
+    is_class_p,
+    is_coroutine_function_p,
+    is_decorated_p,
+    is_generator_function_p,
+    is_method_p,
+    is_static_method_p,
+)
 from predicate.is_pure_predicate import is_pure_p
+from predicate.signature_predicates import (
+    arity_p,
+    has_annotations_p,
+    has_param_p,
+    is_keyword_only_p,
+    is_variadic_p,
+    returns_type_p,
+)
 from predicate.is_recursive_predicate import is_mutually_recursive_p, is_recursive_p, is_tail_recursive_p
 from predicate.is_partial_predicate import is_partial_p, is_partial_with_signature_p
 from predicate.int_predicates import (
@@ -160,6 +181,24 @@ from predicate.unique_predicate import unique_by_p, unique_p
 
 __all__ = [
     "accepts_p",
+    "has_docstring_p",
+    "uses_global_p",
+    "calls_p",
+    "is_async_generator_p",
+    "is_builtin_p",
+    "is_class_method_p",
+    "is_class_p",
+    "is_coroutine_function_p",
+    "is_decorated_p",
+    "is_generator_function_p",
+    "is_method_p",
+    "is_static_method_p",
+    "arity_p",
+    "has_annotations_p",
+    "has_param_p",
+    "is_keyword_only_p",
+    "is_variadic_p",
+    "returns_type_p",
     "is_integer_valued_p",
     "is_probability_p",
     "is_within_p",

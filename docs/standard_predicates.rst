@@ -1134,6 +1134,78 @@ This predicate tests if a function is mutually recursive: it calls itself throug
 Callees are found by name (or ``module.name``). Calls through ``self`` or on other objects are not followed, and direct
 recursion alone doesn't count: use ``is_recursive_p`` for that.
 
+arity_p
+-------
+
+Signature-based predicates on callables, using ``inspect.signature``. A value without a signature (e.g. ``42``) never
+matches.
+
+.. code-block:: python
+
+    from predicate import arity_p, has_param_p, is_variadic_p, returns_type_p
+
+    def f(a, b) -> int: ...
+
+    assert arity_p(2)(f)  # or a predicate, e.g. arity_p(ge_p(2))
+    assert has_param_p("a")(f)
+    assert not is_variadic_p(f)  # *args or **kwargs
+    assert returns_type_p(int)(f)  # return annotation; string annotations are not resolved
+
+``is_keyword_only_p`` and ``has_annotations_p`` complete the set.
+
+is_generator_function_p
+-----------------------
+
+Predicates on the kind of a callable, based on ``inspect``: ``is_coroutine_function_p`` (alias of ``is_async_p``),
+``is_generator_function_p``, ``is_async_generator_p``, ``is_method_p``, ``is_class_method_p``, ``is_static_method_p``,
+``is_builtin_p``, ``is_class_p`` and ``is_decorated_p`` (has ``__wrapped__``).
+
+.. code-block:: python
+
+    from predicate import is_class_method_p, is_generator_function_p
+
+    assert is_generator_function_p(gen)
+    assert is_class_method_p(C.create)
+
+``is_static_method_p`` only recognizes the raw ``staticmethod`` object (``C.__dict__["f"]``): ``C.f`` is a plain
+function. ``is_method_p`` is True for bound methods, including class methods.
+
+calls_p
+-------
+
+This predicate tests if the source of a function calls a function or method with the given name.
+
+.. code-block:: python
+
+    from predicate import calls_p
+
+    def f(x):
+        return helper(x)
+
+    assert calls_p("helper")(f)
+    assert not calls_p("other")(f)
+
+``name(...)`` and ``obj.name(...)`` both match; nothing is resolved, so it is syntactic. Decorators are not looked at.
+Like the other source-based predicates it needs source: builtins and the REPL never match.
+
+uses_global_p
+-------------
+
+This predicate tests if a function reads or writes a global (or builtin) name. It looks at the bytecode, including nested
+functions, so it needs no source.
+
+.. code-block:: python
+
+    from predicate import uses_global_p
+
+    def f():
+        return COUNTER + 1
+
+    assert uses_global_p("COUNTER")(f)
+    assert not uses_global_p("OTHER")(f)
+
+Builtins like ``len`` are globals too. ``has_docstring_p`` tests for a non-blank docstring.
+
 is_pure_p
 ---------
 
