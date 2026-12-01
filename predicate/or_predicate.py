@@ -42,9 +42,6 @@ class OrPredicate[T](Predicate[T]):
     def __repr__(self) -> str:
         return f"{repr_operand(self.left, 1)} | {repr_operand(self.right, 2)}"
 
-    def __contains__(self, predicate: Predicate[T]) -> bool:
-        return predicate == self or predicate in self.left or predicate in self.right
-
     @override
     @property
     def klass(self) -> type:

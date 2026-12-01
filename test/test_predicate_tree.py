@@ -4,6 +4,7 @@ import predicate
 from predicate import (
     all_p,
     always_true_p,
+    count_p,
     eq_p,
     ge_p,
     is_dict_of_p,
@@ -96,3 +97,25 @@ def test_every_predicate_with_predicate_fields_has_children():
 
     assert compound
     assert [klass for klass in compound if klass.children is Predicate.children] == []
+
+
+def test_contains_looks_through_all_nested_predicates():
+    p = is_list_of_p(~(ge_p(1) & le_p(5)))
+
+    assert all(node in p for node in walk(p))
+    assert eq_p(1) not in p
+
+
+def test_contains_looks_into_predicates_without_a_dedicated_override():
+    p = count_p(ge_p(1), eq_p(2))
+
+    assert ge_p(1) in p
+    assert eq_p(2) in p
+    assert ge_p(2) not in p
+
+
+def test_contains_recursive_predicate():
+    p = is_str_p | is_list_of_p(this_p)
+
+    assert is_str_p in p
+    assert eq_p(1) not in p

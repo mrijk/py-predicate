@@ -27,9 +27,6 @@ class CompPredicate[S, T](Predicate[S]):
         return f"comp_p({fn_name(self.fn)}, {self.predicate!r})"
 
     @override
-    def __contains__(self, predicate: Predicate[Any]) -> bool:
-        return predicate in self.predicate
-
     @override
     def explain_failure(self, x: S) -> Explanation:
         value = self.fn(x)

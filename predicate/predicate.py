@@ -122,7 +122,9 @@ class Predicate[T](ABC):
 
     def __contains__(self, predicate: "Predicate[Any]") -> bool:
         """Return True if the predicate argument is part of this predicate, otherwise False."""
-        return predicate == self
+        from predicate.predicate_tree import walk
+
+        return any(predicate == node for node in walk(self))
 
     @property
     def children(self) -> Iterator["Predicate[Any]"]:

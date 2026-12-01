@@ -67,9 +67,6 @@ class CompiledPredicate[T](Predicate[T]):
     def __repr__(self) -> str:
         return repr(self.predicate)
 
-    def __contains__(self, p: object) -> bool:
-        return p in self.predicate  # type: ignore[operator]
-
     @override
     @property
     def count(self) -> int:

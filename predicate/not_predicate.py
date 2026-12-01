@@ -31,9 +31,6 @@ class NotPredicate[T](Predicate[T]):
     def __repr__(self) -> str:
         return f"~{repr_operand(self.predicate, 4)}"
 
-    def __contains__(self, predicate: Predicate[T]) -> bool:
-        return predicate == self or predicate in self.predicate
-
     @override
     @property
     def klass(self) -> type:
