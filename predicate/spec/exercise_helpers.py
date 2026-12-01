@@ -519,14 +519,9 @@ def check_signature_against_spec(f: Callable[..., Any], spec: Spec) -> Spec:
     sig = resolved_signature(f)
 
     parameters = _validate_args(f, spec)
+    args = {key: _check_parameter(key, parameter, parameters) for key, parameter in sig.parameters.items()}
 
-    spec = get_return_spec(f, spec) | {"args": parameters}
-
-    for key in sig.parameters:
-        parameter = sig.parameters[key]
-        _check_parameter(key, parameter, parameters)
-
-    return spec
+    return {**get_return_spec(f, spec), "args": args}
 
 
 def needs_spec_predicate(parameter: Parameter) -> bool:
@@ -558,15 +553,15 @@ def _narrows_annotation(spec_p: Predicate[Any], parameter: Parameter) -> bool:
     )
 
 
-def _check_parameter(key: str, parameter: Parameter, parameters: dict[str, Predicate[Any]]) -> None:
-    if needs_spec_predicate(parameter):
-        if key not in parameters:
-            raise InvalidSpecError(f"Unannotated parameter '{key}' not in spec")
-    else:
-        if key not in parameters:
-            parameters[key] = exercise_param_predicate(parameter)
-        elif not _narrows_annotation(parameters[key], parameter):
+def _check_parameter(key: str, parameter: Parameter, parameters: dict[str, Predicate[Any]]) -> Predicate[Any]:
+    """Return the predicate for the parameter: the one in the spec, or else the one derived from its annotation."""
+    if key in parameters:
+        if not needs_spec_predicate(parameter) and not _narrows_annotation(parameters[key], parameter):
             raise InvalidSpecError("Spec predicate is not a constrained annotation")
+        return parameters[key]
+    if needs_spec_predicate(parameter):
+        raise InvalidSpecError(f"Unannotated parameter '{key}' not in spec")
+    return exercise_param_predicate(parameter)
 
 
 # ponytail: three candidate types; add more (e.g. bool, bytes) if the generators can build values and predicates for them
@@ -787,11 +782,11 @@ def verify_result(
 
     # Merged rather than spread into the call: a parameter named like the return value or old would be a duplicate
     # keyword. check_signature_against_spec rejects such a spec, so with a checked spec the merge changes nothing
-    if (fn := spec.get("fn")) and not fn(**{**value, ret_name(spec): result, **extra}):
+    if (fn := spec.get("fn")) and not fn(**(value | {ret_name(spec): result} | extra)):
         raise SpecViolationError(f"Not conform spec: fn constraint failed for inputs {value} -> {result}")
 
     if fn_p := spec.get("fn_p"):
-        fn_p_result = fn_p(**{**value, **extra})
+        fn_p_result = fn_p(**(value | extra))
         if not fn_p_result(result):
             raise SpecViolationError(f"Not conform spec: {explain(fn_p_result, result)}")
 

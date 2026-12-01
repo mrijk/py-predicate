@@ -6,6 +6,7 @@ from typing import Any, Callable, Union, get_args, get_origin, override
 
 from more_itertools.recipes import first_true
 
+from predicate.helpers import fn_name
 from predicate.is_subclass_predicate import is_subclass_p
 from predicate.predicate import Explanation, Predicate
 
@@ -33,13 +34,15 @@ def remove_default_args(
     # Positional parameters are matched by position, the others by name
     positional = (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD)
     nr_positional = sum(p.kind in positional for p in f_parameters.values())
-    return {
-        name: p
-        for i, (name, p) in enumerate(g_parameters.items())
-        if (p.kind in positional and i < nr_positional)
-        or name in f_parameters
-        or (p.default is Parameter.empty and p.kind not in optional)
-    }
+
+    def keep(i: int, name: str, p: Parameter) -> bool:
+        return (
+            (p.kind in positional and i < nr_positional)
+            or name in f_parameters
+            or (p.default is Parameter.empty and p.kind not in optional)
+        )
+
+    return {name: p for i, (name, p) in enumerate(g_parameters.items()) if keep(i, name, p)}
 
 
 def ordered(parameters: Mapping[str, Parameter]) -> list[tuple[str, Parameter]]:
@@ -117,7 +120,7 @@ class SameSignaturePredicate[T](Predicate[T]):
         return _compare_signatures(f_sig, g_sig)
 
     def __repr__(self) -> str:
-        return f"same_signature_p({self.function.__name__})"
+        return f"same_signature_p({fn_name(self.function)})"
 
     @override
     def explain_failure(self, function: type) -> Explanation:

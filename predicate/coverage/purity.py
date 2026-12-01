@@ -176,7 +176,7 @@ def failed_only(modules: list[ModuleInfo]) -> list[ModuleInfo]:
         "crashed",
     }  # not-exercisable is a property of the signature, not a failure
     kept = [
-        ModuleInfo(**{**m, "functions": [f for f in m["functions"] if f.get("exercise", {}).get("status") in bad]})
+        ModuleInfo(**(m | {"functions": [f for f in m["functions"] if f.get("exercise", {}).get("status") in bad]}))
         for m in modules
     ]
     return [m for m in kept if m["functions"]]
