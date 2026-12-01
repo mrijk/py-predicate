@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any, override
 
@@ -13,6 +13,11 @@ class HasKeyPredicate[T](Predicate[T]):
 
     def __call__(self, v: Mapping[Any, Any]) -> bool:
         return any(self.key_p(k) for k in v)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.key_p
 
     def __repr__(self) -> str:
         return f"has_key_p({self.key_p!r})"

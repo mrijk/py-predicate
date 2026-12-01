@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, override
 
@@ -12,6 +13,11 @@ class InPredicatePredicate[T](Predicate[T]):
 
     def __call__(self, predicate: Predicate[Any]) -> bool:
         return predicate in self.predicate
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return f"in_predicate_p({self.predicate})"

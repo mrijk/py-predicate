@@ -1,5 +1,6 @@
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from itertools import chain
 from typing import Any, override
 
 from predicate.dict_of_predicate import DictOfPredicate, from_key_p, to_key_p
@@ -23,6 +24,11 @@ class FrozenDictOfPredicate(Predicate[Any]):
 
     def __call__(self, x: Any) -> bool:
         return is_frozendict_p(x) and self.dict_of_predicate(x)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield from chain.from_iterable(self.key_value_predicates)
 
     def __repr__(self) -> str:
         pairs = [(from_key_p(key_p), value_p) for key_p, value_p in self.key_value_predicates]

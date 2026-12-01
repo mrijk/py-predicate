@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, override
 
@@ -15,6 +16,11 @@ class IsSamePredicate[T](Predicate[Predicate[T]]):
     @override
     def __call__(self, predicate: Predicate[T]) -> bool:
         return _is_same(self.predicate, predicate)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     @override
     def __repr__(self) -> str:

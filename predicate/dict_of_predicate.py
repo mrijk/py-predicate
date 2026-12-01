@@ -1,5 +1,6 @@
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from itertools import chain
 from typing import Any, override
 
 from more_itertools import first
@@ -36,6 +37,11 @@ class DictOfPredicate(Predicate[Any]):
         return (
             (key, value) for key, value in x.items() if not any(key_p(key) for key_p, _ in self.key_value_predicates)
         )
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield from chain.from_iterable(self.key_value_predicates)
 
     def __repr__(self) -> str:
         pairs = [(from_key_p(key_p), value_p) for key_p, value_p in self.key_value_predicates]

@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Iterable, override
 
@@ -15,6 +16,12 @@ class JuxtPredicate[T](Predicate[T]):
     def __call__(self, x: T) -> bool:
         result = (predicate(x) for predicate in self.predicates)
         return self.evaluate(result)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield from self.predicates
+        yield self.evaluate
 
     def __repr__(self) -> str:
         return f"juxt_p({predicates_repr(self.predicates)})"

@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from itertools import pairwise, takewhile
-from typing import Callable, Iterable, Iterator, override
+from typing import Any, Callable, Iterable, Iterator, override
 
 from more_itertools import ilen, spy
 
@@ -26,6 +26,11 @@ class RecurPredicate[T](Predicate[Iterable[T]]):
                 return self.predicate_1(x)
             case _:
                 return all(self.predicate_n(a)(b) for a, b in pairwise(iterable))
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate_1
 
     @override
     def explain_failure(self, iterable: Iterable[T]) -> Explanation:

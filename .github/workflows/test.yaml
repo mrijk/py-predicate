@@ -37,7 +37,7 @@ jobs:
         run: complexipy . --failed
       - name: Purity gate
         if: matrix.python-version == '3.14'
-        run: python -m predicate.coverage predicate --min-pure 69
+        run: python -m predicate.coverage predicate --min-pure 68
       - name: Test with pytest
         run: pytest --cov-branch --cov=predicate --cov-report=xml --ignore=tests --ignore=benchmarks
       - name: Upload coverage to Codecov

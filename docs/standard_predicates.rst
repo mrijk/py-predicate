@@ -1236,7 +1236,9 @@ considered impure. Recursion is assumed pure.
 
 The CLI ``python -m predicate.coverage PATH [-o snapshot.json]`` reports the purity of all public functions under a path.
 Each impure function in the snapshot has a ``reason`` (with ``file:line``) and a ``category``: ``io``, ``system``
-(``os``, ``sys``), ``randomness``, ``time``, ``dynamic-code`` (``exec``, ``eval``, ...) or ``global-state``. For a
+(``os``, ``sys``), ``randomness``, ``time``, ``dynamic-code`` (``exec``, ``eval``, ...), ``global-state`` or ``side-effect``. A function that returns no value, yields nothing and
+doesn't raise can only have effects, so it gets the category ``side-effect`` (a validator that raises is pure). Only the
+function itself is judged: a function that calls one without a result is not impure for that reason. For a
 transitive impurity the category is that of the root cause. ``find_impurity`` in ``predicate.is_pure_predicate`` returns
 the same information for a single function.
 

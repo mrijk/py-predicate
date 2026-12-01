@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Callable, override
 
@@ -17,13 +18,15 @@ class CompPredicate[S, T](Predicate[S]):
         return self.predicate(self.fn(x))
 
     @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
+
+    @override
     def __repr__(self) -> str:
         return f"comp_p({fn_name(self.fn)}, {self.predicate!r})"
 
     @override
-    def __contains__(self, predicate: Predicate[Any]) -> bool:
-        return predicate in self.predicate
-
     @override
     def explain_failure(self, x: S) -> Explanation:
         value = self.fn(x)

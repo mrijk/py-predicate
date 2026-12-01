@@ -18,6 +18,7 @@ from predicate.optimizer.helpers import MaybeOptimized, NotOptimized, Optimized,
 from predicate.or_predicate import OrPredicate
 from predicate.predicate import Predicate
 from predicate.set_predicates import IntersectsPredicate
+from predicate.xor_predicate import XorPredicate
 
 
 def optimize_or_predicate[T](predicate: OrPredicate[T]) -> MaybeOptimized[T]:  # noqa: C901
@@ -38,6 +39,9 @@ def optimize_or_predicate[T](predicate: OrPredicate[T]) -> MaybeOptimized[T]:  #
         # or two overlapping ranges
         case _, _ if is_tautology(left, right):
             return Optimized(always_true_p)
+
+        case _, _ if or_of_xor := _or_of_xor_operands(left, right):
+            return Optimized(optimize(or_of_xor))  # (p ^ q) | p == p | q
 
         #
         case InPredicate(v1), EqPredicate(v2) if v2 not in v1 and isinstance(v1, Iterable):
@@ -114,6 +118,14 @@ def optimize_or_predicate[T](predicate: OrPredicate[T]) -> MaybeOptimized[T]:  #
             return Optimized(left)
 
     return Optimized(left | right) if (left != predicate.left or right != predicate.right) else NotOptimized()
+
+
+def _or_of_xor_operands[T](left: Predicate[T], right: Predicate[T]) -> Predicate[T] | None:
+    """Return p | q for (p ^ q) | p and (p ^ q) | q, in either order, otherwise None."""
+    for xor, other in ((left, right), (right, left)):
+        if isinstance(xor, XorPredicate) and other in (xor.left, xor.right):  # in compares with ==, not __contains__
+            return xor.left | xor.right
+    return None
 
 
 def _match_recursive_and[T](

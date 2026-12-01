@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, TypeGuard, override
 
@@ -18,8 +19,10 @@ class SetOfPredicate[T](Predicate[T]):
             case _:
                 return False
 
-    def __contains__(self, predicate: Predicate[T]) -> bool:
-        return predicate == self or predicate in self.predicate
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return f"is_set_of_p({self.predicate})"

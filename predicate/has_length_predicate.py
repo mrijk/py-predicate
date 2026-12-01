@@ -18,6 +18,11 @@ class HasLengthPredicate[T](Predicate[T]):
     def __call__(self, iterable: Iterable[T]) -> bool:
         return self.length_p(ilen(iterable))
 
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.length_p
+
     def __repr__(self) -> str:
         return f"has_length_p({self.length_p!r})"
 

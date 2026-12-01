@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from typing import Annotated, Any, override
 
@@ -18,6 +18,11 @@ class HasPathPredicate[T](Predicate[T]):
         if isinstance(x, Mapping):
             return _match_dict(x, path=self.path)
         return False
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield from self.path
 
     def __repr__(self) -> str:
         return f"has_path_p({predicates_repr(self.path)})"

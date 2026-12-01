@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Iterable, override
 
@@ -20,6 +21,11 @@ class RepeatPredicate[T](Predicate[T]):
             if f(iterable, predicates=predicates, full_match=full_match):
                 return True
         return False
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return f"repeat({self.m}, {self.n}, {self.predicate!r})"

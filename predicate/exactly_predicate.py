@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Iterable, override
 
@@ -22,6 +23,11 @@ class ExactlyPredicate[T](Predicate[T]):
     def _split(self, iterable: Iterable[Any]) -> tuple[list[Any], list[Any]]:
         items = list(iterable)
         return items[: self.n], items[self.n :]
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return f"exactly({self.n}, {self.predicate!r})"
