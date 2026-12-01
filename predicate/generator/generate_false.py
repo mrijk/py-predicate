@@ -1,3 +1,4 @@
+import math
 import random
 import sys
 import warnings
@@ -212,7 +213,9 @@ def generate_always_false(_predicate: AlwaysFalsePredicate) -> Iterator[Any]:
 
 @generate_false.register(IsClosePredicate)
 def generate_is_close_p(predicate: IsClosePredicate[Any]) -> Iterator[Any]:
-    yield from (v for v in random_floats() if not predicate(v))
+    # nan is never close to anything, so there is a false value even when the tolerance covers every sampled float
+    yield math.nan
+    yield from satisfying(random_floats(), lambda value: not predicate(value), FILTER_ATTEMPTS)
 
 
 @generate_false.register(HasKeyPredicate)
