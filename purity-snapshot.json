@@ -731,8 +731,10 @@
     "functions": [
       {
         "name": "set_named_values",
-        "line": 64,
-        "pure": true,
+        "line": 69,
+        "pure": false,
+        "category": "side-effect",
+        "reason": "returns no result, so only has side effects (truth_table.py:69)",
         "exercise": {
           "status": "failed",
           "detail": "KeyError: ''",

@@ -159,3 +159,65 @@ def test_datetime():
     assert not is_pure_p(uses_now)
     assert find_impurity(uses_now).category == "time"
     assert is_pure_p(builds_datetime)
+
+
+def appends(items):
+    items.append(1)
+
+
+def validates(x):
+    if x < 0:
+        raise ValueError("negative")
+
+
+def stub(x): ...
+
+
+def documented_stub(x):
+    """Do nothing."""
+
+
+def generates(x):
+    yield x
+
+
+def raises_in_nested_function_only(items):
+    def inner():
+        raise ValueError("never called")
+
+    items.append(inner)
+
+
+def builds_with_helper():
+    items = []
+    appends(items)
+    return items
+
+
+def test_function_without_result_has_side_effects():
+    impurity = find_impurity(appends)
+
+    assert impurity.category == "side-effect"
+    assert "returns no result" in impurity.reason
+    assert not is_pure_p(appends)
+
+
+def test_function_that_raises_is_pure():
+    assert is_pure_p(validates)
+
+
+def test_stub_is_pure():
+    assert is_pure_p(stub)
+    assert is_pure_p(documented_stub)
+
+
+def test_generator_is_pure():
+    assert is_pure_p(generates)
+
+
+def test_raise_in_nested_function_does_not_count():
+    assert find_impurity(raises_in_nested_function_only).category == "side-effect"
+
+
+def test_function_calling_one_without_result_is_pure():
+    assert is_pure_p(builds_with_helper)

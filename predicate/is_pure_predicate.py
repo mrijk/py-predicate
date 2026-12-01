@@ -1,5 +1,6 @@
 import ast
 import builtins
+from collections.abc import Iterable, Iterator
 from functools import cache, reduce
 from inspect import getclosurevars, getsourcefile, getsourcelines, isfunction
 from pathlib import Path
@@ -18,6 +19,7 @@ _CATEGORIES: Final = {
     "time": ["time"],
     "dynamic-code": ["exec", "eval", "compile", "__import__"],
 }
+_SIDE_EFFECT: Final = "side-effect"  # a function that gives no result and doesn't raise: only its effects are left
 _CATEGORY_OF: Final = {name: category for category, names in _CATEGORIES.items() for name in names}
 _NO_SOURCE: Final = "no-source"  # category of functions we can't analyze; not an impurity of the callee
 
@@ -25,7 +27,7 @@ _NO_SOURCE: Final = "no-source"  # category of functions we can't analyze; not a
 class Impurity(NamedTuple):
     """Why a function looks impure."""
 
-    category: str  # io, system, randomness, time, dynamic-code, global-state or no-source
+    category: str  # io, system, randomness, time, dynamic-code, global-state, side-effect or no-source
     reason: str  # short description with file:line of the (root) cause
 
 
@@ -50,6 +52,41 @@ def _describe_impurity(node: ast.AST) -> tuple[str, str] | None:
             return "time", f"calls {_dotted_name(func)}"
         case _:
             return None
+
+
+_SCOPES: Final = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+
+
+def _own_nodes(nodes: Iterable[ast.AST]) -> Iterator[ast.AST]:
+    """Yield the nodes and everything below them, without looking into nested functions and classes."""
+    for node in nodes:
+        yield node
+        if not isinstance(node, _SCOPES):
+            yield from _own_nodes(ast.iter_child_nodes(node))
+
+
+def _is_trivial(statement: ast.stmt) -> bool:
+    """Return True for a pass, a docstring or an ellipsis: what the body of a stub consists of."""
+    return isinstance(statement, ast.Pass) or (
+        isinstance(statement, ast.Expr) and isinstance(statement.value, ast.Constant)
+    )
+
+
+def _only_side_effects(function: ast.AST) -> bool:
+    """Return True for a function that doesn't return a value, yield or raise; a pure one would do nothing at all.
+
+    A validator that raises on invalid input is pure, so a raise anywhere in its own body rules it out.
+    """
+    match function:
+        case ast.FunctionDef() | ast.AsyncFunctionDef():
+            nodes = list(_own_nodes(function.body))
+            gives_result = any(
+                isinstance(node, ast.Raise | ast.Yield | ast.YieldFrom) or (isinstance(node, ast.Return) and node.value)
+                for node in nodes
+            )
+            return not gives_result and not all(_is_trivial(statement) for statement in function.body)
+        case _:
+            return False
 
 
 def _dotted_name(node: ast.expr) -> str | None:
@@ -80,7 +117,8 @@ def _callee_impurity(fn: FunctionType, dotted: str) -> Impurity | None:
         or callee.__module__.split(".")[0] in stdlib_module_names  # the name lists cover the stdlib
     )
     impurity = None if skip else _impurity(callee)
-    return None if impurity and impurity.category == _NO_SOURCE else impurity
+    # A callee that only acts on its arguments says nothing about the caller: those can be the caller's own objects
+    return None if impurity and impurity.category in (_NO_SOURCE, _SIDE_EFFECT) else impurity
 
 
 def _compute_impurity(fn: Any) -> Impurity | None:
@@ -111,7 +149,7 @@ def _compute_impurity(fn: Any) -> Impurity | None:
     )
     _in_progress.add(fn)
     try:
-        return next(
+        from_callee = next(
             (
                 Impurity(impurity.category, f"calls {name} ({where(node)}) -> {impurity.reason.rsplit(' -> ', 1)[-1]}")
                 for node, name in calls  # first hop and root cause
@@ -121,6 +159,12 @@ def _compute_impurity(fn: Any) -> Impurity | None:
         )
     finally:
         _in_progress.discard(fn)
+    # ponytail: a function that gives nothing back is assumed to act on its arguments or on global state
+    return from_callee or (
+        Impurity(_SIDE_EFFECT, f"returns no result, so only has side effects ({where(tree.body[0])})")
+        if _only_side_effects(tree.body[0])
+        else None
+    )
 
 
 # ponytail: a result cached while inside a recursion cycle assumed the cycle pure; clear_purity_cache() if that matters
