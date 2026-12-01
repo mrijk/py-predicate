@@ -1,8 +1,10 @@
 from collections.abc import Iterator
 from functools import partial
+from typing import Annotated
 
 from predicate.comp_predicate import CompPredicate, comp_p
 from predicate.function_predicate import fn_p
+from predicate.ge_predicate import ge_p
 from predicate.generator.helpers import random_ints
 from predicate.predicate import Predicate
 from predicate.range_predicate import ge_le_p
@@ -29,7 +31,7 @@ def _generate_missing_bit(mask: int) -> Iterator[int]:
     yield from (x & ~(mask & -mask) for x in random_ints()) if mask else iter(())
 
 
-def has_all_bits_p(mask: int) -> Predicate[int]:
+def has_all_bits_p(mask: Annotated[int, ge_p(0)]) -> Predicate[int]:
     """Return True if all bits of the mask are set in the value (x & mask == mask), otherwise False."""
     if mask < 0:
         raise ValueError("has_all_bits_p: mask must not be negative")
@@ -40,7 +42,7 @@ def has_all_bits_p(mask: int) -> Predicate[int]:
     )
 
 
-def has_bit_set_p(i: int) -> Predicate[int]:
+def has_bit_set_p(i: Annotated[int, ge_p(0)]) -> Predicate[int]:
     """Return True if bit i is set in the value, where bit 0 is the least significant, otherwise False."""
     if i < 0:
         raise ValueError("has_bit_set_p: i must not be negative")

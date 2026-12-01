@@ -1,8 +1,10 @@
 import math
 from itertools import cycle
-from typing import Any, Final
+from typing import Annotated, Any, Final
 
+from predicate.fn_predicate import is_finite_p
 from predicate.function_predicate import fn_p
+from predicate.ge_predicate import ge_p
 from predicate.is_close_predicate import IsClosePredicate, is_close_p
 from predicate.predicate import Predicate
 from predicate.range_predicate import ge_le_p
@@ -18,7 +20,9 @@ is_probability_p = ge_le_p(0.0, 1.0)
 """Return True for values in the closed unit interval."""
 
 
-def is_within_p(target: float, delta: float) -> IsClosePredicate[Any]:
+def is_within_p(
+    target: Annotated[float, is_finite_p], delta: Annotated[float, is_finite_p & ge_p(0.0)]
+) -> IsClosePredicate[Any]:
     """Compare with an absolute tolerance, without relative tolerance.
 
     The target and delta must be finite, and delta must be non-negative.

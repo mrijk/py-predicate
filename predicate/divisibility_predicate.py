@@ -1,7 +1,8 @@
 import math
 from dataclasses import dataclass
-from typing import override
+from typing import Annotated, override
 
+from predicate.ne_predicate import ne_p
 from predicate.predicate import Explanation, Predicate
 
 
@@ -9,7 +10,7 @@ from predicate.predicate import Explanation, Predicate
 class DivisibleByPredicate(Predicate[int]):
     """A predicate class that models divisibility: x % n == 0."""
 
-    n: int
+    n: Annotated[int, ne_p(0)]
 
     def __post_init__(self) -> None:
         if self.n == 0:
@@ -75,7 +76,7 @@ class IsFactorOfPredicate(Predicate[int]):
         return {"reason": f"{x} is not a factor of {self.n!r}"}
 
 
-def divisible_by_p(n: int) -> DivisibleByPredicate:
+def divisible_by_p(n: Annotated[int, ne_p(0)]) -> DivisibleByPredicate:
     """Return True if the value is divisible by n, otherwise False."""
     return DivisibleByPredicate(n=n)
 
