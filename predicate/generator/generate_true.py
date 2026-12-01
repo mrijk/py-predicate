@@ -75,6 +75,7 @@ from more_itertools import (
 
 from predicate import generate_false
 from predicate.accepts_predicate import AcceptsPredicate
+from predicate.all_nodes_predicate import AllNodesPredicate
 from predicate.all_predicate import AllPredicate
 from predicate.always_false_predicate import AlwaysFalsePredicate, always_false_p
 from predicate.always_true_predicate import AlwaysTruePredicate, always_true_p
@@ -824,6 +825,14 @@ def generate_predicate_of(predicate: IsPredicateOfPredicate[Any], **kwargs: Any)
     yield from random_predicates(**({"max_depth": predicate.max_depth} | kwargs), klass=predicate.predicate_klass)
 
 
+@generate_true.register(AllNodesPredicate)
+def generate_all_nodes(predicate: AllNodesPredicate[Any], **kwargs: Any) -> Iterator[Any]:
+    # ponytail: filters random trees, so a node predicate that random_predicates rarely builds gives few or no values
+    nodes = satisfying(generate_true(predicate.predicate), lambda value: isinstance(value, Predicate), FILTER_ATTEMPTS)
+    trees = random_predicates(**({"max_depth": 3} | kwargs))
+    yield from satisfying(random_first_from_iterables(nodes, trees), predicate, FILTER_ATTEMPTS)
+
+
 _supports_protocols: Final = (
     SupportsAbs,
     SupportsBytes,
@@ -1175,7 +1184,12 @@ def _is_protocol_class(klass: Any) -> bool:
 
 @generate_true.register(IsInstancePredicate)
 def generate_is_instance_p(predicate: IsInstancePredicate[Any], **kwargs: Any) -> Iterator[Any]:
-    annotation = predicate.instance_klass[0]
+    # One of several classes: mix the values of each of them
+    generators = (_generate_instances_of(annotation, kwargs) for annotation in predicate.instance_klass)
+    yield from random_first_from_iterables(*generators)
+
+
+def _generate_instances_of(annotation: Any, kwargs: dict[str, Any]) -> Iterator[Any]:
     # Generic aliases such as Predicate[int], typing.Callable and Iterable[int] map to their origin class
     klass = get_origin(annotation) or annotation
 

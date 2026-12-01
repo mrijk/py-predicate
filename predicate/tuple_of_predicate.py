@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, override
 
@@ -15,6 +16,11 @@ class TupleOfPredicate[T](Predicate[T]):
 
     def __call__(self, x: tuple[Any, ...]) -> bool:
         return ilen(x) == len(self.predicates) and all(p(v) for p, v in zip(self.predicates, x, strict=False))
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield from self.predicates
 
     def __repr__(self) -> str:
         return f"is_tuple_of_p({predicates_repr(self.predicates)})"

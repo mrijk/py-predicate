@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import singledispatch
 from typing import Any, Iterable, override
@@ -221,6 +222,12 @@ class Implies[T](Predicate[T]):
 
     def __call__(self, x: Any) -> bool:
         return not self.left(x) or self.right(x)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.left
+        yield self.right
 
     def __repr__(self) -> str:
         return f"{self.left} => {self.right}"

@@ -125,6 +125,11 @@ class Predicate[T](ABC):
         return predicate == self
 
     @property
+    def children(self) -> Iterator["Predicate[Any]"]:
+        """Return the predicates directly contained in this predicate; none for a leaf."""
+        return iter(())
+
+    @property
     def count(self) -> int:
         """Returns number of operators in a predicate. Used for optimization."""
         return 0

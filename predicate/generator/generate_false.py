@@ -13,6 +13,7 @@ from uuid import UUID
 from more_itertools import first, flatten, interleave, interleave_longest, random_permutation, take
 
 from predicate.accepts_predicate import AcceptsPredicate
+from predicate.all_nodes_predicate import AllNodesPredicate
 from predicate.all_predicate import AllPredicate
 from predicate.always_false_predicate import AlwaysFalsePredicate, always_false_p
 from predicate.always_true_predicate import AlwaysTruePredicate, always_true_p
@@ -52,6 +53,7 @@ from predicate.generator.helpers import (
     random_lambdas,
     random_lengths,
     random_non_hashables,
+    random_predicates,
     random_sets,
     random_strings,
     random_strings_greater,
@@ -152,6 +154,13 @@ def generate_all_p(
 
     while True:
         yield _generate_at_least_one_false(predicate, length_p=length_p)
+
+
+@generate_false.register(AllNodesPredicate)
+def generate_all_nodes(predicate: AllNodesPredicate[Any], **kwargs: Any) -> Iterator[Any]:
+    # Non-predicates are false too
+    values = random_first_from_iterables(random_predicates(**({"max_depth": 3} | kwargs)), random_anys())
+    yield from satisfying(values, lambda value: not predicate(value), FILTER_ATTEMPTS)
 
 
 @generate_false.register(AnyPredicate)

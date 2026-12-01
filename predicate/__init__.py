@@ -3,6 +3,7 @@
 __version__ = "1.13.0"
 
 from predicate.accepts_predicate import accepts_p
+from predicate.all_nodes_predicate import all_nodes_p
 from predicate.all_predicate import all_p
 from predicate.always_false_predicate import always_false_p, never_p
 from predicate.always_true_predicate import always_p, always_true_p
@@ -206,6 +207,7 @@ __all__ = [
     "as_predicate",
     "is_satisfiable",
     "is_tautology",
+    "all_nodes_p",
     "all_p",
     "always_false_p",
     "always_p",

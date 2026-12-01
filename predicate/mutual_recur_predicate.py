@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from itertools import pairwise
-from typing import Any, Callable, Iterable, override
+from typing import Any, Callable, Iterable, Iterator, override
 
 from more_itertools import spy
 
@@ -32,6 +32,11 @@ class MutualRecurPredicate[T](Predicate[T]):
                         return False
                     predicate_n = recur_predicate.predicate_n
                 return True
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate_1
 
     @override
     def explain_failure(self, iterable: Iterable[T]) -> Explanation:

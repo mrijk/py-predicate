@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from itertools import islice, tee
 from typing import Any, Iterable, override
@@ -20,6 +21,11 @@ class MatchPredicate[T](Predicate[T]):
 
     def __call__(self, iterable: Iterable[T]) -> bool:
         return match(iterable, predicates=self.predicates, full_match=self.full_match)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield from self.predicates
 
     def __repr__(self) -> str:
         param = ", ".join(repr(predicate) for predicate in self.predicates)

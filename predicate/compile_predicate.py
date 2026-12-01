@@ -1,7 +1,7 @@
 """Compile predicates to native Python callables for faster evaluation."""
 
 import ast
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from functools import singledispatch
 from typing import Any, override
@@ -58,6 +58,11 @@ class CompiledPredicate[T](Predicate[T]):
 
     def __call__(self, x: T) -> bool:
         return self.fn(x)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return repr(self.predicate)

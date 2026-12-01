@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Iterable, override
 
@@ -26,6 +27,11 @@ class StarPredicate[T](Predicate[T]):
                     match(iterable, predicates=predicates, full_match=full_match) if not matched else True
                 )  # backtrack
         return match(iterable, predicates=predicates, full_match=full_match) if predicates else False
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return f"star({self.predicate!r})"

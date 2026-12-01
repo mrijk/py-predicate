@@ -1,5 +1,6 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import ClassVar, override
+from typing import Any, ClassVar, override
 
 from predicate.predicate import Explanation, Predicate, repr_operand
 
@@ -21,6 +22,11 @@ class NotPredicate[T](Predicate[T]):
 
     def __call__(self, x: T) -> bool:
         return not self.predicate(x)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return f"~{repr_operand(self.predicate, 4)}"

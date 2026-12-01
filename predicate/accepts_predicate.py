@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, override
 
@@ -23,6 +24,11 @@ class AcceptsPredicate[T](Predicate[type]):
         if x is bool and klass is int:
             return False
         return issubclass(x, klass)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     @override
     def __repr__(self) -> str:

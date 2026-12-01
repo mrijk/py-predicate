@@ -35,6 +35,12 @@ class StructPredicate[T](Predicate[T]):
             if key in x and not predicate(value := x[key]):
                 yield value_failure(key, value, predicate)
 
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield from self.required.values()
+        yield from self.optional.values()
+
     def __repr__(self) -> str:
         return (
             f"struct_p(required={dict_predicates_repr(self.required)}, optional={dict_predicates_repr(self.optional)})"

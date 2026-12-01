@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Iterable, override
 
@@ -18,6 +19,11 @@ class PlusPredicate[T](Predicate[T]):
 
         item, *rest = iterable
         return self.predicate(item) and star(self.predicate)(rest, predicates=predicates, full_match=full_match)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return f"plus({self.predicate!r})"

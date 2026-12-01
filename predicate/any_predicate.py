@@ -19,6 +19,11 @@ class AnyPredicate[T](Predicate[T]):
     def __contains__(self, predicate: Predicate[T]) -> bool:
         return predicate in self.predicate
 
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
+
     def __repr__(self) -> str:
         return f"any_p({self.predicate!r})"
 

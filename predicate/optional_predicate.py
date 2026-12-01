@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Iterable, override
 
@@ -21,6 +22,11 @@ class OptionalPredicate[T](Predicate[T]):
                 iterable, predicates=predicates, full_match=full_match
             )
         return self.predicate(item)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return f"optional({self.predicate!r})"

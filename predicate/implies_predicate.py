@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, override
 
@@ -13,6 +14,11 @@ class ImpliesPredicate[T](Predicate[T]):
 
     def __call__(self, predicate: Predicate[Any]) -> bool:
         return implies(predicate, self.predicate)
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     def __repr__(self) -> str:
         return f"implies_p({self.predicate})"

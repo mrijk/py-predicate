@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, Callable, override
 
@@ -15,6 +16,11 @@ class CompPredicate[S, T](Predicate[S]):
     @override
     def __call__(self, x: S) -> bool:
         return self.predicate(self.fn(x))
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
 
     @override
     def __repr__(self) -> str:

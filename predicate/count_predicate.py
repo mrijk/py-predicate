@@ -1,5 +1,6 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Iterable, override
+from typing import Any, Iterable, override
 
 from more_itertools import ilen
 
@@ -19,6 +20,12 @@ class CountPredicate[T](Predicate[T]):
 
     def __call__(self, iterable: Iterable[T]) -> bool:
         return self.length_p(self._count(iterable))
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.predicate
+        yield self.length_p
 
     def __repr__(self) -> str:
         return f"count_p({self.predicate!r}, {self.length_p!r})"

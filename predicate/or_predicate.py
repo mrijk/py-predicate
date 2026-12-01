@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, ClassVar, override
 
@@ -31,6 +32,12 @@ class OrPredicate[T](Predicate[T]):
                 return (left == self.left and right == self.right) or (right == self.left and left == self.right)
             case _:
                 return False
+
+    @override
+    @property
+    def children(self) -> Iterator[Predicate[Any]]:
+        yield self.left
+        yield self.right
 
     def __repr__(self) -> str:
         return f"{repr_operand(self.left, 1)} | {repr_operand(self.right, 2)}"
