@@ -10,13 +10,13 @@
         "category": "system",
         "reason": "calls typer.echo (__main__.py:65) -> calls sys.getdefaultencoding (_compat.py:50)",
         "exercise": {
-          "status": "blocked",
-          "detail": "open r/OACzzST/5HUx7W for writing",
+          "status": "failed",
+          "detail": "BadParameter: --failed and --min-exercisable need --exercise",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "blocked": 2,
-            "failed": 3
+            "failed": 3,
+            "blocked": 2
           }
         }
       }
@@ -34,7 +34,7 @@
         "reason": "calls os.environ.get (sandbox.py:140)",
         "exercise": {
           "status": "blocked",
-          "detail": "open /tmp/4_eizu2c for writing",
+          "detail": "open /tmp/hx7nxsoh for writing",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -51,7 +51,9 @@
       {
         "name": "render",
         "line": 103,
-        "pure": true,
+        "pure": false,
+        "category": "side-effect",
+        "reason": "returns no result, so only has side effects (format_dot.py:103)",
         "exercise": {
           "status": "failed",
           "detail": "ValueError: No generator found for <class 'graphviz.graphs.Digraph'>",
@@ -89,6 +91,23 @@
     "file_name": "generate_false.py",
     "functions": [
       {
+        "name": "generate_is_close_p",
+        "line": 213,
+        "pure": false,
+        "category": "randomness",
+        "reason": "calls random_floats (generate_false.py:215) -> calls random.uniform (helpers.py:332)",
+        "exercise": {
+          "status": "timeout",
+          "detail": "no result within 10.0s",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "ok": 4,
+            "timeout": 1
+          }
+        }
+      },
+      {
         "name": "generate_fn_p",
         "line": 402,
         "pure": true,
@@ -110,7 +129,7 @@
         "reason": "calls random_first_from_iterables (generate_false.py:635) -> calls random.choice (helpers.py:53)",
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ge_p(0) ^ not_in_p(0) | ge_p(0)",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy gt_p(0) ^ ge_p(0) & ge_p(0) ^ in_p(0, -1) ^ (le_p(0) | not_in_p(0)) | ne_p(0)",
           "runs": 5,
           "flaky": true,
           "statuses": {
@@ -127,11 +146,28 @@
         "reason": "calls random_anys (generate_false.py:791) -> calls random.randint (helpers.py:350)",
         "exercise": {
           "status": "failed",
-          "detail": "TypeError: '>=' not supported between instances of 'generator' and 'int'",
+          "detail": "TypeError: '<' not supported between instances of 'generator' and 'int'",
           "runs": 5,
           "flaky": false,
           "statuses": {
             "failed": 5
+          }
+        }
+      },
+      {
+        "name": "generate_count",
+        "line": 842,
+        "pure": false,
+        "category": "randomness",
+        "reason": "calls random.choice (generate_false.py:856)",
+        "exercise": {
+          "status": "failed",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy not_in_p(0) | ~gt_p(0) & ne_p(0) ^ gt_p(0) ^ eq_p(0) ^ not_in_p(0, 1)",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "ok": 4,
+            "failed": 1
           }
         }
       },
@@ -141,7 +177,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy (le_p(0) ^ gt_p(0) & (gt_p(0) & (ne_p(0) & gt_p(0)) | in_p(0, 1)) ^ not_in_p(0, 1)) & ~~lt_p(0)",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ((not_in_p(0) | not_in_p(0)) ^ ~ge_p(0) | lt_p(0)) & eq_p(0)",
           "runs": 5,
           "flaky": true,
           "statuses": {
@@ -164,12 +200,12 @@
         "reason": "calls random_first_from_iterables (generate_true.py:366) -> calls random.choice (helpers.py:53)",
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ~eq_p(0) & ~(lt_p(0) ^ gt_p(0))",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ~(le_p(0) ^ not_in_p(0)) & eq_p(0)",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "ok": 4,
-            "failed": 1
+            "failed": 1,
+            "ok": 4
           }
         }
       },
@@ -188,21 +224,6 @@
         }
       },
       {
-        "name": "generate_not",
-        "line": 748,
-        "pure": true,
-        "exercise": {
-          "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy not_in_p(0) | ne_p(0) ^ ge_p(0)",
-          "runs": 5,
-          "flaky": true,
-          "statuses": {
-            "ok": 4,
-            "failed": 1
-          }
-        }
-      },
-      {
         "name": "generate_or",
         "line": 792,
         "pure": false,
@@ -210,7 +231,7 @@
         "reason": "calls random_first_from_iterables (generate_true.py:794) -> calls random.choice (helpers.py:53)",
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy eq_p(0) & (ne_p(0) & in_p(0, -1) ^ gt_p(0))",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy eq_p(0) & (ge_p(0) & (not_in_p(0, -1) | ne_p(0)))",
           "runs": 5,
           "flaky": true,
           "statuses": {
@@ -227,7 +248,7 @@
         "reason": "calls _generate_instances_of (generate_true.py:1188) -> calls random.choice (generate_true.py:942)",
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: No generator found for <class 'async_generator'>: its constructor keeps raising (TypeError: cannot create 'async_generator' instances)",
+          "detail": "ValueError: No generator found for <class 'bytearray_iterator'>: its constructor keeps raising (TypeError: cannot create 'bytearray_iterator' instances)",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -249,7 +270,7 @@
         "reason": "calls _arguments (from_spec.py:30) -> calls exec (reflection.py:371)",
         "exercise": {
           "status": "failed",
-          "detail": "InvalidSpecError: Unannotated parameter 'aa' not in spec",
+          "detail": "InvalidSpecError: Parameter '' not in function signature",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -287,12 +308,12 @@
         "reason": "calls _base (strategies.py:76) -> calls exec (reflection.py:371)",
         "exercise": {
           "status": "blocked",
-          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmpqd9k6t36/.hypothesis/tmp', 511)",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp641gjqib/.hypothesis/tmp', 511)",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "blocked": 2,
-            "ok": 3
+            "blocked": 1,
+            "ok": 4
           }
         }
       },
@@ -304,12 +325,12 @@
         "reason": "calls from_predicate (strategies.py:82) -> calls exec (reflection.py:371)",
         "exercise": {
           "status": "blocked",
-          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp7bfw5i9c/.hypothesis/tmp', 511)",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp2rtr6w0h/.hypothesis/tmp', 511)",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "ok": 4,
-            "blocked": 1
+            "blocked": 3,
+            "ok": 2
           }
         }
       },
@@ -321,12 +342,12 @@
         "reason": "calls given (strategies.py:103) -> nonlocal statement (core.py:2158)",
         "exercise": {
           "status": "blocked",
-          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmpdtsd69to/.hypothesis/tmp', 511)",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmpsjl4kj2i/.hypothesis/tmp', 511)",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "blocked": 1,
-            "ok": 4
+            "ok": 4,
+            "blocked": 1
           }
         }
       }
@@ -342,7 +363,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "UnexpectedCharacters: No terminal matches '9' in the current parser context, at line 1 col 1\n\n9\n^\nExpected one of: \n\t* GE_P\n\t* LPAR\n\t* FALSE\n\t* WORD\n\t* LE_P\n\t* TRUE\n\t* TILDE\n",
+          "detail": "UnexpectedCharacters: No terminal matches '7' in the current parser context, at line 1 col 3\n\nmE74M0jwW\n  ^\nExpected one of: \n\t* VBAR\n\t* __ANON_0\n\t* AMPERSAND\n\t* CIRCUMFLEX\n",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -384,7 +405,7 @@
         "reason": "calls async_exercise_function (exercise.py:21) -> calls sys.modules.get (type_checking.py:182)",
         "exercise": {
           "status": "failed",
-          "detail": "InvalidSpecError: Cannot derive spec for 'function': parameter 'fmpEIMzXAm' has no annotation; pass a Spec or annotate it",
+          "detail": "InvalidSpecError: Parameter '' not in function signature",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -460,7 +481,7 @@
         "reason": "calls run_exercise (exercise_function.py:47) -> calls sys.modules.get (type_checking.py:182)",
         "exercise": {
           "status": "failed",
-          "detail": "InvalidSpecError: Cannot derive spec for 'callable_object': parameter 'oagvQ0F' has no annotation; pass a Spec or annotate it",
+          "detail": "InvalidSpecError: Cannot derive spec for '<lambda>': missing return annotation; pass a Spec or annotate it",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -530,26 +551,11 @@
         "reason": "calls resolved_signature (exercise_helpers.py:519) -> calls sys.modules.get (type_checking.py:182)",
         "exercise": {
           "status": "failed",
-          "detail": "InvalidSpecError: Parameter '' not in function signature",
+          "detail": "InvalidSpecError: Unannotated parameter 'ca' not in spec",
           "runs": 5,
           "flaky": false,
           "statuses": {
             "failed": 5
-          }
-        }
-      },
-      {
-        "name": "generate_values",
-        "line": 677,
-        "pure": true,
-        "exercise": {
-          "status": "failed",
-          "detail": "InvalidSpecError: Could not generate values satisfying pre after 800 attempts",
-          "runs": 5,
-          "flaky": true,
-          "statuses": {
-            "ok": 1,
-            "failed": 4
           }
         }
       },
@@ -575,7 +581,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "SpecViolationError: Not conform spec: yielded {'result': False, 'index': 0, 'value': 0, 'reason': '0 is equal to False'} for inputs {'': 0}",
+          "detail": "SpecViolationError: Not conform spec: yielded {'result': False, 'index': 0, 'value': 0, 'left': {'result': False, 'explanation': {'result': False, 'reason': '0 is equal to False'}}} for inputs {'': 0, 'Vo0OcPUYbH': 0, 'JLHkFgJn': 7, 'SaQ': -9}",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -591,7 +597,7 @@
         "reason": "calls verify_result (exercise_helpers.py:845) -> calls sys.modules.get (exercise_helpers.py:351)",
         "exercise": {
           "status": "failed",
-          "detail": "SpecViolationError: Not conform spec: fn constraint failed for inputs {} -> False",
+          "detail": "SpecViolationError: Not conform spec: {'result': False, 'left': {'result': True, 'explanation': {'result': True}}, 'right': {'result': False, 'explanation': {'result': False, 'reason': 'False is equal to False'}}}",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -607,7 +613,7 @@
         "reason": "calls resolved_signature (exercise_helpers.py:855) -> calls sys.modules.get (type_checking.py:182)",
         "exercise": {
           "status": "failed",
-          "detail": "SpecViolationError: Not conform spec: {'result': False, 'left': {'result': True}, 'right': {'result': True}}",
+          "detail": "SpecViolationError: Not conform spec: fn constraint failed for inputs {'3vLF5BStm9': None} -> None",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -623,7 +629,7 @@
         "reason": "calls resolved_signature (exercise_helpers.py:876) -> calls sys.modules.get (type_checking.py:182)",
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: Stop argument for islice() must be None or an integer: 0 <= x <= sys.maxsize.",
+          "detail": "ValueError: Indices for islice() must be None or an integer: 0 <= x <= sys.maxsize.",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -637,7 +643,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "SpecViolationError: Not conform spec: unexpected exception TypeError for inputs {'f': 0}",
+          "detail": "TypeError: ",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -659,11 +665,12 @@
         "reason": "calls resolve_signature (instrument_function.py:46) -> calls sys.modules.get (type_checking.py:182)",
         "exercise": {
           "status": "failed",
-          "detail": "InvalidSpecError: Snapshot parameter 'l' not in function signature",
+          "detail": "InvalidSpecError: Snapshot parameter 'OM1Cj' not in function signature",
           "runs": 5,
-          "flaky": false,
+          "flaky": true,
           "statuses": {
-            "failed": 5
+            "failed": 4,
+            "ok": 1
           }
         }
       },
@@ -739,9 +746,10 @@
           "status": "failed",
           "detail": "KeyError: ''",
           "runs": 5,
-          "flaky": false,
+          "flaky": true,
           "statuses": {
-            "failed": 5
+            "failed": 4,
+            "ok": 1
           }
         }
       }
