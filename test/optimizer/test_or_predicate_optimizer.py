@@ -605,3 +605,45 @@ def test_or_overlapping_ranges_is_always_true():
 def test_or_touching_or_gapped_ranges_not_always_true():
     assert optimize(gt_p(0) | lt_p(0)) == gt_p(0) | lt_p(0)
     assert optimize(gt_p(5) | lt_p(0)) == gt_p(5) | lt_p(0)
+
+
+def test_or_xor_with_left_operand(p, q):
+    # (p ^ q) | p == p | q
+    predicate = (p ^ q) | p
+
+    assert can_optimize(predicate)
+    assert optimize(predicate) == p | q
+
+
+def test_or_xor_with_right_operand(p, q):
+    # (p ^ q) | q == p | q
+    predicate = (p ^ q) | q
+
+    assert can_optimize(predicate)
+    assert optimize(predicate) == p | q
+
+
+def test_or_operand_with_xor_on_the_right(p, q):
+    # p | (p ^ q) == p | q, and q | (p ^ q) == p | q
+    assert optimize(p | (p ^ q)) == p | q
+    assert optimize(q | (p ^ q)) == p | q
+
+
+def test_or_xor_with_other_predicate_not_optimized(p, q, r):
+    # (p ^ q) | r has nothing in common
+    assert not can_optimize((p ^ q) | r)
+
+
+@pytest.mark.parametrize(
+    "predicate",
+    [
+        ge_p(0) ^ ne_p(0) | ge_p(0),
+        ge_p(0) | (ge_p(0) ^ ne_p(0)),
+        (ge_p(0) ^ ne_p(0)) | ne_p(0),
+        ge_p(0) ^ not_in_p([0]) | ge_p(0),
+        gt_p(1) ^ lt_p(5) | gt_p(1),
+    ],
+)
+def test_or_xor_with_operand_chains_into_tautology(predicate):
+    # (p ^ q) | p == p | q, which is always true for these
+    assert optimize(predicate) == always_true_p
