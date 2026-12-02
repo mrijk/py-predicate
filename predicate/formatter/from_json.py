@@ -53,6 +53,8 @@ type Parser = Callable[[Any], ParseResult]  # parses the value of a {type: value
 
 def parse_json(data: Mapping[str, Any]) -> ParseResult:
     """Parse a predicate from its JSON representation: an Error for an unknown or non-deserializable type."""
+    if len(data) != 1:
+        return Error(ValueError(f"A predicate is a JSON object with exactly one key, got {len(data)}: {dict(data)!r}"))
     ((key, value),) = data.items()
 
     parser = _PARSERS.get(key)

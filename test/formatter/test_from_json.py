@@ -131,3 +131,20 @@ def test_from_json_unknown_key_raises():
 def test_from_json_unknown_class_raises():
     with pytest.raises(ValueError, match="Unknown class"):
         from_json({"is_instance": {"klass": ["UnknownClass"]}})
+
+
+@pytest.mark.parametrize("data", [{}, {"true": True, "false": False}])
+def test_parse_json_wrong_number_of_keys_is_an_error(data):
+    from predicate.formatter.from_json import parse_json
+    from predicate.result import Error
+
+    assert isinstance(parse_json(data), Error)
+    with pytest.raises(ValueError, match="exactly one key"):
+        from_json(data)
+
+
+def test_parse_json_ok():
+    from predicate.formatter.from_json import parse_json
+    from predicate.result import Ok
+
+    assert parse_json({"true": True}) == Ok(always_true_p)
