@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from functools import partial
 from itertools import count
 from types import UnionType
-from typing import TYPE_CHECKING, Any, Iterable, get_args
+from typing import TYPE_CHECKING, Any, get_args
 
 from more_itertools import first
 
@@ -76,7 +76,7 @@ from predicate.unique_predicate import UniquePredicate
 from predicate.xor_predicate import XorPredicate
 
 if TYPE_CHECKING:
-    from graphviz import Digraph  # type: ignore
+    from graphviz import Digraph  # type: ignore[import-untyped]
 
 
 def to_dot(predicate: Predicate[Any], predicate_string: str | None = None, show_optimized: bool = False) -> Digraph:
@@ -101,7 +101,7 @@ def to_dot(predicate: Predicate[Any], predicate_string: str | None = None, show_
     return dot
 
 
-def render(dot: Digraph, predicate: Predicate[Any], node_nr: "count[Any]") -> None:  # noqa: C901 # complexipy: ignore
+def render(dot: Digraph, predicate: Predicate[Any], node_nr: Iterator[int]) -> None:  # noqa: C901 # complexipy: ignore
     node_predicate_mapping: dict[str, Predicate[Any]] = {}
 
     def _add_node(name: str, *, label: str, predicate: Predicate[Any] | None) -> str:
@@ -233,9 +233,9 @@ def render(dot: Digraph, predicate: Predicate[Any], node_nr: "count[Any]") -> No
                 graph_attr = {"label": "juxt", "color": "blue", "style": "filled", "fillcolor": "lightblue"}
                 with dot.subgraph(name="cluster_0", graph_attr=graph_attr) as graph:
                     for predicate in predicates:
-                        node = next(node_nr)
+                        index = next(node_nr)
                         name = "repr_p"
-                        unique_name = f"{name}_{node}"
+                        unique_name = f"{name}_{index}"
                         graph.node(unique_name, label=repr(predicate))
                         graph.edge(unique_name, "evaluate")
                     graph.node("evaluate", label=repr(evaluate))
@@ -321,14 +321,14 @@ def _render_lazy_references(dot: Digraph, node_predicate_mapping: Mapping[str, P
                 add_dashed_line(node, this)
 
 
-def _render_original(dot: Digraph, predicate: Predicate[Any], node_nr: "count[Any]") -> None:
+def _render_original(dot: Digraph, predicate: Predicate[Any], node_nr: Iterator[int]) -> None:
     with dot.subgraph(name="cluster_original") as original:
         original.attr(style="filled", color="lightgrey")
         original.attr(label="Original predicate")
         render(original, predicate, node_nr)
 
 
-def _render_optimized(dot: Digraph, predicate: Predicate[Any], node_nr: "count[Any]") -> None:
+def _render_optimized(dot: Digraph, predicate: Predicate[Any], node_nr: Iterator[int]) -> None:
     optimized_predicate = optimize(predicate)
 
     with dot.subgraph(name="cluster_optimized") as optimized:

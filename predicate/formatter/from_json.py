@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Final
 
 from predicate.all_predicate import all_p
 from predicate.always_false_predicate import always_false_p
@@ -182,7 +182,7 @@ def _struct_p_from_json(value: Mapping[str, Any]) -> Predicate[Any]:
     return is_struct_p(required=required, optional=optional_fields)
 
 
-_CLASS_REGISTRY: dict[str, type] = {
+_CLASS_REGISTRY: Final[Mapping[str, type]] = {
     "bool": bool,
     "bytes": bytes,
     "complex": complex,
