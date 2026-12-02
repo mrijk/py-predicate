@@ -109,3 +109,54 @@ def test_format_latex_reduce():
     result = to_latex(predicate)
     assert "reduce" in result
     assert "my_fn" in result
+
+
+def _named(*names):
+    from predicate.named_predicate import NamedPredicate
+
+    return [NamedPredicate(name) for name in names]
+
+
+def _expected_new_formats():
+    from predicate import (
+        coprime_with_p,
+        divisible_by_p,
+        is_close_p,
+        is_factor_of_p,
+        is_falsy_p,
+        is_instance_p,
+        is_none_p,
+        is_not_none_p,
+        is_truthy_p,
+    )
+    from predicate.implies import Implies
+
+    p, q = _named("p", "q")
+    return [
+        (p, "p"),
+        (p & q, "p \\wedge q"),
+        (~p | q, "\\neg p \\vee q"),
+        (Implies(p, q), "p \\implies q"),
+        (divisible_by_p(3), "3 \\mid x"),
+        (is_factor_of_p(12), "x \\mid 12"),
+        (coprime_with_p(7), "\\gcd(x, 7) = 1"),
+        (is_none_p, "x = \\text{None}"),
+        (is_not_none_p, "x \\neq \\text{None}"),
+        (is_close_p(1.5), "x \\approx 1.5"),
+        (is_truthy_p, "\\text{bool}(x)"),
+        (is_falsy_p, "\\neg \\text{bool}(x)"),
+        (is_instance_p(int), "x \\in \\text{int}"),
+        (is_instance_p(int, str), "x \\in \\text{int} \\cup \\text{str}"),
+    ]
+
+
+def test_format_latex_named_and_number_theory():
+    for predicate, expected in _expected_new_formats():
+        assert to_latex(predicate) == expected
+
+
+def test_format_latex_result_nested_unknown_is_an_error(unknown_p):
+    from predicate.formatter.format_latex import latex_result
+    from predicate.result import Error
+
+    assert isinstance(latex_result(~unknown_p), Error)

@@ -1,6 +1,8 @@
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from types import UnionType
-from typing import Any, cast, get_args
+from typing import Any, Final, cast, get_args
+
+from more_itertools import first_true
 
 from predicate.all_predicate import AllPredicate
 from predicate.always_false_predicate import AlwaysFalsePredicate
@@ -13,6 +15,7 @@ from predicate.dict_of_predicate import DictOfPredicate
 from predicate.eq_predicate import EqPredicate
 from predicate.exactly_predicate import ExactlyPredicate
 from predicate.formatter.fn_source import get_fn_source
+from predicate.formatter.helpers import match_arguments
 from predicate.frozendict_of_predicate import FrozenDictOfPredicate
 from predicate.frozenset_of_predicate import FrozenSetOfPredicate
 from predicate.function_predicate import FnPredicate
@@ -75,128 +78,132 @@ def to_json(predicate: Predicate[Any]) -> dict[str, Any]:
     return dict([_to_value(predicate)])
 
 
-def _to_value(predicate: Predicate[Any]) -> tuple[str, Any]:  # noqa: C901
-    match predicate:
-        case CompiledPredicate(predicate=inner):
-            return _to_value(inner)
-        case AllPredicate(all_predicate):
-            return "all", {"predicate": to_json(all_predicate)}
-        case AlwaysFalsePredicate():
-            return "false", False
-        case AlwaysTruePredicate():
-            return "true", True
-        case AndPredicate(left, right):
-            return "and", {"left": to_json(left), "right": to_json(right)}
-        case AnyPredicate(any_predicate):
-            return "any", {"predicate": to_json(any_predicate)}
-        case CountPredicate(predicate, length_p):
-            return "count", {"predicate": to_json(predicate), "length_p": to_json(length_p)}
-        case DictOfPredicate(key_value_predicates):
-            return "dict_of", {"kv": [[to_json(k), to_json(v)] for k, v in key_value_predicates]}
-        case FrozenDictOfPredicate(key_value_predicates):
-            return "frozendict_of", {"kv": [[to_json(k), to_json(v)] for k, v in key_value_predicates]}
-        case EqPredicate(v):
-            return "eq", {"v": v}
-        case ExactlyPredicate(n, predicate):
-            return "exactly", {"n": n, "predicate": to_json(predicate)}
-        case ReducePredicate(fn, initial):
-            name = fn_name(fn)
-            return "reduce", {"fn": name, "initial": initial}
-        case FnPredicate(predicate_fn):
-            name = fn_name(predicate_fn)
-            fn_info: dict[str, Any] = {"name": name}
-            fn_info.update(get_fn_source(predicate_fn))
-            return "fn", fn_info
-        case UniquePredicate(key=None):
-            return "unique", None
-        case UniquePredicate() as unique:
-            return "unique_by", {"key": unique.key_name}
-        case HasKeyPredicate(key_p):
-            return "has_key", {"key_p": to_json(key_p)}
-        case HasLengthPredicate(length_p):
-            return "has_length", {"length_p": to_json(length_p)}
-        case HasPathPredicate(path):
-            return "has_path", {"path": [to_json(p) for p in path]}
-        case ImpliesPredicate(predicate):
-            return "implies", {"predicate": to_json(predicate)}
-        case InPredicate(v):
-            return "in", {"v": list(cast(Iterable[Any], v))}
-        case IntersectsPredicate(v):
-            return "intersects", {"v": list(v)}
-        case IsClosePredicate(target, rel_tol, abs_tol):
-            return "is_close", {"target": target, "rel_tol": rel_tol, "abs_tol": abs_tol}
-        case IsFalsyPredicate():
-            return "is_falsy", None
-        case IsInstancePredicate(instance_klass):
-            return "is_instance", {"klass": [k.__name__ for k in instance_klass]}
-        case IsNonePredicate():
-            return "is_none", None
-        case IsNotNonePredicate():
-            return "is_not_none", None
-        case IsRealSubsetPredicate(v):
-            return "is_real_subset", {"v": list(v)}
-        case IsRealSupersetPredicate(v):
-            return "is_real_superset", {"v": list(v)}
-        case IsSamePredicate(predicate):
-            return "is_same", {"predicate": to_json(predicate)}
-        case IsSubclassPredicate(class_or_tuple):
-            return _to_subclass(class_or_tuple)
-        case IsSubsetPredicate(v):
-            return "is_subset", {"v": list(v)}
-        case IsSupersetPredicate(v):
-            return "is_superset", {"v": list(v)}
-        case IsTruthyPredicate():
-            return "is_truthy", None
-        case JuxtPredicate(predicates=predicates, evaluate=evaluate):
-            return "juxt", {"predicates": list_to_json(predicates), "evaluate": to_json(evaluate)}
-        case GeLePredicate(lower, upper):
-            return "ge_le", {"lower": lower, "upper": upper}
-        case GeLtPredicate(lower, upper):
-            return "ge_lt", {"lower": lower, "upper": upper}
-        case GePredicate(v):
-            return "ge", {"v": v}
-        case GtLePredicate(lower, upper):
-            return "gt_le", {"lower": lower, "upper": upper}
-        case GtLtPredicate(lower, upper):
-            return "gt_lt", {"lower": lower, "upper": upper}
-        case GtPredicate(v):
-            return "gt", {"v": v}
-        case LePredicate(v):
-            return "le", {"v": v}
-        case ListOfPredicate(predicate):
-            return "list_of", {"predicate": to_json(predicate)}
-        case LtPredicate(v):
-            return "lt", {"v": v}
-        case MatchPredicate(predicates, full_match):
-            return "match", {"predicates": list_to_json(predicates), "full_match": full_match}
-        case NamedPredicate(name):
-            return "variable", name
-        case NePredicate(v):
-            return "ne", {"v": v}
-        case NotInPredicate(v):
-            return "not_in", {"v": list(cast(Iterable[Any], v))}
-        case NotPredicate(not_predicate):
-            return "not", {"predicate": to_json(not_predicate)}
-        case OptionalPredicate(predicate):
-            return "optional", {"predicate": to_json(predicate)}
-        case OrPredicate(left, right):
-            return "or", {"left": to_json(left), "right": to_json(right)}
-        case RegexPredicate() as r:
-            return "regex", {"pattern": r.pattern}
-        case SetOfPredicate(predicate):
-            return "set_of", {"predicate": to_json(predicate)}
-        case FrozenSetOfPredicate(predicate):
-            return "frozenset_of", {"predicate": to_json(predicate)}
-        case StructPredicate(required, optional):
-            return "struct_p", {"required": dict_to_json(required), "optional": dict_to_json(optional)}
-        case TeePredicate():
-            return "tee", None
-        case TupleOfPredicate(predicates):
-            return "tuple_of", {"predicates": list_to_json(predicates)}
-        case XorPredicate(left, right):
-            return "xor", {"left": to_json(left), "right": to_json(right)}
-        case _:
-            return "unknown", {}
+type Formatter = Callable[[Any], tuple[str, Any]]  # predicate -> (type name, value)
+
+
+def _to_value(predicate: Predicate[Any]) -> tuple[str, Any]:
+    if isinstance(predicate, CompiledPredicate):
+        return _to_value(predicate.predicate)
+    # The most specific registered class wins, like a class pattern in a match
+    if formatter := first_true(map(_FORMATTERS.get, type(predicate).__mro__)):
+        return formatter(predicate)
+    return "unknown", {}
+
+
+def _entry(name: str, build: Callable[..., Any]) -> Formatter:
+    """Format as (name, build(*match arguments of the predicate))."""
+    return lambda predicate: (name, build(*match_arguments(predicate)))
+
+
+def _const(name: str, value: Any = None) -> Formatter:
+    return _entry(name, lambda *_: value)  # a constant ignores the match arguments, e.g. the function of tee
+
+
+def _unary(name: str) -> Formatter:
+    return _entry(name, lambda *args: {"predicate": to_json(args[-1])})
+
+
+def _binary(name: str) -> Formatter:
+    return _entry(name, lambda left, right: {"left": to_json(left), "right": to_json(right)})
+
+
+def _value(name: str) -> Formatter:
+    return _entry(name, lambda v: {"v": v})
+
+
+def _members(name: str) -> Formatter:
+    return _entry(name, lambda v: {"v": list(cast(Iterable[Any], v))})
+
+
+def _bounds(name: str) -> Formatter:
+    return _entry(name, lambda lower, upper: {"lower": lower, "upper": upper})
+
+
+def _dict_of(name: str) -> Formatter:
+    return _entry(name, lambda pairs: {"kv": [[to_json(k), to_json(v)] for k, v in pairs]})
+
+
+def _fn(predicate: FnPredicate[Any]) -> tuple[str, Any]:
+    fn_info: dict[str, Any] = {"name": fn_name(predicate.predicate_fn)}
+    fn_info.update(get_fn_source(predicate.predicate_fn))
+    return "fn", fn_info
+
+
+def _unique(predicate: UniquePredicate[Any]) -> tuple[str, Any]:
+    return ("unique", None) if predicate.key is None else ("unique_by", {"key": predicate.key_name})
+
+
+def _juxt(predicate: JuxtPredicate[Any]) -> tuple[str, Any]:
+    return "juxt", {"predicates": list_to_json(predicate.predicates), "evaluate": to_json(predicate.evaluate)}
+
+
+def _regex(predicate: RegexPredicate[Any]) -> tuple[str, Any]:
+    return "regex", {"pattern": predicate.pattern}
+
+
+_FORMATTERS: Final[Mapping[type, Formatter]] = {
+    AllPredicate: _unary("all"),
+    AlwaysFalsePredicate: _const("false", False),
+    AlwaysTruePredicate: _const("true", True),
+    AndPredicate: _binary("and"),
+    AnyPredicate: _unary("any"),
+    CountPredicate: _entry("count", lambda p, length_p: {"predicate": to_json(p), "length_p": to_json(length_p)}),
+    DictOfPredicate: _dict_of("dict_of"),
+    FrozenDictOfPredicate: _dict_of("frozendict_of"),
+    EqPredicate: _value("eq"),
+    ExactlyPredicate: _entry("exactly", lambda n, p: {"n": n, "predicate": to_json(p)}),
+    ReducePredicate: _entry("reduce", lambda fn, initial: {"fn": fn_name(fn), "initial": initial}),
+    FnPredicate: _fn,
+    UniquePredicate: _unique,
+    HasKeyPredicate: _entry("has_key", lambda key_p: {"key_p": to_json(key_p)}),
+    HasLengthPredicate: _entry("has_length", lambda length_p: {"length_p": to_json(length_p)}),
+    HasPathPredicate: _entry("has_path", lambda path: {"path": [to_json(p) for p in path]}),
+    ImpliesPredicate: _unary("implies"),
+    InPredicate: _members("in"),
+    IntersectsPredicate: _entry("intersects", lambda v: {"v": list(v)}),
+    IsClosePredicate: _entry(
+        "is_close", lambda target, rel_tol, abs_tol: {"target": target, "rel_tol": rel_tol, "abs_tol": abs_tol}
+    ),
+    IsFalsyPredicate: _const("is_falsy"),
+    IsInstancePredicate: _entry("is_instance", lambda klasses: {"klass": [k.__name__ for k in klasses]}),
+    IsNonePredicate: _const("is_none"),
+    IsNotNonePredicate: _const("is_not_none"),
+    IsRealSubsetPredicate: _entry("is_real_subset", lambda v: {"v": list(v)}),
+    IsRealSupersetPredicate: _entry("is_real_superset", lambda v: {"v": list(v)}),
+    IsSamePredicate: _unary("is_same"),
+    IsSubclassPredicate: lambda predicate: _to_subclass(*match_arguments(predicate)),
+    IsSubsetPredicate: _entry("is_subset", lambda v: {"v": list(v)}),
+    IsSupersetPredicate: _entry("is_superset", lambda v: {"v": list(v)}),
+    IsTruthyPredicate: _const("is_truthy"),
+    JuxtPredicate: _juxt,
+    GeLePredicate: _bounds("ge_le"),
+    GeLtPredicate: _bounds("ge_lt"),
+    GePredicate: _value("ge"),
+    GtLePredicate: _bounds("gt_le"),
+    GtLtPredicate: _bounds("gt_lt"),
+    GtPredicate: _value("gt"),
+    LePredicate: _value("le"),
+    ListOfPredicate: _unary("list_of"),
+    LtPredicate: _value("lt"),
+    MatchPredicate: _entry(
+        "match", lambda predicates, full_match: {"predicates": list_to_json(predicates), "full_match": full_match}
+    ),
+    NamedPredicate: _entry("variable", lambda name, *_: name),
+    NePredicate: _value("ne"),
+    NotInPredicate: _members("not_in"),
+    NotPredicate: _unary("not"),
+    OptionalPredicate: _unary("optional"),
+    OrPredicate: _binary("or"),
+    RegexPredicate: _regex,
+    SetOfPredicate: _unary("set_of"),
+    FrozenSetOfPredicate: _unary("frozenset_of"),
+    StructPredicate: _entry(
+        "struct_p", lambda required, optional: {"required": dict_to_json(required), "optional": dict_to_json(optional)}
+    ),
+    TeePredicate: _const("tee"),
+    TupleOfPredicate: _entry("tuple_of", lambda predicates: {"predicates": list_to_json(predicates)}),
+    XorPredicate: _binary("xor"),
+}
 
 
 def _to_subclass(class_or_tuple: type | UnionType | tuple[type, ...]) -> tuple[str, Any]:
