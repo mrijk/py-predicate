@@ -1,6 +1,6 @@
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from functools import partial
-from typing import Any, Callable
+from typing import Any
 
 from predicate.all_predicate import all_p
 from predicate.comp_predicate import comp_p

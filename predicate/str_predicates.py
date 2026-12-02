@@ -1,7 +1,8 @@
 import random
 import re
 import string
-from typing import Any, Callable, Iterator
+from collections.abc import Callable, Iterator
+from typing import Any
 
 from predicate import fn_p
 from predicate.predicate import Predicate

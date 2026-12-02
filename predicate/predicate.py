@@ -1,11 +1,12 @@
 from abc import ABC, abstractmethod
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from fractions import Fraction
 from functools import partial
 from ipaddress import IPv4Address, IPv6Address
-from typing import Any, Callable, ClassVar, Iterable, Iterator, Protocol, cast, final, overload
+from typing import Any, ClassVar, Protocol, cast, final, overload
 from uuid import UUID
 
 from more_itertools import spy

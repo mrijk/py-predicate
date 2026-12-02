@@ -1,5 +1,6 @@
+from collections.abc import AsyncIterator, Callable, Iterator
 from inspect import Parameter
-from typing import Any, AsyncIterator, Callable, Iterator, TypeVar, get_origin
+from typing import Any, TypeVar, get_origin
 
 from predicate import always_true_p, is_instance_p
 from predicate.predicate import Predicate

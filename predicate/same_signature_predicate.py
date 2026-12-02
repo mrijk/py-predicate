@@ -1,8 +1,8 @@
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from inspect import Parameter, Signature, signature
 from types import NoneType, UnionType
-from typing import Any, Callable, Union, get_args, get_origin, override
+from typing import Any, Union, get_args, get_origin, override
 
 from more_itertools.recipes import first_true
 

@@ -1,6 +1,6 @@
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from itertools import permutations
-from typing import Any, Iterator
+from typing import Any
 
 from more_itertools import first, take
 

@@ -1,6 +1,7 @@
 import asyncio
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterator, overload, override
+from typing import Any, overload, override
 
 from predicate.helpers import fn_name
 from predicate.predicate import Explanation, Predicate

@@ -1,8 +1,9 @@
 import inspect
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cached_property
 from types import FrameType
-from typing import Any, Iterable, override
+from typing import Any, override
 
 from more_itertools import first_true
 

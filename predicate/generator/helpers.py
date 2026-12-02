@@ -12,7 +12,7 @@ import string
 import sys
 import types
 from collections import namedtuple
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
 from enum import Enum, Flag
@@ -24,7 +24,7 @@ from operator import or_
 from pathlib import PurePath
 from random import choices
 from time import gmtime, struct_time
-from typing import Annotated, Any, Final, ForwardRef, Iterator, Literal, Protocol, runtime_checkable
+from typing import Annotated, Any, Final, ForwardRef, Literal, Protocol, runtime_checkable
 from uuid import UUID, uuid4
 
 from more_itertools import interleave, random_permutation, repeatfunc, take, unique_everseen

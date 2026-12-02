@@ -1,10 +1,10 @@
 import os
 import sys
-from collections.abc import Container, Iterator, Mapping
+from collections.abc import Callable, Container, Iterator, Mapping
 from contextlib import suppress
 from functools import cache, wraps
 from inspect import Signature, isasyncgenfunction, isgeneratorfunction, signature, unwrap
-from typing import Any, Callable, TypeAlias, get_args
+from typing import Any, TypeAlias, get_args
 
 from more_itertools import first, first_true, only
 

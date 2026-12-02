@@ -1,5 +1,6 @@
+from collections.abc import Container, Iterable
 from dataclasses import dataclass
-from typing import Any, Container, Iterable, override
+from typing import Any, override
 
 from predicate.helpers import join_as_str
 from predicate.in_predicate import class_from_set

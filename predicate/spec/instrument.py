@@ -1,7 +1,8 @@
+from collections.abc import Callable
 from fnmatch import fnmatch
 from inspect import getmembers, isclass, isfunction
 from types import ModuleType
-from typing import Any, Callable
+from typing import Any
 
 from more_itertools import consume, side_effect
 

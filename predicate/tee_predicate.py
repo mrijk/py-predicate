@@ -1,6 +1,7 @@
 import asyncio
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, Iterator, override
+from typing import Any, override
 
 from predicate.is_async_predicate import is_async_p
 from predicate.predicate import Predicate

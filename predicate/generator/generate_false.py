@@ -2,13 +2,13 @@ import math
 import random
 import sys
 import warnings
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Hashable, Iterable, Iterator, Sequence
 from datetime import datetime, timedelta
 from functools import singledispatch
 from inspect import Parameter, getmembers, isfunction, signature
 from itertools import chain, cycle, islice, repeat
 from types import UnionType
-from typing import Any, Final, Hashable, get_args
+from typing import Any, Final, get_args
 from uuid import UUID
 
 from more_itertools import first, flatten, interleave, interleave_longest, random_permutation, take

@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, override
+from typing import Any, override
 
 from predicate.predicate import Explanation, Predicate
 from predicate.result import Error

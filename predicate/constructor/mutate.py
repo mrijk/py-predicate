@@ -1,7 +1,7 @@
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from functools import singledispatch
 from random import choice, randint
-from typing import Any, Iterator
+from typing import Any
 
 from predicate import eq_p, ge_p, gt_p, le_p, lt_p, ne_p
 from predicate.and_predicate import AndPredicate

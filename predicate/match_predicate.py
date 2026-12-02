@@ -1,7 +1,7 @@
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import islice, tee
-from typing import Any, Iterable, override
+from typing import Any, override
 
 from predicate.consumes import consumes
 from predicate.exactly_predicate import ExactlyPredicate

@@ -1,6 +1,6 @@
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from inspect import Parameter
-from typing import Any, AsyncIterator, Callable, Iterator
+from typing import Any
 
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect

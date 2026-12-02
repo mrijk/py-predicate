@@ -1,7 +1,8 @@
 import inspect
+from collections.abc import AsyncIterator, Callable, Iterator
 from functools import partial
 from types import FunctionType
-from typing import Any, AsyncIterator, Callable, Iterator
+from typing import Any
 
 from predicate.is_async_predicate import is_async_p
 from predicate.result import unwrap

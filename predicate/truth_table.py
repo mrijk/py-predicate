@@ -1,7 +1,7 @@
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from functools import partial
 from itertools import repeat
-from typing import Annotated, Any, Final, Iterable
+from typing import Annotated, Any, Final
 
 from more_itertools import gray_product
 

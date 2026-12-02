@@ -1,8 +1,9 @@
 import inspect
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from types import FrameType
-from typing import Any, Iterator, override
+from typing import Any, override
 
 from predicate.predicate import Explanation, Predicate
 from predicate.this_predicate import find_in_locals

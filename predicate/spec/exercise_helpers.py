@@ -7,7 +7,7 @@ import sys
 import types
 import warnings
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, AbstractContextManager
 from functools import partial, reduce
 from inspect import Parameter, Signature, isasyncgenfunction, isgeneratorfunction, isroutine, signature
@@ -17,14 +17,9 @@ from typing import (
     IO,
     Annotated,
     Any,
-    AsyncIterable,
-    AsyncIterator,
     BinaryIO,
-    Callable,
     Final,
     ForwardRef,
-    Iterable,
-    Iterator,
     Literal,
     LiteralString,
     Never,

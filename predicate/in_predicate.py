@@ -1,6 +1,6 @@
-from collections.abc import Sized
+from collections.abc import Container, Iterable, Sized
 from dataclasses import dataclass
-from typing import Any, Container, Iterable, override
+from typing import Any, override
 
 from predicate.helpers import join_as_str
 from predicate.predicate import Explanation, Predicate

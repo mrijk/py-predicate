@@ -1,6 +1,6 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from itertools import filterfalse
-from typing import Any, Callable, Iterable
+from typing import Any
 
 from more_itertools import first
 

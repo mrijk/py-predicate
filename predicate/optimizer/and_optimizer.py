@@ -1,4 +1,4 @@
-from typing import Iterable
+from collections.abc import Iterable
 
 from predicate.all_predicate import AllPredicate
 from predicate.always_false_predicate import AlwaysFalsePredicate, always_false_p

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from datetime import datetime
 from itertools import repeat
-from typing import Annotated, Any, Iterator, Literal
+from typing import Annotated, Any, Literal
 
 from predicate.all_predicate import AllPredicate
 from predicate.always_false_predicate import always_false_p

@@ -1,6 +1,6 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from typing import Any, Callable, override
+from typing import Any, override
 
 from predicate.helpers import fn_name
 from predicate.predicate import Explanation, Predicate

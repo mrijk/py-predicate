@@ -1,6 +1,7 @@
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from itertools import takewhile
-from typing import Any, Iterable, Iterator, override
+from typing import Any, override
 
 from more_itertools import first, ilen
 

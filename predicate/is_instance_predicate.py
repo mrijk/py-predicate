@@ -1,10 +1,10 @@
 import sys
-from collections.abc import Callable, Container, Iterable, Mapping, Sequence
+from collections.abc import Callable, Container, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import PurePath
 from types import ModuleType
-from typing import Annotated, Any, Hashable, Protocol, TypeGuard, get_origin, override
+from typing import Annotated, Any, Protocol, TypeGuard, get_origin, override
 from uuid import UUID
 
 from predicate import always_false_p
