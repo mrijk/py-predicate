@@ -2,7 +2,7 @@ import math
 import random
 import sys
 import warnings
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import datetime, timedelta
 from functools import singledispatch
 from inspect import Parameter, getmembers, isfunction, signature
@@ -826,7 +826,9 @@ def generate_match_p(match_predicate: MatchPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_false.register(ExactlyPredicate)
-def generate_exactly_n(exactly_predicate: ExactlyPredicate[Any], *, predicates: list[Predicate[Any]]) -> Iterator[Any]:
+def generate_exactly_n(
+    exactly_predicate: ExactlyPredicate[Any], *, predicates: Sequence[Predicate[Any]]
+) -> Iterator[Any]:
     predicate = exactly_predicate.predicate
 
     list_of_predicate = is_list_of_p(predicate=predicate)

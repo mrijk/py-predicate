@@ -16,7 +16,7 @@ from predicate.star_predicate import StarPredicate
 class MatchPredicate[T](Predicate[T]):
     """A predicate class that models 'match iterable' predicate."""
 
-    predicates: list[Predicate[Any]]
+    predicates: Sequence[Predicate[Any]]
     full_match: bool = False
 
     def __call__(self, iterable: Iterable[T]) -> bool:

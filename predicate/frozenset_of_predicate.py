@@ -14,7 +14,7 @@ class FrozenSetOfPredicate[T](Predicate[T]):
 
     def __call__(self, x: Any) -> TypeGuard[frozenset[T]]:
         match x:
-            case frozenset() as s:
+            case frozenset(s):
                 return all_true(s, self.predicate)
             case _:
                 return False
@@ -32,15 +32,15 @@ class FrozenSetOfPredicate[T](Predicate[T]):
         return self.predicate.klass
 
     @override
-    def explain_failure(self, x: frozenset[T]) -> Explanation:
+    def explain_failure(self, x: Any, *args: Any, **kwargs: Any) -> Explanation:
         match x:
-            case frozenset() as s:
+            case frozenset(s):
                 fail = first_false(s, self.predicate)
                 return {"reason": f"Item '{fail}' didn't match predicate {self.predicate}"}
             case _:
                 return {"reason": f"{x} is not an instance of a frozenset"}
 
 
-def is_frozenset_of_p[T](predicate: Predicate[T]) -> "FrozenSetOfPredicate[T]":
+def is_frozenset_of_p[T](predicate: Predicate[T]) -> FrozenSetOfPredicate[T]:
     """Return True if value is a frozenset, and for all elements in the frozenset the predicate is True, otherwise False."""
     return FrozenSetOfPredicate(predicate)

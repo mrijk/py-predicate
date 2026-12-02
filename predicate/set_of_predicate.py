@@ -14,7 +14,7 @@ class SetOfPredicate[T](Predicate[T]):
 
     def __call__(self, x: Any) -> TypeGuard[set[T]]:
         match x:
-            case set() as s:
+            case set(s):
                 return all_true(s, self.predicate)
             case _:
                 return False
@@ -32,15 +32,15 @@ class SetOfPredicate[T](Predicate[T]):
         return self.predicate.klass
 
     @override
-    def explain_failure(self, x: set[T]) -> Explanation:
+    def explain_failure(self, x: Any, *args: Any, **kwargs: Any) -> Explanation:
         match x:
-            case set() as s:
+            case set(s):
                 fail = first_false(s, self.predicate)
                 return {"reason": f"Item '{fail}' didn't match predicate {self.predicate}"}
             case _:
                 return {"reason": f"{x} is not an instance of a set"}
 
 
-def is_set_of_p[T](predicate: Predicate[T]) -> "SetOfPredicate[T]":
+def is_set_of_p[T](predicate: Predicate[T]) -> SetOfPredicate[T]:
     """Return True if value is a set, and for all elements in the set the predicate is True, otherwise False."""
     return SetOfPredicate(predicate)

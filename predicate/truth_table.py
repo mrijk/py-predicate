@@ -1,8 +1,9 @@
 from collections.abc import Mapping
+from functools import partial
 from itertools import repeat
 from typing import Annotated, Any, Final, Iterable
 
-from more_itertools import first_true, gray_product
+from more_itertools import gray_product
 
 from predicate.all_nodes_predicate import all_nodes_p
 from predicate.always_false_predicate import AlwaysFalsePredicate
@@ -15,6 +16,7 @@ from predicate.not_predicate import NotPredicate
 from predicate.or_predicate import OrPredicate
 from predicate.predicate import Predicate
 from predicate.predicate_tree import walk
+from predicate.result import Error, Ok, Result, sequence, unwrap
 from predicate.xor_predicate import XorPredicate
 
 # The nodes a truth table supports: named predicates combined by logical operators
@@ -45,30 +47,35 @@ def truth_table(predicate: Annotated[Predicate[Any], _logical_tree_p]) -> Iterab
         yield combination, _execute_predicate(predicate, values=values)
 
 
-def _logical_nodes(predicate: Annotated[Predicate[Any], _logical_tree_p]) -> list[Predicate[Any]]:
-    """Return the nodes of the predicate; raise a ValueError for the first one a truth table doesn't support."""
-    nodes = list(walk(predicate))
+def _check_node(node: Predicate[Any]) -> Result[Predicate[Any], ValueError]:
+    return Ok(node) if _logical_nodes_p(node) else Error(ValueError(f"Type not allowed: {node}"))
 
-    if not_allowed := first_true(nodes, pred=~_logical_nodes_p):
-        raise ValueError(f"Type not allowed: {not_allowed}")
 
-    return nodes
+def _logical_nodes(predicate: Annotated[Predicate[Any], _logical_tree_p]) -> Result[list[Predicate[Any]], ValueError]:
+    """Return the nodes of the predicate, or an Error for the first one a truth table doesn't support."""
+    return sequence(map(_check_node, walk(predicate)))
 
 
 def get_named_predicates(predicate: Annotated[Predicate[Any], _logical_tree_p]) -> list[str]:
     """Return the names used in the predicate."""
-    return sorted({node.name for node in _logical_nodes(predicate) if isinstance(node, NamedPredicate)})
+    return sorted({node.name for node in unwrap(_logical_nodes(predicate)) if isinstance(node, NamedPredicate)})
 
 
 def _execute_predicate(predicate: Predicate[Any], values: Mapping[str, Any]) -> bool:
-    set_named_values(predicate, values)
+    unwrap(set_named_values(predicate, values))
 
     dummy = False
     return predicate(dummy)
 
 
-def set_named_values(predicate: Annotated[Predicate[Any], _logical_tree_p], values: Mapping[str, Any]) -> None:
-    """Set the named predicate values."""
-    for node in _logical_nodes(predicate):
+def _set_values(nodes: Iterable[Predicate[Any]], values: Mapping[str, Any]) -> None:
+    for node in nodes:
         if isinstance(node, NamedPredicate):
             node.v = values[node.name]
+
+
+def set_named_values(
+    predicate: Annotated[Predicate[Any], _logical_tree_p], values: Mapping[str, Any]
+) -> Result[None, ValueError]:
+    """Set the named predicate values; an Error if the predicate has a node a truth table doesn't support."""
+    return _logical_nodes(predicate).map(partial(_set_values, values=values))

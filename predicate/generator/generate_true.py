@@ -1081,14 +1081,14 @@ def _construct(klass: type, params: Sequence[Parameter]) -> Any:
     return klass(*args, **kwargs)
 
 
-def _random_predicates_of_type(klass: type[Predicate[Any]], kwargs: dict[str, Any]) -> Iterator[Predicate[Any]]:
+def _random_predicates_of_type(klass: type[Predicate[Any]], kwargs: Mapping[str, Any]) -> Iterator[Predicate[Any]]:
     if klass is Predicate:
         return random_predicates(**kwargs)
     if klass not in predicate_type_registry():
         # No dedicated generator, e.g. ListOfPredicate: build it from its annotated __init__
         return _constructed_instances(klass)
     # A concrete predicate class with a dedicated generator, e.g. InPredicate
-    generator_kwargs: dict[str, Any] = {"max_depth": 10, "klass": int} | accepted_kwargs(random_predicates, kwargs)
+    generator_kwargs: dict[str, Any] = {"max_depth": 10, "klass": int, **accepted_kwargs(random_predicates, kwargs)}
     return generate_predicate(klass, **generator_kwargs)
 
 
@@ -1189,7 +1189,7 @@ def generate_is_instance_p(predicate: IsInstancePredicate[Any], **kwargs: Any) -
     yield from random_first_from_iterables(*generators)
 
 
-def _generate_instances_of(annotation: Any, kwargs: dict[str, Any]) -> Iterator[Any]:
+def _generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterator[Any]:
     # Generic aliases such as Predicate[int], typing.Callable and Iterable[int] map to their origin class
     klass = get_origin(annotation) or annotation
 
@@ -1385,25 +1385,16 @@ def generate_match_p(match_predicate: MatchPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(ExactlyPredicate)
-def generate_exactly_n(exactly_predicate: ExactlyPredicate[Any], *, predicates: list[Predicate[Any]]) -> Iterator[Any]:
-    predicate = exactly_predicate.predicate
-
-    list_of_predicate = is_list_of_p(predicate=predicate)
-
+def generate_exactly_n(
+    exactly_predicate: ExactlyPredicate[Any], *, predicates: Sequence[Predicate[Any]]
+) -> Iterator[Any]:
     n = exactly_predicate.n
-    length_p = eq_p(n)
 
-    if predicates:
-        iter_first = generate_true(list_of_predicate, length_p=length_p)
-        iter_rest: Iterator[Any] = generate_true(MatchPredicate(predicates=predicates))
-        for first, rest in zip(iter_first, iter_rest, strict=False):
-            yield list(first) + list(rest)
-    else:
-        yield from generate_true(list_of_predicate, length_p=length_p)
+    yield from generate_true(RepeatPredicate(m=n, n=n, predicate=exactly_predicate.predicate), predicates=predicates)
 
 
 @generate_true.register(RepeatPredicate)
-def generate_repeat(repeat_predicate: RepeatPredicate[Any], *, predicates: list[Predicate[Any]]) -> Iterator[Any]:
+def generate_repeat(repeat_predicate: RepeatPredicate[Any], *, predicates: Sequence[Predicate[Any]]) -> Iterator[Any]:
     predicate = repeat_predicate.predicate
 
     list_of_predicate = is_list_of_p(predicate=predicate)
@@ -1418,7 +1409,7 @@ def generate_repeat(repeat_predicate: RepeatPredicate[Any], *, predicates: list[
         for first, rest in zip(iter_first, iter_rest, strict=False):
             yield list(first) + list(rest)
     else:
-        yield from generate_true(is_list_of_p(predicate=predicate), length_p=length_p)
+        yield from generate_true(list_of_predicate, length_p=length_p)
 
 
 @generate_true.register(StarPredicate)

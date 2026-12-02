@@ -46,7 +46,7 @@ class ListOfPredicate[T](Predicate[T]):
                 return {"reason": f"{x} is not an instance of a list"}
 
 
-def is_list_of_p[T](predicate: Predicate[T]) -> "ListOfPredicate[T]":
+def is_list_of_p[T](predicate: Predicate[T]) -> ListOfPredicate[T]:
     """Return True if value is a list, and for all elements in the list the predicate is True, otherwise False."""
     return ListOfPredicate(predicate)
 

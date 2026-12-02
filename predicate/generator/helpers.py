@@ -609,7 +609,7 @@ def _accepted_names(f: Callable[..., Any]) -> frozenset[str] | None:
     return frozenset(p.name for p in params)
 
 
-def accepted_kwargs(f: Callable[..., Any], kwargs: dict[Any, Any]) -> dict[str, Any]:
+def accepted_kwargs(f: Callable[..., Any], kwargs: Mapping[str, Any]) -> Mapping[str, Any]:
     """Keep only the keyword arguments f accepts, e.g. drop length_p for a generator that has no length."""
     if not kwargs or (names := _accepted_names(f)) is None:
         return kwargs

@@ -1,4 +1,4 @@
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -13,6 +13,14 @@ class Ok[T]:
 
     value: T
 
+    def map[U](self, f: Callable[[T], U]) -> "Ok[U]":
+        """Transform the value."""
+        return Ok(f(self.value))
+
+    def map_error(self, f: Callable[[Any], Any]) -> "Ok[T]":
+        """Pass the value through."""
+        return self
+
     def and_then[U, E](self, f: Callable[[T], Result[U, E]]) -> Result[U, E]:
         """Chain: apply f to the value."""
         return f(self.value)
@@ -24,16 +32,30 @@ class Error[E]:
 
     error: E
 
+    def map(self, f: Callable[[Any], Any]) -> "Error[E]":
+        """Pass the error through."""
+        return self
+
+    def map_error[F](self, f: Callable[[E], F]) -> "Error[F]":
+        """Transform the error."""
+        return Error(f(self.error))
+
     def and_then[U](self, f: Callable[[Any], Result[U, E]]) -> Result[U, E]:
         """Chain: pass the error through."""
         return self
 
 
+def sequence[T, E](results: Iterable[Result[T, E]]) -> Result[list[T], E]:
+    """Turn an iterable of results into a result of a list: the first Error, or all values."""
+    collected = list(results)
+    if error := first((r for r in collected if isinstance(r, Error)), None):
+        return error
+    return Ok([r.value for r in collected if isinstance(r, Ok)])
+
+
 def collect[K, T, E](results: Mapping[K, Result[T, E]]) -> Result[dict[K, T], E]:
     """Turn a mapping of results into a result of a mapping: the first Error, or all values."""
-    if error := first((r for r in results.values() if isinstance(r, Error)), None):
-        return error
-    return Ok({key: r.value for key, r in results.items() if isinstance(r, Ok)})
+    return sequence(results.values()).map(lambda values: dict(zip(results, values, strict=True)))
 
 
 def unwrap[T, E: BaseException](result: Result[T, E]) -> T:
