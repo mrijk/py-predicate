@@ -70,7 +70,7 @@ def list_to_json(predicates: Sequence[Predicate[Any]]) -> list[dict[str, Any]]:
     return [to_json(predicate) for predicate in predicates]
 
 
-def to_json(predicate: Predicate[Any]) -> dict[str, Any]:  # noqa: C901
+def to_json(predicate: Predicate[Any]) -> dict[str, Any]:
     """Format predicate as json."""
     return dict([_to_value(predicate)])
 

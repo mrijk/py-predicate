@@ -1,4 +1,6 @@
-from collections.abc import Mapping
+import operator
+from collections.abc import Callable, Iterable, Mapping
+from functools import partial
 from typing import Any, Final
 
 from predicate.all_predicate import all_p
@@ -38,148 +40,68 @@ from predicate.optional_predicate import optional
 from predicate.predicate import Predicate
 from predicate.range_predicate import ge_le_p, ge_lt_p, gt_le_p, gt_lt_p
 from predicate.regex_predicate import regex_p
+from predicate.result import Error, Ok, Result, collect, sequence, unwrap
 from predicate.set_of_predicate import is_set_of_p
 from predicate.set_predicates import intersects_p, is_real_subset_p, is_real_superset_p, is_subset_p, is_superset_p
 from predicate.struct_predicate import is_struct_p
 from predicate.tuple_of_predicate import is_tuple_of_p
 from predicate.unique_predicate import unique_p
 
+type ParseResult = Result[Predicate[Any], ValueError]
+type Parser = Callable[[Any], ParseResult]  # parses the value of a {type: value} JSON object
 
-def from_json(data: Mapping[str, Any]) -> Predicate[Any]:  # noqa: C901
-    """Parse a predicate from its JSON representation."""
+
+def parse_json(data: Mapping[str, Any]) -> ParseResult:
+    """Parse a predicate from its JSON representation: an Error for an unknown or non-deserializable type."""
     ((key, value),) = data.items()
 
-    match key:
-        case "all":
-            return all_p(from_json(value["predicate"]))
-        case "false":
-            return always_false_p
-        case "true":
-            return always_true_p
-        case "and":
-            return from_json(value["left"]) & from_json(value["right"])
-        case "any":
-            return any_p(from_json(value["predicate"]))
-        case "count":
-            return count_p(predicate=from_json(value["predicate"]), length_p=from_json(value["length_p"]))
-        case "dict_of":
-            pairs = [(from_json(k), from_json(v)) for k, v in value["kv"]]
-            return is_dict_of_p(*pairs)
-        case "frozendict_of":
-            pairs = [(from_json(k), from_json(v)) for k, v in value["kv"]]
-            return is_frozendict_of_p(*pairs)
-        case "eq":
-            return eq_p(value["v"])
-        case "exactly":
-            return exactly_n(value["n"], from_json(value["predicate"]))
-        case "ge_le":
-            return ge_le_p(lower=value["lower"], upper=value["upper"])
-        case "ge_lt":
-            return ge_lt_p(lower=value["lower"], upper=value["upper"])
-        case "ge":
-            return ge_p(value["v"])
-        case "gt_le":
-            return gt_le_p(lower=value["lower"], upper=value["upper"])
-        case "gt_lt":
-            return gt_lt_p(lower=value["lower"], upper=value["upper"])
-        case "gt":
-            return gt_p(value["v"])
-        case "has_key":
-            return has_key_p(from_json(value["key_p"]))
-        case "has_length":
-            return has_length_p(from_json(value["length_p"]))
-        case "has_path":
-            return has_path_p(*[from_json(p) for p in value["path"]])
-        case "implies":
-            return implies_p(from_json(value["predicate"]))
-        case "in":
-            return in_p(value["v"])
-        case "intersects":
-            return intersects_p(set(value["v"]))
-        case "is_close":
-            return is_close_p(value["target"], rel_tol=value["rel_tol"], abs_tol=value["abs_tol"])
-        case "is_falsy":
-            return is_falsy_p
-        case "is_instance":
-            klasses = [_resolve_class(name) for name in value["klass"]]
-            return is_instance_p(*klasses)
-        case "is_none":
-            return is_none_p
-        case "is_not_none":
-            return is_not_none_p
-        case "is_real_subset":
-            return is_real_subset_p(set(value["v"]))
-        case "is_real_superset":
-            return is_real_superset_p(set(value["v"]))
-        case "is_same":
-            return is_same_p(from_json(value["predicate"]))
-        case "is_subclass":
-            return _is_subclass_from_json(value)
-        case "is_subset":
-            return is_subset_p(set(value["v"]))
-        case "is_superset":
-            return is_superset_p(set(value["v"]))
-        case "is_truthy":
-            return is_truthy_p
-        case "juxt":
-            return _juxt_p_from_json(value)
-        case "le":
-            return le_p(value["v"])
-        case "list_of":
-            return is_list_of_p(from_json(value["predicate"]))
-        case "lt":
-            return lt_p(value["v"])
-        case "match":
-            predicates = [from_json(p) for p in value["predicates"]]
-            return match_p(*predicates, full_match=value["full_match"])
-        case "ne":
-            return ne_p(value["v"])
-        case "not":
-            return ~from_json(value["predicate"])
-        case "not_in":
-            return not_in_p(value["v"])
-        case "optional":
-            return optional(from_json(value["predicate"]))
-        case "or":
-            return from_json(value["left"]) | from_json(value["right"])
-        case "reduce":
-            raise ValueError("reduce_p cannot be deserialized from JSON: function reference required")
-        case "regex":
-            return regex_p(value["pattern"])
-        case "set_of":
-            return is_set_of_p(from_json(value["predicate"]))
-        case "frozenset_of":
-            return is_frozenset_of_p(from_json(value["predicate"]))
-        case "struct_p":
-            return _struct_p_from_json(value)
-        case "tuple_of":
-            return is_tuple_of_p(*[from_json(p) for p in value["predicates"]])
-        case "unique":
-            return unique_p
-        case "unique_by":
-            raise ValueError("unique_by_p cannot be deserialized from JSON: key function required")
-        case "variable":
-            return NamedPredicate(name=value)
-        case "xor":
-            return from_json(value["left"]) ^ from_json(value["right"])
-        case _:
-            raise ValueError(f"Unknown predicate type: {key!r}")
+    parser = _PARSERS.get(key)
+    return parser(value) if parser else Error(ValueError(f"Unknown predicate type: {key!r}"))
 
 
-def _is_subclass_from_json(value: Mapping[str, Any]) -> Predicate[Any]:
-    klasses = [_resolve_class(name) for name in value["klass"]]
-    return is_subclass_p(tuple(klasses) if len(klasses) > 1 else klasses[0])
+def from_json(data: Mapping[str, Any]) -> Predicate[Any]:
+    """Parse a predicate from its JSON representation; raise a ValueError if that fails."""
+    return unwrap(parse_json(data))
 
 
-def _juxt_p_from_json(value: Mapping[str, Any]) -> Predicate[Any]:
-    predicates = [from_json(p) for p in value["predicates"]]
-    return juxt_p(*predicates, evaluate=from_json(value["evaluate"]))
+def _unary(value: Mapping[str, Any], build: Callable[[Predicate[Any]], Predicate[Any]]) -> ParseResult:
+    return parse_json(value["predicate"]).map(build)
 
 
-def _struct_p_from_json(value: Mapping[str, Any]) -> Predicate[Any]:
-    required = {k: from_json(v) for k, v in value["required"].items()}
-    optional_fields = {k: from_json(v) for k, v in value["optional"].items()}
-    return is_struct_p(required=required, optional=optional_fields)
+def _binary(value: Mapping[str, Any], build: Callable[[Predicate[Any], Predicate[Any]], Predicate[Any]]) -> ParseResult:
+    return sequence([parse_json(value["left"]), parse_json(value["right"])]).map(lambda p: build(p[0], p[1]))
+
+
+def _many(items: Iterable[Mapping[str, Any]], build: Callable[..., Predicate[Any]]) -> ParseResult:
+    return sequence(map(parse_json, items)).map(lambda predicates: build(*predicates))
+
+
+def _pairs(items: Iterable[Any]) -> Result[list[tuple[Predicate[Any], Predicate[Any]]], ValueError]:
+    return sequence(sequence([parse_json(k), parse_json(v)]).map(lambda p: (p[0], p[1])) for k, v in items)
+
+
+def _count_p_from_json(value: Mapping[str, Any]) -> ParseResult:
+    return sequence([parse_json(value["predicate"]), parse_json(value["length_p"])]).map(
+        lambda p: count_p(predicate=p[0], length_p=p[1])
+    )
+
+
+def _is_subclass_from_json(value: Mapping[str, Any]) -> ParseResult:
+    return sequence(map(_resolve_class, value["klass"])).map(
+        lambda klasses: is_subclass_p(tuple(klasses) if len(klasses) > 1 else klasses[0])
+    )
+
+
+def _juxt_p_from_json(value: Mapping[str, Any]) -> ParseResult:
+    return sequence(map(parse_json, value["predicates"])).and_then(
+        lambda predicates: parse_json(value["evaluate"]).map(lambda evaluate: juxt_p(*predicates, evaluate=evaluate))
+    )
+
+
+def _struct_p_from_json(value: Mapping[str, Any]) -> ParseResult:
+    required = collect({k: parse_json(v) for k, v in value["required"].items()})
+    optional_fields = collect({k: parse_json(v) for k, v in value["optional"].items()})
+    return required.and_then(lambda r: optional_fields.map(lambda o: is_struct_p(required=r, optional=o)))
 
 
 _CLASS_REGISTRY: Final[Mapping[str, type]] = {
@@ -197,7 +119,95 @@ _CLASS_REGISTRY: Final[Mapping[str, type]] = {
 }
 
 
-def _resolve_class(name: str) -> type:
+def _resolve_class(name: str) -> Result[type, ValueError]:
     if klass := _CLASS_REGISTRY.get(name):
-        return klass
-    raise ValueError(f"Unknown class: {name!r}")
+        return Ok(klass)
+    return Error(ValueError(f"Unknown class: {name!r}"))
+
+
+def _const(predicate: Predicate[Any]) -> Parser:
+    return lambda _: Ok(predicate)
+
+
+def _leaf(build: Callable[[Any], Predicate[Any]]) -> Parser:
+    return lambda value: Ok(build(value["v"]))
+
+
+def _set_leaf(build: Callable[[set[Any]], Predicate[Any]]) -> Parser:
+    return lambda value: Ok(build(set(value["v"])))
+
+
+def _bounds(build: Callable[..., Predicate[Any]]) -> Parser:
+    return lambda value: Ok(build(lower=value["lower"], upper=value["upper"]))
+
+
+def _unary_of(build: Callable[[Predicate[Any]], Predicate[Any]]) -> Parser:
+    return lambda value: _unary(value, build)
+
+
+def _binary_of(build: Callable[[Predicate[Any], Predicate[Any]], Predicate[Any]]) -> Parser:
+    return lambda value: _binary(value, build)
+
+
+def _not_deserializable(message: str) -> Parser:
+    return lambda _: Error(ValueError(message))
+
+
+_PARSERS: Final[Mapping[str, Parser]] = {
+    "all": _unary_of(all_p),
+    "false": _const(always_false_p),
+    "true": _const(always_true_p),
+    "and": _binary_of(operator.and_),
+    "any": _unary_of(any_p),
+    "count": _count_p_from_json,
+    "dict_of": lambda value: _pairs(value["kv"]).map(lambda pairs: is_dict_of_p(*pairs)),
+    "frozendict_of": lambda value: _pairs(value["kv"]).map(lambda pairs: is_frozendict_of_p(*pairs)),
+    "eq": _leaf(eq_p),
+    "exactly": lambda value: _unary(value, partial(exactly_n, value["n"])),
+    "ge_le": _bounds(ge_le_p),
+    "ge_lt": _bounds(ge_lt_p),
+    "ge": _leaf(ge_p),
+    "gt_le": _bounds(gt_le_p),
+    "gt_lt": _bounds(gt_lt_p),
+    "gt": _leaf(gt_p),
+    "has_key": lambda value: parse_json(value["key_p"]).map(has_key_p),
+    "has_length": lambda value: parse_json(value["length_p"]).map(has_length_p),
+    "has_path": lambda value: _many(value["path"], has_path_p),
+    "implies": _unary_of(implies_p),
+    "in": _leaf(in_p),
+    "intersects": _set_leaf(intersects_p),
+    "is_close": lambda value: Ok(is_close_p(value["target"], rel_tol=value["rel_tol"], abs_tol=value["abs_tol"])),
+    "is_falsy": _const(is_falsy_p),
+    "is_instance": lambda value: sequence(map(_resolve_class, value["klass"])).map(
+        lambda klasses: is_instance_p(*klasses)
+    ),
+    "is_none": _const(is_none_p),
+    "is_not_none": _const(is_not_none_p),
+    "is_real_subset": _set_leaf(is_real_subset_p),
+    "is_real_superset": _set_leaf(is_real_superset_p),
+    "is_same": _unary_of(is_same_p),
+    "is_subclass": _is_subclass_from_json,
+    "is_subset": _set_leaf(is_subset_p),
+    "is_superset": _set_leaf(is_superset_p),
+    "is_truthy": _const(is_truthy_p),
+    "juxt": _juxt_p_from_json,
+    "le": _leaf(le_p),
+    "list_of": _unary_of(is_list_of_p),
+    "lt": _leaf(lt_p),
+    "match": lambda value: _many(value["predicates"], partial(match_p, full_match=value["full_match"])),
+    "ne": _leaf(ne_p),
+    "not": _unary_of(operator.invert),
+    "not_in": _leaf(not_in_p),
+    "optional": _unary_of(optional),
+    "or": _binary_of(operator.or_),
+    "reduce": _not_deserializable("reduce_p cannot be deserialized from JSON: function reference required"),
+    "regex": lambda value: Ok(regex_p(value["pattern"])),
+    "set_of": _unary_of(is_set_of_p),
+    "frozenset_of": _unary_of(is_frozenset_of_p),
+    "struct_p": _struct_p_from_json,
+    "tuple_of": lambda value: _many(value["predicates"], is_tuple_of_p),
+    "unique": _const(unique_p),
+    "unique_by": _not_deserializable("unique_by_p cannot be deserialized from JSON: key function required"),
+    "variable": lambda value: Ok(NamedPredicate(name=value)),
+    "xor": _binary_of(operator.xor),
+}
