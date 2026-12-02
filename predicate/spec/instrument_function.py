@@ -9,6 +9,7 @@ from more_itertools import first, first_true, only
 
 from predicate.explain import explain
 from predicate.predicate import Predicate
+from predicate.result import unwrap as unwrap_result
 from predicate.spec.exercise_helpers import (
     annotation_to_predicate,
     callable_name,
@@ -52,7 +53,7 @@ def enrich_spec(func: Callable[..., Any], spec: Spec) -> Spec:
     if snapshot and "old" in sig.parameters:
         raise InvalidSpecError("Parameter 'old' is reserved when snapshots are configured")
 
-    check_ret_name(sig, spec)
+    unwrap_result(check_ret_name(sig, spec))
 
     args = dict(spec["args"])
     for name, param in sig.parameters.items():

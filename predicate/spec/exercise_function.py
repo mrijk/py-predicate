@@ -46,7 +46,7 @@ def get_spec_from_function_annotation(f: Callable[..., Any]) -> Result[Spec, Inv
 def _resolve_function_spec(f: Callable[..., Any], spec: Spec | None) -> Spec:
     if not spec:
         return unwrap(get_spec_from_function_annotation(f))
-    return check_signature_against_spec(f, spec)
+    return unwrap(check_signature_against_spec(f, spec))
 
 
 def exercise_function(f: Callable[..., Any], spec: Spec | None, n: int) -> Iterator[tuple[Any, ...]]:

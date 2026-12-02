@@ -65,6 +65,7 @@ from predicate.is_subclass_predicate import is_subclass_p
 from predicate.list_of_predicate import is_list_of_p
 from predicate.or_predicate import or_p
 from predicate.predicate import Predicate
+from predicate.result import Error, Ok, Result, collect
 from predicate.set_of_predicate import is_set_of_p
 from predicate.spec.annotated_constraints import constraint_predicates
 from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError, UnresolvedAnnotationWarning
@@ -488,40 +489,55 @@ def ret_name(spec: Spec) -> str:
     return spec.get("ret_name", "ret")
 
 
-def check_ret_name(sig: Signature, spec: Spec) -> None:
+def check_ret_name(sig: Signature, spec: Spec) -> Result[None, InvalidSpecError]:
     if "fn" in spec and (name := ret_name(spec)) in sig.parameters:
-        raise InvalidSpecError(f"Parameter '{name}' clashes with the fn return value name, set 'ret_name' in the spec")
+        msg = f"Parameter '{name}' clashes with the fn return value name, set 'ret_name' in the spec"
+        return Error(InvalidSpecError(msg))
+    return Ok(None)
 
 
-def _validate_args(f: Callable[..., Any], spec: Spec) -> dict[str, Predicate[Any]]:
+def _check_parameters_in_signature(
+    parameters: dict[str, Predicate[Any]], sig: Signature
+) -> Result[dict[str, Predicate[Any]], InvalidSpecError]:
+    if (key := first((key for key in parameters if key not in sig.parameters), None)) is not None:
+        return Error(InvalidSpecError(f"Parameter '{key}' not in function signature"))
+    return Ok(parameters)
+
+
+def _validate_args(f: Callable[..., Any], spec: Spec) -> Result[dict[str, Predicate[Any]], InvalidSpecError]:
     # Copy, so filling in annotation predicates doesn't change the caller's spec
     parameters = dict(spec["args"])
     sig = resolved_signature(f)
-    check_ret_name(sig, spec)
 
-    if (key := first((key for key in parameters if key not in sig.parameters), None)) is not None:
-        raise InvalidSpecError(f"Parameter '{key}' not in function signature")
-
-    return parameters
+    return check_ret_name(sig, spec).and_then(lambda _: _check_parameters_in_signature(parameters, sig))
 
 
-def get_return_spec(f: Callable[..., Any], spec: Spec) -> Spec:
+def get_return_spec(f: Callable[..., Any], spec: Spec) -> Result[Spec, InvalidSpecError]:
     if not spec.get("ret"):
         sig = resolved_signature(f)
 
         if sig.return_annotation == sig.empty:
-            raise InvalidSpecError("Return annotation not in spec")
-        return {**spec, "ret": annotation_to_predicate(sig.return_annotation)}
-    return spec
+            return Error(InvalidSpecError("Return annotation not in spec"))
+        return Ok({**spec, "ret": annotation_to_predicate(sig.return_annotation)})
+    return Ok(spec)
 
 
-def check_signature_against_spec(f: Callable[..., Any], spec: Spec) -> Spec:
+def check_signature_against_spec(f: Callable[..., Any], spec: Spec) -> Result[Spec, InvalidSpecError]:
     sig = resolved_signature(f)
+    check_parameters = partial(_check_parameters, sig)
+    with_return_spec = partial(_with_return_spec, f, spec)
 
-    parameters = _validate_args(f, spec)
-    args = {key: _check_parameter(key, parameter, parameters) for key, parameter in sig.parameters.items()}
+    return _validate_args(f, spec).and_then(check_parameters).and_then(with_return_spec)
 
-    return {**get_return_spec(f, spec), "args": args}
+
+def _with_return_spec(
+    f: Callable[..., Any], spec: Spec, args: dict[str, Predicate[Any]]
+) -> Result[Spec, InvalidSpecError]:
+    return get_return_spec(f, spec).and_then(partial(_with_args, args))
+
+
+def _with_args(args: dict[str, Predicate[Any]], spec: Spec) -> Result[Spec, InvalidSpecError]:
+    return Ok({**spec, "args": args})
 
 
 def needs_spec_predicate(parameter: Parameter) -> bool:
@@ -553,15 +569,23 @@ def _narrows_annotation(spec_p: Predicate[Any], parameter: Parameter) -> bool:
     )
 
 
-def _check_parameter(key: str, parameter: Parameter, parameters: dict[str, Predicate[Any]]) -> Predicate[Any]:
+def _check_parameters(
+    sig: Signature, parameters: dict[str, Predicate[Any]]
+) -> Result[dict[str, Predicate[Any]], InvalidSpecError]:
+    return collect({key: _check_parameter(key, parameter, parameters) for key, parameter in sig.parameters.items()})
+
+
+def _check_parameter(
+    key: str, parameter: Parameter, parameters: dict[str, Predicate[Any]]
+) -> Result[Predicate[Any], InvalidSpecError]:
     """Return the predicate for the parameter: the one in the spec, or else the one derived from its annotation."""
     if key in parameters:
         if not needs_spec_predicate(parameter) and not _narrows_annotation(parameters[key], parameter):
-            raise InvalidSpecError("Spec predicate is not a constrained annotation")
-        return parameters[key]
+            return Error(InvalidSpecError("Spec predicate is not a constrained annotation"))
+        return Ok(parameters[key])
     if needs_spec_predicate(parameter):
-        raise InvalidSpecError(f"Unannotated parameter '{key}' not in spec")
-    return exercise_param_predicate(parameter)
+        return Error(InvalidSpecError(f"Unannotated parameter '{key}' not in spec"))
+    return Ok(exercise_param_predicate(parameter))
 
 
 # ponytail: three candidate types; add more (e.g. bool, bytes) if the generators can build values and predicates for them

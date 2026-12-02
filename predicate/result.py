@@ -1,7 +1,10 @@
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from more_itertools import first
+
+type Result[T, E] = Ok[T] | Error[E]
 
 
 @dataclass(frozen=True, slots=True)
@@ -10,6 +13,10 @@ class Ok[T]:
 
     value: T
 
+    def and_then[U, E](self, f: Callable[[T], Result[U, E]]) -> Result[U, E]:
+        """Chain: apply f to the value."""
+        return f(self.value)
+
 
 @dataclass(frozen=True, slots=True)
 class Error[E]:
@@ -17,8 +24,9 @@ class Error[E]:
 
     error: E
 
-
-type Result[T, E] = Ok[T] | Error[E]
+    def and_then[U](self, f: Callable[[Any], Result[U, E]]) -> Result[U, E]:
+        """Chain: pass the error through."""
+        return self
 
 
 def collect[K, T, E](results: Mapping[K, Result[T, E]]) -> Result[dict[K, T], E]:

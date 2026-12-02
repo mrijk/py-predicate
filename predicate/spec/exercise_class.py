@@ -3,6 +3,7 @@ from typing import Any, AsyncIterator, Callable, Iterator, TypeVar, get_origin
 
 from predicate import always_true_p, is_instance_p
 from predicate.predicate import Predicate
+from predicate.result import unwrap
 from predicate.spec.exercise_helpers import (
     async_run_exercise,
     check_signature_against_spec,
@@ -58,7 +59,7 @@ def _get_param_predicate(f: Callable[..., Any], key: str, parameter: Parameter) 
 def _resolve_class_spec(f: Callable[..., Any], spec: Spec | None) -> Spec:
     if not spec:
         return _get_spec_from_class_annotation(f)
-    return check_signature_against_spec(f, spec)
+    return unwrap(check_signature_against_spec(f, spec))
 
 
 def exercise_class(f: Callable[..., Any], spec: Spec | None, n: int) -> Iterator[tuple[Any, ...]]:

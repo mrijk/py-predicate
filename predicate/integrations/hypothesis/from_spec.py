@@ -55,7 +55,7 @@ def given_spec(f: Callable[..., Any], spec: Spec | None = None) -> Callable[[], 
 
 
 def _resolve(f: Callable[..., Any], spec: Spec | None) -> Spec:
-    return check_signature_against_spec(f, spec) if spec else unwrap(get_spec_from_function_annotation(f))
+    return unwrap(check_signature_against_spec(f, spec) if spec else get_spec_from_function_annotation(f))
 
 
 def _arguments(spec: Spec) -> SearchStrategy[dict[str, Any]]:
