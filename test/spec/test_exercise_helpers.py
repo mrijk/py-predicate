@@ -762,6 +762,7 @@ def test_capture_old_skips_arguments_that_are_not_generated():
 
 def test_derived_spec_for_kwargs_is_a_constrained_annotation():
     from predicate import eq_p, is_str_p
+    from predicate.result import unwrap
     from predicate.spec.exercise import exercise
     from predicate.spec.exercise_function import get_spec_from_function_annotation
     from predicate.spec.exercise_helpers import check_signature_against_spec
@@ -771,7 +772,7 @@ def test_derived_spec_for_kwargs_is_a_constrained_annotation():
         return x
 
     # the spec exercise derives itself (eq_p({}) for **kwargs) must pass the check it is given to again
-    spec = get_spec_from_function_annotation(f)
+    spec = unwrap(get_spec_from_function_annotation(f))
     assert len(list(exercise(f, spec, 5))) == 5
 
     # a spec that isn't a narrowing of the annotation is still rejected

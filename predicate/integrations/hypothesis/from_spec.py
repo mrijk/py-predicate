@@ -12,6 +12,7 @@ from hypothesis.strategies import SearchStrategy
 
 from predicate.integrations.hypothesis.strategies import from_predicate
 from predicate.is_async_predicate import is_async_p
+from predicate.result import unwrap
 from predicate.spec.exercise_function import get_spec_from_function_annotation
 from predicate.spec.exercise_helpers import (
     call_args,
@@ -54,7 +55,7 @@ def given_spec(f: Callable[..., Any], spec: Spec | None = None) -> Callable[[], 
 
 
 def _resolve(f: Callable[..., Any], spec: Spec | None) -> Spec:
-    return check_signature_against_spec(f, spec) if spec else get_spec_from_function_annotation(f)
+    return check_signature_against_spec(f, spec) if spec else unwrap(get_spec_from_function_annotation(f))
 
 
 def _arguments(spec: Spec) -> SearchStrategy[dict[str, Any]]:

@@ -97,13 +97,14 @@ async def _consume_async(results: Any) -> int:
 
 def _exercise(file: str, name: str, calls: int) -> dict[str, Any]:
     from predicate.coverage.purity import _load
+    from predicate.result import unwrap
     from predicate.spec.exercise import exercise
     from predicate.spec.exercise_function import get_spec_from_function_annotation
     from predicate.spec.spec import InvalidSpecError
 
     try:
         fn = getattr(_load(Path(file)), name)
-        spec = get_spec_from_function_annotation(fn)
+        spec = unwrap(get_spec_from_function_annotation(fn))
     except InvalidSpecError as e:
         return {"status": "not-exercisable", "detail": str(e)}
     mutated: list[str] = []

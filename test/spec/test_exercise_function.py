@@ -37,6 +37,7 @@ from predicate import (
 from predicate.comp_predicate import comp_p
 from predicate.list_of_predicate import is_list_of_p
 from predicate.predicate import Predicate
+from predicate.result import unwrap
 from predicate.spec.exercise import Spec, exercise
 from predicate.spec.exercise_function import get_spec_from_function_annotation
 from predicate.spec.exercise_helpers import GENERATOR_ITEMS, annotation_to_predicate
@@ -636,7 +637,7 @@ def test_exercise_annotation_checks_elements():
     def head(xs: list[int]) -> int:
         return xs[0] if xs else 0
 
-    spec = get_spec_from_function_annotation(head)
+    spec = unwrap(get_spec_from_function_annotation(head))
 
     assert spec["args"]["xs"]([1, 2])
     assert not spec["args"]["xs"](["a"])
@@ -824,7 +825,7 @@ def test_exercise_binds_a_shared_type_var_to_one_type():
 def test_exercise_accepts_the_derived_spec_of_a_function_with_a_shared_type_var():
     # the sandbox derives the spec first and passes it back in, so the derived spec has to validate against the signature
     for _ in range(10):
-        spec = get_spec_from_function_annotation(_first_false)
+        spec = unwrap(get_spec_from_function_annotation(_first_false))
 
         assert len(list(exercise(_first_false, spec, 5))) == 5
 
@@ -836,6 +837,6 @@ def _compose[S, T](fn: Callable[[S], T], predicate: Predicate[T]) -> Predicate[S
 def test_exercise_derived_spec_with_a_shared_and_a_single_use_type_var():
     # T is shared by both parameters and gets bound, S is used once and stays free
     for _ in range(10):
-        spec = get_spec_from_function_annotation(_compose)
+        spec = unwrap(get_spec_from_function_annotation(_compose))
 
         assert len(list(exercise(_compose, spec, 3))) == 3
