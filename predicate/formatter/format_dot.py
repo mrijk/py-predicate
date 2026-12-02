@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import inspect
+from collections.abc import Mapping
 from functools import partial
 from itertools import count
 from types import UnionType
@@ -300,7 +301,7 @@ def render(dot: Digraph, predicate: Predicate[Any], node_nr: "count[Any]") -> No
     _render_lazy_references(dot, node_predicate_mapping)
 
 
-def _render_lazy_references(dot: Digraph, node_predicate_mapping: dict[str, Predicate[Any]]) -> None:
+def _render_lazy_references(dot: Digraph, node_predicate_mapping: Mapping[str, Predicate[Any]]) -> None:
     def find_in_mapping(lookup: Predicate[Any]) -> str:
         return first(node for node, predicate in node_predicate_mapping.items() if predicate == lookup)
 

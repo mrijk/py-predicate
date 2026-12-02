@@ -7,6 +7,7 @@ import sys
 import types
 import warnings
 from collections import Counter
+from collections.abc import Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, AbstractContextManager
 from functools import partial, reduce
 from inspect import Parameter, Signature, isasyncgenfunction, isgeneratorfunction, isroutine, signature
@@ -65,7 +66,7 @@ from predicate.is_subclass_predicate import is_subclass_p
 from predicate.list_of_predicate import is_list_of_p
 from predicate.or_predicate import or_p
 from predicate.predicate import Predicate
-from predicate.result import Error, Ok, Result, collect
+from predicate.result import Error, Ok, Result, collect, unwrap
 from predicate.set_of_predicate import is_set_of_p
 from predicate.spec.annotated_constraints import constraint_predicates
 from predicate.spec.spec import InvalidSpecError, Spec, SpecResult, SpecViolationError, UnresolvedAnnotationWarning
@@ -116,7 +117,7 @@ def _forward_refs(hint: Any) -> Iterator[ForwardRef]:
         yield from _forward_refs(arg)
 
 
-def _type_hints(owner: Callable[..., Any], localns: dict[str, Any]) -> dict[str, Any]:
+def _type_hints(owner: Callable[..., Any], localns: Mapping[str, Any]) -> dict[str, Any]:
     if sys.version_info >= (3, 14):  # pragma: no cover
         from annotationlib import Format
 
@@ -129,7 +130,7 @@ def _type_hints(owner: Callable[..., Any], localns: dict[str, Any]) -> dict[str,
     return get_type_hints(owner, localns=localns, include_extras=True)  # pragma: no cover
 
 
-def _hints_or_any(owner: Callable[..., Any], localns: dict[str, Any]) -> dict[str, Any]:
+def _hints_or_any(owner: Callable[..., Any], localns: Mapping[str, Any]) -> dict[str, Any]:
     """Resolve each annotation on its own; one that can't be evaluated at runtime becomes Any, with a warning (#292)."""
     annotations = _raw_annotations(owner)
     hints: dict[str, Any] = {}
@@ -334,7 +335,7 @@ def _io_predicate(annotation: Any) -> Predicate[Any] | None:
 _typed_dicts_in_progress: set[type] = set()
 
 
-def _typed_dict_keys(klass: type, hints: dict[str, Any]) -> tuple[set[str], set[str]]:
+def _typed_dict_keys(klass: type, hints: Mapping[str, Any]) -> tuple[set[str], set[str]]:
     # Under `from __future__ import annotations` the class can't see NotRequired[...] in its string annotations, so
     # __required_keys__ lists those keys as required; read Required / NotRequired from the resolved hints instead
     optional = set(klass.__optional_keys__)  # type: ignore[attr-defined]
@@ -568,13 +569,13 @@ def _narrows_annotation(spec_p: Predicate[Any], parameter: Parameter) -> bool:
 
 
 def _check_parameters(
-    sig: Signature, parameters: dict[str, Predicate[Any]]
+    sig: Signature, parameters: Mapping[str, Predicate[Any]]
 ) -> Result[dict[str, Predicate[Any]], InvalidSpecError]:
     return collect({key: _check_parameter(key, parameter, parameters) for key, parameter in sig.parameters.items()})
 
 
 def _check_parameter(
-    key: str, parameter: Parameter, parameters: dict[str, Predicate[Any]]
+    key: str, parameter: Parameter, parameters: Mapping[str, Predicate[Any]]
 ) -> Result[Predicate[Any], InvalidSpecError]:
     """Return the predicate for the parameter: the one in the spec, or else the one derived from its annotation."""
     if key in parameters:
@@ -671,7 +672,7 @@ def _keyword_items(param: Parameter, arg: Any) -> Iterator[tuple[str, Any]]:
     yield from arg.items() if param.kind == Parameter.VAR_KEYWORD else [(param.name, arg)]
 
 
-def call_args(sig: Signature, value: dict[str, Any]) -> tuple[list[Any], dict[str, Any]]:
+def call_args(sig: Signature, value: Mapping[str, Any]) -> tuple[list[Any], dict[str, Any]]:
     # Leading parameters go positionally (in signature order) so *args and positional-only parameters bind correctly
     positional = list(
         takewhile(lambda param: param.name in value and param.kind in _positional_kinds, sig.parameters.values())
@@ -682,13 +683,15 @@ def call_args(sig: Signature, value: dict[str, Any]) -> tuple[list[Any], dict[st
     return args, kwargs
 
 
-def _generate_with_pre_condition[T](candidates: Iterable[T], *, pre: Callable[..., bool], n: int) -> list[T]:
+def _generate_with_pre_condition[T](
+    candidates: Iterable[T], *, pre: Callable[..., bool], n: int
+) -> Result[list[T], InvalidSpecError]:
     max_attempts = 100 * n
     filtered_candidates = (value for value in islice(candidates, max_attempts) if pre(**value))  # type: ignore[arg-type]
     values = take(n, filtered_candidates)
     if len(values) < n:
-        raise InvalidSpecError(f"Could not generate values satisfying pre after {max_attempts} attempts")
-    return values
+        return Error(InvalidSpecError(f"Could not generate values satisfying pre after {max_attempts} attempts"))
+    return Ok(values)
 
 
 def generate_values(spec: Spec, n: Annotated[int, ge_p(0)]) -> tuple[Any, ...]:
@@ -697,7 +700,7 @@ def generate_values(spec: Spec, n: Annotated[int, ge_p(0)]) -> tuple[Any, ...]:
     if predicates := tuple(parameters.items()):
         candidates = generate_true(is_dict_of_p(*predicates))
         if pre := spec.get("pre"):
-            values = _generate_with_pre_condition(candidates, pre=pre, n=n)
+            values = unwrap(_generate_with_pre_condition(candidates, pre=pre, n=n))
         else:
             values = take(n, candidates)
     else:
@@ -724,7 +727,7 @@ def _bound_types(annotation: Any, value: Any) -> Iterator[tuple[TypeVar, type]]:
         yield from (bound for t, item in zip(item_types, value, strict=False) for bound in _bound_types(t, item))
 
 
-def _conforms(annotation: Any, value: Any, bindings: dict[TypeVar, tuple[type, ...]]) -> bool:  # complexipy: ignore
+def _conforms(annotation: Any, value: Any, bindings: Mapping[TypeVar, tuple[type, ...]]) -> bool:  # complexipy: ignore
     """Check value against a return annotation, where a bound type variable means an instance of its bound types."""
     origin = get_origin(annotation)
     args = get_args(annotation)
@@ -744,7 +747,7 @@ def _conforms(annotation: Any, value: Any, bindings: dict[TypeVar, tuple[type, .
     return True  # ponytail: other generics (Callable[[T], U], Iterator[T], ...) can't be bound at runtime
 
 
-def type_var_failure(sig: Signature, arguments: dict[str, Any], result: Any) -> str | None:
+def type_var_failure(sig: Signature, arguments: Mapping[str, Any], result: Any) -> str | None:
     """Return why result isn't an instance of the types the arguments bind the return's type variables to (#258).
 
     No evidence (an empty container, T only in the return) means no check. Arguments needn't share one type.
@@ -765,7 +768,7 @@ def _get_values(argument: Any, param: Parameter) -> list[Any]:
     return argument if param.kind == Parameter.VAR_POSITIONAL else [argument]
 
 
-def _get_bound_arguments(sig: Signature, arguments: dict[str, Any]) -> dict[TypeVar, set[type]]:
+def _get_bound_arguments(sig: Signature, arguments: Mapping[str, Any]) -> dict[TypeVar, set[type]]:
     bound: dict[TypeVar, set[type]] = {}
     bound_arguments = (
         (param, _get_values(arguments[name], param)) for name, param in sig.parameters.items() if name in arguments
@@ -778,12 +781,16 @@ def _get_bound_arguments(sig: Signature, arguments: dict[str, Any]) -> dict[Type
     return bound
 
 
-def capture_old(spec: Spec, value: dict[str, Any]) -> dict[str, Any]:
+def capture_old(spec: Spec, value: Mapping[str, Any]) -> dict[str, Any]:
     """Capture the spec's snapshots of the argument values, to be taken before the call (#238).
 
     An argument that isn't generated (e.g. a parameter left to its default) has nothing to snapshot.
     """
     return {name: capture(value[name]) for name, capture in spec.get("snapshot", {}).items() if name in value}
+
+
+def _violation(message: Any) -> Result[None, SpecViolationError]:
+    return Error(SpecViolationError(f"Not conform spec: {message}"))
 
 
 def verify_result(
@@ -793,24 +800,25 @@ def verify_result(
     result: Any,
     sig: Signature | None = None,
     old: dict[str, Any] | None = None,
-) -> None:
+) -> Result[None, SpecViolationError]:
     if not return_p(result):
-        raise SpecViolationError(f"Not conform spec: {explain(return_p, result)}")
+        return _violation(explain(return_p, result))
 
     if sig is not None and (reason := type_var_failure(sig, value, result)):
-        raise SpecViolationError(f"Not conform spec: {reason}")
+        return _violation(reason)
 
     extra = {"old": old or {}} if spec.get("snapshot") else {}
 
     # Merged rather than spread into the call: a parameter named like the return value or old would be a duplicate
     # keyword. check_signature_against_spec rejects such a spec, so with a checked spec the merge changes nothing
     if (fn := spec.get("fn")) and not fn(**(value | {ret_name(spec): result} | extra)):
-        raise SpecViolationError(f"Not conform spec: fn constraint failed for inputs {value} -> {result}")
+        return _violation(f"fn constraint failed for inputs {value} -> {result}")
 
     if fn_p := spec.get("fn_p"):
         fn_p_result = fn_p(**(value | extra))
         if not fn_p_result(result):
-            raise SpecViolationError(f"Not conform spec: {explain(fn_p_result, result)}")
+            return _violation(explain(fn_p_result, result))
+    return Ok(None)
 
 
 # ponytail: an item limit only. A generator that never yields hangs, like any exercised function that never returns
@@ -841,11 +849,14 @@ async def take_async[T](values: AsyncIterable[T], n: Annotated[int, ge_p(0)]) ->
     return items
 
 
-def verify_items[T](item_p: Predicate[Any], value: dict[str, Any], items: list[T]) -> None:
+def verify_items[T](
+    item_p: Predicate[Any], value: Mapping[str, Any], items: Sequence[T]
+) -> Result[None, SpecViolationError]:
     """Check the items a generator function yielded for the inputs in value."""
     items_p = all_p(item_p)
     if not items_p(items):
-        raise SpecViolationError(f"Not conform spec: yielded {explain(items_p, items)} for inputs {value}")
+        return _violation(f"yielded {explain(items_p, items)} for inputs {value}")
+    return Ok(None)
 
 
 def verified_result(
@@ -859,10 +870,10 @@ def verified_result(
     items: list[Any] | None,
 ) -> Any:
     """Check an exercised call's result (or the items of a generator's) against the spec, and return what to yield."""
-    verify_result(spec, return_p, value, result, sig, old)
+    unwrap(verify_result(spec, return_p, value, result, sig, old))
     if item_p is None or items is None:
         return result
-    verify_items(item_p, value, items)
+    unwrap(verify_items(item_p, value, items))
     return items
 
 
@@ -880,7 +891,7 @@ def run_exercise(f: Callable[..., Any], target: Callable[..., Any], spec: Spec, 
             # A generator's body only runs when it's iterated, so take its items here (#380)
             items = take(GENERATOR_ITEMS, result) if item_p is not None else None
         except Exception as exc:
-            yield tuple(value.values()), check_exception(spec, value, exc)
+            yield tuple(value.values()), unwrap(check_exception(spec, value, exc))
         else:
             yield tuple(value.values()), verified_result(spec, return_p, item_p, value, sig, old, result, items)
 
@@ -905,20 +916,22 @@ async def async_run_exercise(
                 result = f(*args, **kwargs)
                 items = await take_async(result, GENERATOR_ITEMS)
         except Exception as exc:
-            yield tuple(value.values()), check_exception(spec, value, exc)
+            yield tuple(value.values()), unwrap(check_exception(spec, value, exc))
         else:
             yield tuple(value.values()), verified_result(spec, return_p, item_p, value, sig, old, result, items)
 
 
-def check_exception(spec: Spec, value: dict[str, Any], exc: Exception) -> Exception:
+def check_exception(spec: Spec, value: Mapping[str, Any], exc: Exception) -> Result[Exception, Exception]:
     expected = spec.get("raises")
     if not expected:
-        raise exc
+        return Error(exc)
     if not isinstance(exc, expected):
-        raise SpecViolationError(
+        violation = SpecViolationError(
             f"Not conform spec: unexpected exception {type(exc).__name__} for inputs {value}"
-        ) from exc
-    return exc
+        )
+        violation.__cause__ = exc
+        return Error(violation)
+    return Ok(exc)
 
 
 def is_unannotated_var_param(parameter: Parameter) -> bool:

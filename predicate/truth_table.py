@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from itertools import repeat
 from typing import Annotated, Any, Final, Iterable
 
@@ -59,14 +60,14 @@ def get_named_predicates(predicate: Annotated[Predicate[Any], _logical_tree_p]) 
     return sorted({node.name for node in _logical_nodes(predicate) if isinstance(node, NamedPredicate)})
 
 
-def _execute_predicate(predicate: Predicate[Any], values: dict[str, Any]) -> bool:
+def _execute_predicate(predicate: Predicate[Any], values: Mapping[str, Any]) -> bool:
     set_named_values(predicate, values)
 
     dummy = False
     return predicate(dummy)
 
 
-def set_named_values(predicate: Annotated[Predicate[Any], _logical_tree_p], values: dict[str, Any]) -> None:
+def set_named_values(predicate: Annotated[Predicate[Any], _logical_tree_p], values: Mapping[str, Any]) -> None:
     """Set the named predicate values."""
     for node in _logical_nodes(predicate):
         if isinstance(node, NamedPredicate):

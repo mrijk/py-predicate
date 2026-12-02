@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Any
 
 from predicate.accepts_predicate import accepts_p
@@ -21,7 +22,7 @@ def safe_call_true(predicate: Predicate[Any], value: Any) -> bool:
         return False
 
 
-def predicate_match(predicate: Predicate[Any], false_set: list[Any], true_set: list[Any]) -> dict[str, int]:
+def predicate_match(predicate: Predicate[Any], false_set: Sequence[Any], true_set: Sequence[Any]) -> dict[str, int]:
     false_misses = sum(safe_call_false(predicate, value) for value in false_set)
     false_matches = len(false_set) - false_misses
 
@@ -36,7 +37,9 @@ def predicate_match(predicate: Predicate[Any], false_set: list[Any], true_set: l
     }
 
 
-def sort_by_match(predicates: list[Predicate[Any]], false_set: list[Any], true_set: list[Any]) -> list[Predicate[Any]]:
+def sort_by_match(
+    predicates: Sequence[Predicate[Any]], false_set: Sequence[Any], true_set: Sequence[Any]
+) -> list[Predicate[Any]]:
     def best_match(predicate: Predicate[Any]) -> int:
         match = predicate_match(predicate, false_set=false_set, true_set=true_set)
 
@@ -45,6 +48,6 @@ def sort_by_match(predicates: list[Predicate[Any]], false_set: list[Any], true_s
     return sorted(predicates, key=best_match, reverse=True)
 
 
-def perfect_match(predicate: Predicate[Any], false_set: list[Any], true_set: list[Any]) -> bool:
+def perfect_match(predicate: Predicate[Any], false_set: Sequence[Any], true_set: Sequence[Any]) -> bool:
     match = predicate_match(predicate, false_set=false_set, true_set=true_set)
     return match["false_misses"] + match["true_misses"] == 0

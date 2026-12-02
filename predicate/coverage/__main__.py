@@ -1,4 +1,5 @@
 import json
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -71,7 +72,7 @@ def purity(
 
 
 def _output(
-    modules: list[ModuleInfo], shown: list[ModuleInfo], exercise: bool, as_json: bool, snapshot: Path | None
+    modules: Sequence[ModuleInfo], shown: Sequence[ModuleInfo], exercise: bool, as_json: bool, snapshot: Path | None
 ) -> None:
     if snapshot is not None:
         snapshot.write_text(json.dumps(shown, indent=2) + "\n")
@@ -81,14 +82,14 @@ def _output(
         _report(modules, shown, exercise)
 
 
-def _exit_on_failed_gates(failures: list[str]) -> None:
+def _exit_on_failed_gates(failures: Sequence[str]) -> None:
     for failure in failures:
         typer.echo(failure, err=True)
     if failures:
         raise typer.Exit(1)
 
 
-def _summary(modules: list[ModuleInfo], exercise: bool) -> dict[str, Any]:
+def _summary(modules: Sequence[ModuleInfo], exercise: bool) -> dict[str, Any]:
     summary = summarize(modules)
     result: dict[str, Any] = {**summary, "pure_percentage": percentage(summary["pure"], summary["total"])}
     if exercise:
@@ -100,7 +101,7 @@ def _summary(modules: list[ModuleInfo], exercise: bool) -> dict[str, Any]:
     return result
 
 
-def _gate_failures(modules: list[ModuleInfo], min_pure: float | None, min_exercisable: float | None) -> list[str]:
+def _gate_failures(modules: Sequence[ModuleInfo], min_pure: float | None, min_exercisable: float | None) -> list[str]:
     summary = summarize(modules)
     pure = percentage(summary["pure"], summary["total"])
     exercisable = exercisable_percentage(modules)
@@ -117,7 +118,7 @@ def _gate_failures(modules: list[ModuleInfo], min_pure: float | None, min_exerci
     ]
 
 
-def _report(modules: list[ModuleInfo], shown: list[ModuleInfo], exercise: bool) -> None:
+def _report(modules: Sequence[ModuleInfo], shown: Sequence[ModuleInfo], exercise: bool) -> None:
     summary = summarize(modules)
     total = summary["total"]
     pure = percentage(summary["pure"], total)

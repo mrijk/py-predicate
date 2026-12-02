@@ -12,7 +12,7 @@ import string
 import sys
 import types
 from collections import namedtuple
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
 from enum import Enum, Flag
@@ -57,7 +57,7 @@ def random_first_from_iterables(*iterables: Iterable[Any]) -> Iterator[Any]:
             remaining.remove(chosen_iterable)
 
 
-def set_from_list(value: list[Any], order: bool = False) -> Iterator[set[Any]]:
+def set_from_list(value: Sequence[Any], order: bool = False) -> Iterator[set[Any]]:
     length = len(value)
     try:
         if len(result := set(value)) == length:
@@ -80,7 +80,7 @@ def random_callables() -> Iterator[Callable[..., Any]]:
     yield from random_first_from_iterables(random_lambdas(), random_functions(), random_callable_objects())
 
 
-def generate_lambda(arg_names: list[str]) -> types.FunctionType:
+def generate_lambda(arg_names: Sequence[str]) -> types.FunctionType:
     # Start from a compiled "return 0" so the bytecode is always valid for the running Python version
     code = (lambda: 0).__code__.replace(
         co_argcount=len(arg_names),
@@ -110,7 +110,7 @@ def random_signatures(nr_of_parameters_p: Predicate[Any] = default_size_p) -> It
     value_p = regex_p("[a-z]{2,3}") & _name_p
     valid_parameter_lists = random_lists(length_p=nr_of_parameters_p, value_p=value_p)
 
-    def to_signature(names: list[str]) -> Signature:
+    def to_signature(names: Sequence[str]) -> Signature:
         return Signature([Parameter(name, Parameter.POSITIONAL_OR_KEYWORD) for name in unique_everseen(names)])
 
     yield from (to_signature(names) for names in valid_parameter_lists)
@@ -495,7 +495,7 @@ def random_constrained_pairs_of_type(klass: type) -> Iterator[tuple[Any, Any]]:
 _MISSING = object()
 
 
-def sample_optional_fields(generators: dict[str, Iterator[Any]]) -> dict[str, Any]:
+def sample_optional_fields(generators: Mapping[str, Iterator[Any]]) -> dict[str, Any]:
     """Return values for a random subset of the optional fields, one generator per field."""
     optional_keys = random.sample(list(generators), k=random.randint(0, len(generators)))
     values = {key: next(generators[key], _MISSING) for key in optional_keys}

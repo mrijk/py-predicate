@@ -13,6 +13,7 @@ from predicate import (
     is_int_p,
     set_instrumentation,
 )
+from predicate.result import unwrap
 from predicate.spec.instrument import instrument, instrument_module
 from predicate.spec.instrument_function import _enabled_from_environment, enrich_spec
 from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError
@@ -226,7 +227,7 @@ def test_enrich_spec_fills_args_from_annotation() -> None:
         return x + y
 
     spec: Spec = {"args": {}}
-    enriched = enrich_spec(add, spec)
+    enriched = unwrap(enrich_spec(add, spec))
     assert "x" in enriched["args"]
     assert "y" in enriched["args"]
 
@@ -236,7 +237,7 @@ def test_enrich_spec_keeps_existing_args() -> None:
         return x + y
 
     spec: Spec = {"args": {"x": is_int_p}}
-    enriched = enrich_spec(add, spec)
+    enriched = unwrap(enrich_spec(add, spec))
     assert enriched["args"]["x"] is is_int_p
     assert "y" in enriched["args"]
 
@@ -259,7 +260,7 @@ def test_enrich_spec_fills_ret_from_annotation() -> None:
         return x + y
 
     spec: Spec = {"args": {"x": is_int_p, "y": is_int_p}}
-    enriched = enrich_spec(add, spec)
+    enriched = unwrap(enrich_spec(add, spec))
     assert "ret" in enriched
 
 
@@ -268,7 +269,7 @@ def test_enrich_spec_keeps_existing_ret():
         return x + y
 
     spec = {"args": {"x": is_int_p, "y": is_int_p}, "ret": is_int_p}
-    enriched = enrich_spec(add, spec)
+    enriched = unwrap(enrich_spec(add, spec))
     assert enriched["ret"] is is_int_p
 
 
@@ -277,7 +278,7 @@ def test_enrich_spec_no_annotation_leaves_spec_unchanged() -> None:
         return x + y
 
     spec: Spec = {"args": {}}
-    enriched = enrich_spec(add, spec)
+    enriched = unwrap(enrich_spec(add, spec))
     assert "ret" not in enriched
 
 

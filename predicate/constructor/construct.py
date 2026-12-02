@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from itertools import permutations
 from typing import Any, Iterator
 
@@ -30,7 +31,7 @@ from predicate.constructor.mutate import mutations
 from predicate.predicate import Predicate
 
 
-def construct[T](false_set: list[T], true_set: list[T], attempts: int = 30) -> Predicate[T] | None:
+def construct[T](false_set: Sequence[T], true_set: Sequence[T], attempts: int = 30) -> Predicate[T] | None:
     predicates = initial_predicates()
 
     while attempts > 0:
@@ -64,7 +65,7 @@ def _compatible_klasses(left: Predicate[Any], right: Predicate[Any]) -> bool:
 
 
 def create_mutations[T](
-    candidates: list[Predicate[Any]], false_set: list[T], true_set: list[T]
+    candidates: Sequence[Predicate[Any]], false_set: Sequence[T], true_set: Sequence[T]
 ) -> Iterator[Predicate[Any]]:
     for candidate in candidates:
         yield from mutations(candidate, false_set=false_set, true_set=true_set)

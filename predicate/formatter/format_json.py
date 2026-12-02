@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from types import UnionType
 from typing import Any, cast, get_args
 
@@ -62,11 +62,11 @@ from predicate.unique_predicate import UniquePredicate
 from predicate.xor_predicate import XorPredicate
 
 
-def dict_to_json(predicates: dict[str, Predicate[Any]]) -> dict[str, Any]:
+def dict_to_json(predicates: Mapping[str, Predicate[Any]]) -> dict[str, Any]:
     return {key: to_json(value) for key, value in predicates.items()}
 
 
-def list_to_json(predicates: list[Predicate[Any]]) -> list[dict[str, Any]]:
+def list_to_json(predicates: Sequence[Predicate[Any]]) -> list[dict[str, Any]]:
     return [to_json(predicate) for predicate in predicates]
 
 

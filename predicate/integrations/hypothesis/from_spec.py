@@ -1,7 +1,7 @@
 """Hypothesis integration for Specs: generate arguments for, and property-test, a function against its Spec."""
 
 import inspect
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
 from types import FunctionType
 from typing import Any
@@ -41,14 +41,19 @@ def given_spec(f: Callable[..., Any], spec: Spec | None = None) -> Callable[[], 
     spec = unwrap(_resolve(f, spec))
     sig = resolved_signature(f)
 
-    def check(value: dict[str, Any]) -> None:
+    def verify(
+        value: dict[str, Any],
+    ) -> Result[None, Any]:  # Result is invariant: the error is the raised exception or a SpecViolationError
         args, kwargs = call_args(sig, value)
         try:
             result = f(*args, **kwargs)
         except Exception as exc:
-            check_exception(spec, value, exc)  # re-raises unless the spec expects this exception
-            return
-        verify_result(spec, spec["ret"], value, result, sig)
+            # Ok only when the spec expects this exception
+            return check_exception(spec, value, exc).and_then(lambda _: Ok(None))
+        return verify_result(spec, spec["ret"], value, result, sig)
+
+    def check(value: dict[str, Any]) -> None:
+        unwrap(verify(value))  # Hypothesis reports a failure by an exception, so raise here
 
     check.__name__ = f"check_{callable_name(f)}"
     return given(_arguments(spec))(check)
@@ -63,7 +68,7 @@ def _arguments(spec: Spec) -> SearchStrategy[dict[str, Any]]:
     if (pre := spec.get("pre")) is None:
         return arguments
 
-    def satisfies_pre(value: dict[str, Any]) -> bool:
+    def satisfies_pre(value: Mapping[str, Any]) -> bool:
         return bool(pre(**value))
 
     return arguments.filter(satisfies_pre)

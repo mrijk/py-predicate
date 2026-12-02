@@ -1,7 +1,7 @@
 """Compile predicates to native Python callables for faster evaluation."""
 
 import ast
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import singledispatch
 from typing import Any, override
@@ -105,7 +105,7 @@ def _delegate(predicate: Predicate[Any], namespace: dict[str, Any]) -> ast.Call:
 
 
 @singledispatch
-def _to_ast(predicate: Predicate[Any], namespace: dict[str, Any]) -> ast.expr:
+def _to_ast(predicate: Predicate[Any], namespace: Mapping[str, Any]) -> ast.expr:
     raise NotCompilableError(f"Cannot compile predicate of type {type(predicate).__name__}")
 
 
