@@ -1,4 +1,4 @@
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sized
 from dataclasses import dataclass
 from typing import Any
 
@@ -41,14 +41,39 @@ def holds_at(predicate: Predicate[Any], value: Any) -> bool | None:
         return None
 
 
+def members_of(values: Any) -> Iterable[Any] | None:
+    """Return values if `x in values` is a membership test, otherwise None.
+
+    A str or bytes is not one: `x in "ab"` is a substring test, which is also true for "ab" and "".
+    """
+    if isinstance(values, str | bytes | bytearray) or not isinstance(values, Iterable):
+        return None
+    return values
+
+
 def _values_of(predicate: Predicate[Any]) -> Iterable[Any] | None:
     """Return the only values an eq_p or in_p can be true for, or ne_p / not_in_p can be false for."""
     match predicate:
         case EqPredicate(v) | NePredicate(v):
             return [v]
-        case InPredicate(v) | NotInPredicate(v) if isinstance(v, Iterable):
-            return v
+        case InPredicate(v) | NotInPredicate(v):
+            return members_of(v)
     return None
+
+
+def optimize_membership[T](
+    values: Any, *, empty: Predicate[T], single: Callable[[Any], Predicate[T]]
+) -> "MaybeOptimized[T]":
+    """Optimize a membership test in values: empty if it has no members, single(member) if it has one."""
+    members = members_of(values)
+    if not isinstance(members, Sized) or len(members) > 1:
+        return NotOptimized()
+    match list(members):
+        case []:
+            return Optimized(empty)
+        case [member]:
+            return Optimized(single(member))
+    return NotOptimized()
 
 
 def is_contradiction_at_values(left: Predicate[Any], right: Predicate[Any]) -> bool:
