@@ -68,7 +68,7 @@ from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect
 from predicate.set_of_predicate import is_set_of_p
 from predicate.spec.annotated_constraints import constraint_predicates
-from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError, UnresolvedAnnotationWarning
+from predicate.spec.spec import InvalidSpecError, Spec, SpecResult, SpecViolationError, UnresolvedAnnotationWarning
 from predicate.spec.type_checking import (
     imported_namespace,
     imported_namespace_for_module,
@@ -512,7 +512,7 @@ def _validate_args(f: Callable[..., Any], spec: Spec) -> Result[dict[str, Predic
     return check_ret_name(sig, spec).and_then(lambda _: _check_parameters_in_signature(parameters, sig))
 
 
-def get_return_spec(f: Callable[..., Any], spec: Spec) -> Result[Spec, InvalidSpecError]:
+def get_return_spec(f: Callable[..., Any], spec: Spec) -> SpecResult:
     if not spec.get("ret"):
         sig = resolved_signature(f)
 
@@ -522,7 +522,7 @@ def get_return_spec(f: Callable[..., Any], spec: Spec) -> Result[Spec, InvalidSp
     return Ok(spec)
 
 
-def check_signature_against_spec(f: Callable[..., Any], spec: Spec) -> Result[Spec, InvalidSpecError]:
+def check_signature_against_spec(f: Callable[..., Any], spec: Spec) -> SpecResult:
     sig = resolved_signature(f)
     check_parameters = partial(_check_parameters, sig)
     with_return_spec = partial(_with_return_spec, f, spec)
@@ -530,13 +530,11 @@ def check_signature_against_spec(f: Callable[..., Any], spec: Spec) -> Result[Sp
     return _validate_args(f, spec).and_then(check_parameters).and_then(with_return_spec)
 
 
-def _with_return_spec(
-    f: Callable[..., Any], spec: Spec, args: dict[str, Predicate[Any]]
-) -> Result[Spec, InvalidSpecError]:
+def _with_return_spec(f: Callable[..., Any], spec: Spec, args: dict[str, Predicate[Any]]) -> SpecResult:
     return get_return_spec(f, spec).and_then(partial(_with_args, args))
 
 
-def _with_args(args: dict[str, Predicate[Any]], spec: Spec) -> Result[Spec, InvalidSpecError]:
+def _with_args(args: dict[str, Predicate[Any]], spec: Spec) -> SpecResult:
     return Ok({**spec, "args": args})
 
 

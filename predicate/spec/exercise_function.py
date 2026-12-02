@@ -3,7 +3,7 @@ from inspect import Parameter
 from typing import Any, AsyncIterator, Callable, Iterator
 
 from predicate.predicate import Predicate
-from predicate.result import Error, Ok, Result, collect, unwrap
+from predicate.result import Error, Ok, Result, collect
 from predicate.spec.exercise_helpers import (
     async_run_exercise,
     bind_shared_type_vars,
@@ -16,7 +16,7 @@ from predicate.spec.exercise_helpers import (
     resolved_signature,
     run_exercise,
 )
-from predicate.spec.spec import InvalidSpecError, Spec
+from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
 
 
 def _annotatable_parameters(parameters: Mapping[str, Parameter]) -> Iterator[tuple[str, Parameter]]:
@@ -29,7 +29,7 @@ def _param_predicate(f: Callable[..., Any], key: str, parameter: Parameter) -> R
     return Ok(exercise_param_predicate(parameter))
 
 
-def get_spec_from_function_annotation(f: Callable[..., Any]) -> Result[Spec, InvalidSpecError]:
+def get_spec_from_function_annotation(f: Callable[..., Any]) -> SpecResult:
     sig = resolved_signature(f)
 
     if sig.return_annotation == sig.empty:
@@ -43,15 +43,19 @@ def get_spec_from_function_annotation(f: Callable[..., Any]) -> Result[Spec, Inv
             return error
 
 
-def _resolve_function_spec(f: Callable[..., Any], spec: Spec | None) -> Spec:
+def _resolve_function_spec(f: Callable[..., Any], spec: Spec | None) -> SpecResult:
     if not spec:
-        return unwrap(get_spec_from_function_annotation(f))
-    return unwrap(check_signature_against_spec(f, spec))
+        return get_spec_from_function_annotation(f)
+    return check_signature_against_spec(f, spec)
 
 
-def exercise_function(f: Callable[..., Any], spec: Spec | None, n: int) -> Iterator[tuple[Any, ...]]:
-    return run_exercise(f, f, _resolve_function_spec(f, spec), n)
+def exercise_function(
+    f: Callable[..., Any], spec: Spec | None, n: int
+) -> Result[Iterator[tuple[Any, ...]], InvalidSpecError]:
+    return _resolve_function_spec(f, spec).and_then(lambda s: Ok(run_exercise(f, f, s, n)))
 
 
-def async_exercise_function(f: Callable[..., Any], spec: Spec | None, n: int) -> AsyncIterator[tuple[Any, ...]]:
-    return async_run_exercise(f, f, _resolve_function_spec(f, spec), n)
+def async_exercise_function(
+    f: Callable[..., Any], spec: Spec | None, n: int
+) -> Result[AsyncIterator[tuple[Any, ...]], InvalidSpecError]:
+    return _resolve_function_spec(f, spec).and_then(lambda s: Ok(async_run_exercise(f, f, s, n)))

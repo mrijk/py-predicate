@@ -845,20 +845,20 @@ def test_generate_true_is_instance_protocol():
 def test_generate_implements_protocol_is_exercisable():
     from more_itertools import consume
 
+    from predicate import exercise
     from predicate.generator.generate_true import generate_implements_protocol
-    from predicate.spec.exercise_function import exercise_function
 
     # the protocol is annotated as a Protocol, so exercising never draws a plain class such as object
-    consume(exercise_function(generate_implements_protocol, None, 30))
+    consume(exercise(generate_implements_protocol, None, 30))
 
 
 def test_protocol_members_is_exercisable():
     from more_itertools import consume
 
+    from predicate import exercise
     from predicate.implements_protocol_predicate import protocol_members
-    from predicate.spec.exercise_function import exercise_function
 
-    consume(exercise_function(protocol_members, None, 30))
+    consume(exercise(protocol_members, None, 30))
 
 
 def test_count_with_negative_counts_allowed():
@@ -910,12 +910,12 @@ def test_comp_true_ends_when_no_value_is_true():
 def test_generate_predicate_of_is_exercisable():
     from more_itertools import consume
 
+    from predicate import exercise
     from predicate.generator.generate_true import generate_predicate_of
-    from predicate.spec.exercise_function import exercise_function
 
     # the class is annotated with the ones predicates can be generated for, not an arbitrary class like bytearray
     for _ in range(5):
-        consume(exercise_function(generate_predicate_of, None, 30))
+        consume(exercise(generate_predicate_of, None, 30))
 
 
 def test_has_path_true_with_keys_that_are_not_strings():
@@ -942,11 +942,11 @@ def test_has_path_true_ends_when_no_value_has_the_path():
 def test_generate_has_path_true_is_exercisable():
     from more_itertools import consume
 
+    from predicate import exercise
     from predicate.generator.generate_true import generate_has_path
-    from predicate.spec.exercise_function import exercise_function
 
     for _ in range(5):
-        consume(exercise_function(generate_has_path, None, 20))
+        consume(exercise(generate_has_path, None, 20))
 
 
 def test_generate_set_of_with_more_distinct_values_than_exist_ends():

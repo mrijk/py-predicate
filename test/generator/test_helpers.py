@@ -526,19 +526,19 @@ def test_random_predicates_of_any_accept_any_value():
 def test_random_named_tuple_instances_is_exercisable():
     from more_itertools import consume
 
-    from predicate.spec.exercise_function import exercise_function
+    from predicate import exercise
 
     # klass is constrained to named tuple classes, so exercising never passes e.g. object
-    consume(exercise_function(random_named_tuple_instances, None, 20))
+    consume(exercise(random_named_tuple_instances, None, 20))
 
 
 def test_ignore_unknown_kwargs_is_exercisable():
     from more_itertools import consume
 
-    from predicate.spec.exercise_function import exercise_function
+    from predicate import exercise
 
     # the argument is constrained to singledispatch functions, so exercising never passes a plain function
-    consume(exercise_function(ignore_unknown_kwargs, None, 20))
+    consume(exercise(ignore_unknown_kwargs, None, 20))
 
 
 def test_sample_optional_fields():
@@ -576,10 +576,10 @@ def test_generate_true_is_instance_frame():
 def test_random_values_of_type_is_exercisable():
     from more_itertools import consume
 
-    from predicate.spec.exercise_function import exercise_function
+    from predicate import exercise
 
     # klass is limited to the classes there are values for, so exercising never passes e.g. type
-    consume(exercise_function(random_values_of_type, None, 30))
+    consume(exercise(random_values_of_type, None, 30))
 
 
 def test_random_lengths_without_a_valid_length():
@@ -616,10 +616,10 @@ def test_with_parameters_leaves_out_what_does_not_fit():
 def test_with_parameters_is_exercisable():
     from more_itertools import consume
 
+    from predicate import exercise
     from predicate.generator.helpers import with_parameters
-    from predicate.spec.exercise_function import exercise_function
 
-    consume(exercise_function(with_parameters, None, 30))
+    consume(exercise(with_parameters, None, 30))
 
 
 def test_filtering_generators_end_when_no_value_satisfies():

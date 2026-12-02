@@ -12,7 +12,7 @@ from hypothesis.strategies import SearchStrategy
 
 from predicate.integrations.hypothesis.strategies import from_predicate
 from predicate.is_async_predicate import is_async_p
-from predicate.result import unwrap
+from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.exercise_function import get_spec_from_function_annotation
 from predicate.spec.exercise_helpers import (
     call_args,
@@ -23,12 +23,12 @@ from predicate.spec.exercise_helpers import (
     verify_result,
     yield_predicate,
 )
-from predicate.spec.spec import Spec
+from predicate.spec.spec import Spec, SpecResult
 
 
 def from_spec(f: Callable[..., Any], spec: Spec | None = None) -> SearchStrategy[dict[str, Any]]:
     """Return a strategy of argument dicts ({parameter: value}) that satisfy the spec's arg predicates and pre."""
-    return _arguments(_resolve(f, spec))
+    return _arguments(unwrap(_resolve(f, spec)))
 
 
 def given_spec(f: Callable[..., Any], spec: Spec | None = None) -> Callable[[], None]:
@@ -37,8 +37,8 @@ def given_spec(f: Callable[..., Any], spec: Spec | None = None) -> Callable[[], 
     Checks the same things as exercise (ret, fn, fn_p and raises), but with Hypothesis' shrinking and replay:
     test_f = given_spec(f, spec)
     """
-    _check_supported(f)
-    spec = _resolve(f, spec)
+    unwrap(_check_supported(f))
+    spec = unwrap(_resolve(f, spec))
     sig = resolved_signature(f)
 
     def check(value: dict[str, Any]) -> None:
@@ -54,8 +54,8 @@ def given_spec(f: Callable[..., Any], spec: Spec | None = None) -> Callable[[], 
     return given(_arguments(spec))(check)
 
 
-def _resolve(f: Callable[..., Any], spec: Spec | None) -> Spec:
-    return unwrap(check_signature_against_spec(f, spec) if spec else get_spec_from_function_annotation(f))
+def _resolve(f: Callable[..., Any], spec: Spec | None) -> SpecResult:
+    return check_signature_against_spec(f, spec) if spec else get_spec_from_function_annotation(f)
 
 
 def _arguments(spec: Spec) -> SearchStrategy[dict[str, Any]]:
@@ -69,9 +69,10 @@ def _arguments(spec: Spec) -> SearchStrategy[dict[str, Any]]:
     return arguments.filter(satisfies_pre)
 
 
-def _check_supported(f: Callable[..., Any]) -> None:
+def _check_supported(f: Callable[..., Any]) -> Result[None, NotImplementedError]:
     # ponytail: plain sync functions only; add async, generators and classes (exercise_class) when needed
     if not isinstance(f, FunctionType | partial):
-        raise NotImplementedError("given_spec only supports functions for now, not classes or callable objects")
+        return Error(NotImplementedError("given_spec only supports functions for now, not classes or callable objects"))
     if is_async_p(f) or inspect.isasyncgenfunction(f) or yield_predicate(f) is not None:
-        raise NotImplementedError("given_spec doesn't support async functions or generators yet")
+        return Error(NotImplementedError("given_spec doesn't support async functions or generators yet"))
+    return Ok(None)
