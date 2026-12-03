@@ -1231,12 +1231,16 @@ def _generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterat
     yield from _constructed_instances(klass)
 
 
+def _annotation(predicate: Predicate[Any]) -> Any:
+    return first(generate_true(predicate))
+
+
 @generate_true.register(IsCallablePredicate)
 def generate_is_callable_p(predicate: IsCallablePredicate[Any]) -> Iterator[Any]:
     arg_names = [f"arg{i}" for i in range(len(predicate.params))]
     fn = generate_lambda(arg_names)
-    fn.__annotations__ = dict(zip(arg_names, predicate.params, strict=False))
-    fn.__annotations__["return"] = predicate.return_type
+    fn.__annotations__ = dict(zip(arg_names, map(_annotation, predicate.params), strict=True))
+    fn.__annotations__["return"] = _annotation(predicate.return_type)
     while True:
         yield fn
 
