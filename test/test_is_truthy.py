@@ -11,7 +11,7 @@ def test_is_truthy_p(value):
 
 @pytest.mark.parametrize("value", [False, None, {}, "", (), []])
 def test_is_truthy_p_explain(value):
-    expected = {"reason": f"{value} is not a truthy value", "result": False}
+    expected = {"reason": f"{value!r} is not a truthy value", "result": False}
 
     assert explain(is_truthy_p, value) == expected
 
