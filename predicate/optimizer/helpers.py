@@ -61,21 +61,6 @@ def _values_of(predicate: Predicate[Any]) -> Iterable[Any] | None:
     return None
 
 
-def optimize_membership[T](
-    values: Any, *, empty: Predicate[T], single: Callable[[Any], Predicate[T]]
-) -> "MaybeOptimized[T]":
-    """Optimize a membership test in values: empty if it has no members, single(member) if it has one."""
-    members = members_of(values)
-    if not isinstance(members, Sized) or len(members) > 1:
-        return NotOptimized()
-    match list(members):
-        case []:
-            return Optimized(empty)
-        case [member]:
-            return Optimized(single(member))
-    return NotOptimized()
-
-
 def is_contradiction_at_values(left: Predicate[Any], right: Predicate[Any]) -> bool:
     """Whether left & right is false: one is an eq_p / in_p and the other fails at all of its values."""
     for one, other in ((left, right), (right, left)):
@@ -160,3 +145,23 @@ class Optimized[T](MaybeOptimized[Any]):
 @dataclass
 class NotOptimized(MaybeOptimized[Any]):
     """Not optimized."""
+
+
+def optimized_if_changed[T](original: Predicate[T], new: Predicate[T]) -> MaybeOptimized[T]:
+    """Return Optimized(new), or NotOptimized if new is the same predicate as original."""
+    return NotOptimized() if new == original else Optimized(new)
+
+
+def optimize_membership[T](
+    values: Any, *, empty: Predicate[T], single: Callable[[Any], Predicate[T]]
+) -> MaybeOptimized[T]:
+    """Optimize a membership test in values: empty if it has no members, single(member) if it has one."""
+    members = members_of(values)
+    if not isinstance(members, Sized) or len(members) > 1:
+        return NotOptimized()
+    match list(members):
+        case []:
+            return Optimized(empty)
+        case [member]:
+            return Optimized(single(member))
+    return NotOptimized()

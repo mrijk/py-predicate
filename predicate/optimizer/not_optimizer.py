@@ -4,7 +4,7 @@ from predicate.all_predicate import AllPredicate
 from predicate.and_predicate import AndPredicate
 from predicate.any_predicate import AnyPredicate
 from predicate.not_predicate import NotPredicate
-from predicate.optimizer.helpers import MaybeOptimized, NotOptimized, Optimized
+from predicate.optimizer.helpers import MaybeOptimized, NotOptimized, Optimized, optimized_if_changed
 from predicate.or_predicate import OrPredicate
 from predicate.predicate import Predicate
 from predicate.xor_predicate import XorPredicate
@@ -32,8 +32,7 @@ def optimize_not_predicate[T](predicate: NotPredicate[T]) -> MaybeOptimized[T]:
         case XorPredicate(left, right):
             return _not_xor(left=left, right=right)
 
-    negated = negate(optimized)
-    return Optimized(negated) if negated != predicate else NotOptimized()  # ~x that doesn't simplify is unchanged
+    return optimized_if_changed(predicate, negate(optimized))  # a ~x that doesn't simplify is unchanged
 
 
 def _de_morgan[T](
