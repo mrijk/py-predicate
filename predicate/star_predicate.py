@@ -1,6 +1,9 @@
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from itertools import takewhile
 from typing import Any, override
+
+from more_itertools import first
 
 from predicate import always_true_p
 from predicate.predicate import Explanation, Predicate
@@ -12,7 +15,7 @@ class StarPredicate[T](Predicate[T]):
 
     predicate: Predicate[Any]
 
-    def __call__(self, iterable: Iterable[Any], *, predicates: list[Predicate[Any]], full_match: bool) -> bool:
+    def __call__(self, iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
         from predicate.match_predicate import match
 
         if not iterable:
@@ -38,9 +41,16 @@ class StarPredicate[T](Predicate[T]):
 
     @override
     def explain_failure(
-        self, iterable: Iterable[T], *, predicates: list[Predicate[Any]], full_match: bool
+        self, iterable: Iterable[T], *, predicates: Sequence[Predicate[Any]], full_match: bool
     ) -> Explanation:
-        return {"reason": f"tbd {self.predicate!r}"}
+        from predicate.match_predicate import reason
+
+        items = list(iterable)
+        rest = items[len(list(takewhile(self.predicate, items))) :]
+        if predicates:
+            return reason(rest, predicates=predicates, full_match=full_match)
+        # Nothing follows the star, so it has to consume everything: the first item that doesn't match is the failure
+        return self.predicate.explain(first(rest))
 
 
 def star(predicate: Predicate[Any]) -> Predicate[Any]:

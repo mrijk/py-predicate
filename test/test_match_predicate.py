@@ -226,7 +226,7 @@ def test_match_star():
 
     assert not predicate(["foo"])
 
-    expected = {"reason": {"reason": "tbd is_int_p", "result": False}, "result": False}
+    expected = {"reason": {"reason": "foo is not an instance of type int", "result": False}, "result": False}
     assert explain(predicate, ["foo"]) == expected
 
     assert repr(predicate) == "match_p(star(is_int_p))"
@@ -307,7 +307,7 @@ def test_match_plus_and_str():
 def test_match_plus_explain_failing_first_item():
     predicate = match_p(plus(is_int_p))
 
-    expected = {"reason": {"reason": "tbd is_int_p", "result": False}, "result": False}
+    expected = {"reason": {"reason": "foo is not an instance of type int", "result": False}, "result": False}
     assert explain(predicate, ["foo"]) == expected
 
 
@@ -402,3 +402,31 @@ def test_match_single_item_predicate_explain():
     expected = {"result": False, "reason": {"result": False, "reason": "-1 is not greater or equal to 0"}}
 
     assert explain(match_p(ge_p(0)), [-1]) == expected
+
+
+def test_match_star_explain_failing_item_after_leading_matches():
+    predicate = match_p(star(is_int_p))
+
+    expected = {"reason": {"reason": "foo is not an instance of type int", "result": False}, "result": False}
+    assert explain(predicate, [1, 2, "foo", 3]) == expected
+
+
+def test_match_star_explain_remaining_predicates_fail():
+    predicate = match_p(star(is_int_p), is_str_p)
+
+    expected = {
+        "reason": {"reason": "Iterable has no item left to match against is_str_p", "result": False},
+        "result": False,
+    }
+    assert explain(predicate, [1, 2, 3]) == expected
+    assert explain(predicate, []) == expected
+
+
+def test_match_plus_explain_remaining_predicates_fail():
+    predicate = match_p(plus(is_int_p), is_str_p)
+
+    expected = {
+        "reason": {"reason": "Iterable has no item left to match against is_str_p", "result": False},
+        "result": False,
+    }
+    assert explain(predicate, [1, 2]) == expected
