@@ -342,6 +342,15 @@ def test_format_dot_unknown(unknown_p):
         to_dot(unknown_p)
 
 
+def test_format_dot_unknown_nested_is_an_error(unknown_p):
+    from predicate.formatter.format_dot import render
+    from predicate.result import Error
+
+    result = render(to_dot(always_true_p), always_true_p & ~unknown_p, iter(range(100)))
+
+    assert isinstance(result, Error)
+
+
 def test_format_dot_juxt():
     from predicate import exactly_one_p, juxt_p
 
@@ -438,3 +447,22 @@ def test_format_dot_frozenset_of():
 
 def test_format_dot_star():
     assert to_dot(star(is_int_p))
+
+
+@pytest.mark.parametrize(
+    ["predicate", "label"],
+    [
+        (ge_le_p(13, 42), "13 ≤ x ≤ 42"),
+        (ge_lt_p(13, 42), "13 ≤ x < 42"),
+        (gt_le_p(13, 42), "13 < x ≤ 42"),
+        (gt_lt_p(13, 42), "13 < x < 42"),
+        (in_p({1}), "x ∈ {1}"),
+        (not_in_p({1}), "x ∉ {1}"),
+    ],
+)
+def test_format_dot_labels(predicate, label):
+    assert f'label="{label}"' in to_dot(predicate).source
+
+
+def test_format_dot_not_in_has_its_own_node_name():
+    assert "not_in_0" in to_dot(not_in_p({1})).source

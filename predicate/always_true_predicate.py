@@ -1,5 +1,6 @@
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from typing import Any, Final, Iterable, Iterator, override
+from typing import Any, Final, override
 
 from predicate.predicate import Predicate
 

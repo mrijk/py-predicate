@@ -2,7 +2,7 @@ import importlib.util
 import inspect
 import sys
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from fnmatch import fnmatch
 from pathlib import Path
@@ -152,21 +152,21 @@ def analyze(
     return modules
 
 
-def summarize(modules: list[ModuleInfo]) -> dict[str, int]:
+def summarize(modules: Sequence[ModuleInfo]) -> dict[str, int]:
     functions = [f for m in modules for f in m["functions"]]
     pure = sum(f["pure"] for f in functions)
     return {"total": len(functions), "pure": pure, "impure": len(functions) - pure}
 
 
-def summarize_exercise(modules: list[ModuleInfo]) -> dict[str, int]:
+def summarize_exercise(modules: Sequence[ModuleInfo]) -> dict[str, int]:
     return dict(Counter(f["exercise"]["status"] for m in modules for f in m["functions"] if "exercise" in f))
 
 
-def count_flaky(modules: list[ModuleInfo]) -> int:
+def count_flaky(modules: Sequence[ModuleInfo]) -> int:
     return sum(f.get("exercise", {}).get("flaky", False) for m in modules for f in m["functions"])
 
 
-def failed_only(modules: list[ModuleInfo]) -> list[ModuleInfo]:
+def failed_only(modules: Sequence[ModuleInfo]) -> list[ModuleInfo]:
     """Keep only the functions whose exercise went wrong, and only the modules that still have any."""
     bad = {
         "failed",
@@ -176,7 +176,7 @@ def failed_only(modules: list[ModuleInfo]) -> list[ModuleInfo]:
         "crashed",
     }  # not-exercisable is a property of the signature, not a failure
     kept = [
-        ModuleInfo(**{**m, "functions": [f for f in m["functions"] if f.get("exercise", {}).get("status") in bad]})
+        ModuleInfo(**(m | {"functions": [f for f in m["functions"] if f.get("exercise", {}).get("status") in bad]}))
         for m in modules
     ]
     return [m for m in kept if m["functions"]]
@@ -186,13 +186,13 @@ def percentage(part: int, total: int) -> float:
     return 100 * part / total if total else 100.0  # nothing to check can't violate a gate
 
 
-def exercisable_percentage(modules: list[ModuleInfo]) -> float:
+def exercisable_percentage(modules: Sequence[ModuleInfo]) -> float:
     """Share of the exercised functions that could be exercised at all (not-exercisable is decided by the signature)."""
     counts = summarize_exercise(modules)
     return percentage(sum(counts.values()) - counts.get("not-exercisable", 0), sum(counts.values()))
 
 
-def by_package(modules: list[ModuleInfo]) -> dict[str, dict[str, int]]:
+def by_package(modules: Sequence[ModuleInfo]) -> dict[str, dict[str, int]]:
     """Pure and total public functions per directory, the ones with the most impure functions first."""
     packages: dict[str, dict[str, int]] = {}
     for m in modules:

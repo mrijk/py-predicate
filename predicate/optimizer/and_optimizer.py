@@ -1,4 +1,4 @@
-from typing import Iterable
+from collections.abc import Iterable
 
 from predicate.all_predicate import AllPredicate
 from predicate.always_false_predicate import AlwaysFalsePredicate, always_false_p
@@ -15,7 +15,14 @@ from predicate.le_predicate import LePredicate
 from predicate.lt_predicate import LtPredicate
 from predicate.not_in_predicate import NotInPredicate
 from predicate.not_predicate import NotPredicate
-from predicate.optimizer.helpers import MaybeOptimized, NotOptimized, Optimized, exclude_bound, is_contradiction
+from predicate.optimizer.helpers import (
+    MaybeOptimized,
+    NotOptimized,
+    Optimized,
+    exclude_bound,
+    is_contradiction,
+    optimized_if_changed,
+)
 from predicate.or_predicate import OrPredicate
 from predicate.predicate import Predicate
 from predicate.range_predicate import GeLePredicate, GeLtPredicate, GtLePredicate, GtLtPredicate
@@ -123,7 +130,7 @@ def optimize_and_predicate[T](predicate: AndPredicate[T]) -> MaybeOptimized[T]: 
         case _, _ if implies(left, negate(right)) or implies(right, negate(left)):
             return Optimized(always_false_p)
 
-    return Optimized(left & right) if (left != predicate.left or right != predicate.right) else NotOptimized()
+    return optimized_if_changed(predicate, left & right)
 
 
 def _match_in_in[T](v1: Iterable[T], v2: Iterable[T]) -> MaybeOptimized[T]:

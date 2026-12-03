@@ -12,8 +12,8 @@ from predicate.predicate import Explanation, Predicate
 class StructPredicate[T](Predicate[T]):
     """A predicate class that models the struct_p predicate."""
 
-    required: dict[str, Predicate[Any]]
-    optional: dict[str, Predicate[Any]]
+    required: Mapping[str, Predicate[Any]]
+    optional: Mapping[str, Predicate[Any]]
 
     def __call__(self, x: Any) -> bool:
         if not isinstance(x, Mapping):

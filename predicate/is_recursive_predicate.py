@@ -1,5 +1,5 @@
 import ast
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from inspect import getsourcelines, isfunction, ismethod, unwrap
 from textwrap import dedent
@@ -21,7 +21,7 @@ def _scope(fn: FunctionType) -> dict[str, Any]:
     return fn.__globals__ | dict(_filled_cells(fn))
 
 
-def _is_self_call(call: ast.Call, fn: Any, target: Any, scope: dict[str, Any]) -> bool:
+def _is_self_call(call: ast.Call, fn: Any, target: Any, scope: Mapping[str, Any]) -> bool:
     code = target.__code__
     match call.func:
         case ast.Name(id=name):
@@ -68,7 +68,7 @@ def _self_calls(fn: Any) -> tuple[ast.Module, list[ast.Call]]:
     ]
 
 
-def _callee(call: ast.Call, target: FunctionType, scope: dict[str, Any]) -> Any:
+def _callee(call: ast.Call, target: FunctionType, scope: Mapping[str, Any]) -> Any:
     """Return the function a call refers to, if it can be resolved by name (or Owner.name)."""
     local = target.__code__.co_varnames
     match call.func:
@@ -87,7 +87,7 @@ def _callees(target: FunctionType) -> list[FunctionType]:
     return [fn for fn in (_function(_callee(call, target, scope)) for call in calls) if fn]
 
 
-def _reachable(fns: frozenset[FunctionType], seen: frozenset[FunctionType] = frozenset()) -> frozenset[FunctionType]:
+def _reachable(fns: Iterable[FunctionType], seen: frozenset[FunctionType] = frozenset()) -> frozenset[FunctionType]:
     """Return the functions called, directly or not, by fns, together with seen."""
     new = frozenset(callee for fn in fns for callee in _callees(fn)) - seen
     return _reachable(new, seen | new) if new else seen
@@ -112,7 +112,7 @@ def _tail_expressions(expr: ast.expr) -> Iterator[ast.expr]:
             yield expr
 
 
-def _tail_returns(body: list[ast.stmt]) -> Iterator[ast.Return]:
+def _tail_returns(body: Sequence[ast.stmt]) -> Iterator[ast.Return]:
     """Yield the return statements that leave the function directly.
 
     Not those in a try or with (the call is guarded or followed by a cleanup) or in a nested function or class.

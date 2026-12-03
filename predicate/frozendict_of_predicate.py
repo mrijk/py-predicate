@@ -13,10 +13,10 @@ from predicate.predicate import Explanation, Predicate
 class FrozenDictOfPredicate(Predicate[Any]):
     """A predicate class that models the frozendict_of predicate."""
 
-    key_value_predicates: list[tuple[Predicate[Any], Predicate[Any]]]
+    key_value_predicates: tuple[tuple[Predicate[Any], Predicate[Any]], ...]
 
     def __init__(self, key_value_predicates: Sequence[tuple[Predicate[Any] | str, Predicate[Any]]]):
-        self.key_value_predicates = [(to_key_p(key_p), value_p) for key_p, value_p in key_value_predicates]
+        self.key_value_predicates = tuple((to_key_p(key_p), value_p) for key_p, value_p in key_value_predicates)
 
     @property
     def dict_of_predicate(self) -> DictOfPredicate:
@@ -43,4 +43,4 @@ class FrozenDictOfPredicate(Predicate[Any]):
 
 def is_frozendict_of_p(*predicates: tuple[Predicate[Any] | str, Predicate[Any]]) -> Predicate[Any]:
     """Return True if value is a frozendict, and all keys and values match the predicates, otherwise False."""
-    return FrozenDictOfPredicate(list(predicates))
+    return FrozenDictOfPredicate(predicates)

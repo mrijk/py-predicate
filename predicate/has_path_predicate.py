@@ -1,4 +1,4 @@
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Any, override
 
@@ -42,13 +42,13 @@ class HasPathPredicate[T](Predicate[T]):
         return {"reason": f"Mapping {x} didn't match path"}  # pragma: no cover
 
 
-def _match_dict(x: Mapping[Any, Any], *, path: list[Predicate[Any]]) -> bool:
+def _match_dict(x: Mapping[Any, Any], *, path: Sequence[Predicate[Any]]) -> bool:
     first_p, *rest = path
     found = (v for k, v in x.items() if first_p(k))
     return any(_match_rest(value, rest) for value in found)
 
 
-def _match_rest(value: Any, rest_path: list[Predicate[Any]]) -> bool:
+def _match_rest(value: Any, rest_path: Sequence[Predicate[Any]]) -> bool:
     match (value, rest_path):
         case (_, [_, *_]) if isinstance(value, Mapping):
             return _match_dict(value, path=rest_path)

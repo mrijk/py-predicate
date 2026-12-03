@@ -1,4 +1,4 @@
-from typing import AsyncIterator, Generator, Iterator
+from collections.abc import AsyncIterator, Generator, Iterator
 
 import pytest
 

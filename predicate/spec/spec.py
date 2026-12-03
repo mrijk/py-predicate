@@ -1,6 +1,8 @@
-from typing import Any, Callable, NotRequired, TypedDict
+from collections.abc import Callable
+from typing import Any, NotRequired, TypedDict
 
 from predicate.predicate import Predicate
+from predicate.result import Result
 
 
 class SpecViolationError(Exception):
@@ -29,5 +31,6 @@ Spec = TypedDict(
     },
 )
 
+type SpecResult = Result[Spec, InvalidSpecError]
 
 EMPTY_SPEC: Spec = {"args": {}}

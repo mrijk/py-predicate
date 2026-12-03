@@ -1,6 +1,6 @@
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any, Iterable, override
+from typing import Any, override
 
 from predicate.predicate import Explanation, Predicate
 
@@ -11,7 +11,7 @@ class PlusPredicate[T](Predicate[T]):
 
     predicate: Predicate[Any]
 
-    def __call__(self, iterable: Iterable[Any], *, predicates: list[Predicate[Any]], full_match: bool) -> bool:
+    def __call__(self, iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
         from predicate import star
 
         if not iterable:
@@ -30,16 +30,18 @@ class PlusPredicate[T](Predicate[T]):
 
     @override
     def explain_failure(
-        self, iterable: Iterable[T], *, predicates: list[Predicate[Any]], full_match: bool
+        self, iterable: Iterable[T], *, predicates: Sequence[Predicate[Any]], full_match: bool
     ) -> Explanation:
         if not iterable:
             return {"reason": f"Iterable should have at least one element to match against {self.predicate!r}"}
 
+        from predicate import star
+
         item, *rest = iterable
         if not self.predicate(item):
-            return {"reason": f"tbd {self.predicate!r}"}
+            return self.predicate.explain(item)
 
-        return {"reason": f"`{self.predicate!r}`"}
+        return star(self.predicate).explain(rest, predicates=predicates, full_match=full_match)
 
 
 def plus(predicate: Predicate[Any]) -> Predicate[Any]:

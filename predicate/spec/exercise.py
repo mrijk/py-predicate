@@ -1,9 +1,11 @@
 import inspect
+from collections.abc import AsyncIterator, Callable, Iterator
 from functools import partial
 from types import FunctionType
-from typing import Any, AsyncIterator, Callable, Iterator
+from typing import Any
 
 from predicate.is_async_predicate import is_async_p
+from predicate.result import unwrap
 from predicate.spec.exercise_class import async_exercise_class, exercise_class
 from predicate.spec.exercise_function import async_exercise_function, exercise_function
 from predicate.spec.spec import Spec
@@ -18,5 +20,5 @@ def exercise(
     # An async generator function takes the async path too: its items are taken with async for (#380)
     is_async = is_async_p(target) or inspect.isasyncgenfunction(target)
     if is_async:
-        return async_exercise_function(f, spec, n) if is_func else async_exercise_class(f, spec, n)
-    return exercise_function(f, spec, n) if is_func else exercise_class(f, spec, n)
+        return unwrap(async_exercise_function(f, spec, n) if is_func else async_exercise_class(f, spec, n))
+    return unwrap(exercise_function(f, spec, n) if is_func else exercise_class(f, spec, n))

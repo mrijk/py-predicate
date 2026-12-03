@@ -80,7 +80,7 @@ from predicate.standard_predicates import (
         (has_length_p(eq_p(42)), "has_length_p(eq_p(42))"),
         (has_path_p(is_str_p), "has_path_p(is_str_p)"),
         (implies_p(ge_p(2)), "implies_p(ge_p(2))"),
-        (is_callable_p([int], bool), "is_callable_p([], bool)"),
+        (is_callable_p([int], bool), "is_callable_p([int], bool)"),
         (is_empty_p, "has_length_p(eq_p(0))"),
         (is_async_p, "is_async_p"),
         (is_lambda_p, "is_lambda_p"),

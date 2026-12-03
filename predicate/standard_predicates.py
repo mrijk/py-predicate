@@ -1,5 +1,6 @@
+from collections.abc import Callable, Mapping
 from functools import partial
-from typing import Any, Callable
+from typing import Any
 
 from predicate.all_predicate import all_p
 from predicate.comp_predicate import comp_p
@@ -43,7 +44,7 @@ root_p: PredicateFactory[Any] = PredicateFactory(factory=RootPredicate)
 this_p: PredicateFactory[Any] = PredicateFactory(factory=ThisPredicate)
 
 
-def dict_depth(value: dict[Any, Any]) -> int:
+def dict_depth(value: Mapping[Any, Any]) -> int:
     match value:
         case list(l):
             return 1 + max(dict_depth(item) for item in l) if l else 0

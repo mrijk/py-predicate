@@ -135,6 +135,7 @@ def test_annotation_to_predicate_never(annotation):
 
 
 def test_get_return_spec_uses_annotation():
+    from predicate.result import unwrap
     from predicate.spec.exercise_helpers import get_return_spec
 
     def f() -> list[int]:
@@ -143,11 +144,11 @@ def test_get_return_spec_uses_annotation():
     def g() -> NoReturn:
         raise ValueError
 
-    ret = get_return_spec(f, {"args": {}})["ret"]
+    ret = unwrap(get_return_spec(f, {"args": {}}))["ret"]
     assert ret([1, 2]) is True
     assert ret(["a"]) is False
 
-    assert get_return_spec(g, {"args": {}})["ret"](None) is False
+    assert unwrap(get_return_spec(g, {"args": {}}))["ret"](None) is False
 
 
 def test_annotation_to_predicate_literal_string():
@@ -762,6 +763,7 @@ def test_capture_old_skips_arguments_that_are_not_generated():
 
 def test_derived_spec_for_kwargs_is_a_constrained_annotation():
     from predicate import eq_p, is_str_p
+    from predicate.result import unwrap
     from predicate.spec.exercise import exercise
     from predicate.spec.exercise_function import get_spec_from_function_annotation
     from predicate.spec.exercise_helpers import check_signature_against_spec
@@ -771,12 +773,12 @@ def test_derived_spec_for_kwargs_is_a_constrained_annotation():
         return x
 
     # the spec exercise derives itself (eq_p({}) for **kwargs) must pass the check it is given to again
-    spec = get_spec_from_function_annotation(f)
+    spec = unwrap(get_spec_from_function_annotation(f))
     assert len(list(exercise(f, spec, 5))) == 5
 
     # a spec that isn't a narrowing of the annotation is still rejected
     with pytest.raises(InvalidSpecError, match="not a constrained annotation"):
-        check_signature_against_spec(f, {"args": {"x": is_str_p}, "ret": eq_p(1)})
+        unwrap(check_signature_against_spec(f, {"args": {"x": is_str_p}, "ret": eq_p(1)}))
 
 
 def test_verify_result_with_arguments_named_like_the_return_value_or_old():

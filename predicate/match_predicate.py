@@ -1,7 +1,7 @@
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import islice, tee
-from typing import Any, Iterable, override
+from typing import Any, override
 
 from predicate.consumes import consumes
 from predicate.exactly_predicate import ExactlyPredicate
@@ -16,7 +16,7 @@ from predicate.star_predicate import StarPredicate
 class MatchPredicate[T](Predicate[T]):
     """A predicate class that models 'match iterable' predicate."""
 
-    predicates: list[Predicate[Any]]
+    predicates: Sequence[Predicate[Any]]
     full_match: bool = False
 
     def __call__(self, iterable: Iterable[T]) -> bool:
@@ -41,7 +41,7 @@ def match_p[T](*predicates: Predicate[Any], full_match: bool = False) -> MatchPr
     return MatchPredicate(predicates=list(predicates), full_match=full_match)
 
 
-def reason(iterable: Iterable[Any], *, predicates: list[Predicate[Any]], full_match: bool) -> Explanation:
+def reason(iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> Explanation:
     if not predicates:
         return {"reason": "Iterable has more items than predicates to match", "result": False}
     predicate, *rest_predicates = predicates
@@ -59,7 +59,7 @@ def reason(iterable: Iterable[Any], *, predicates: list[Predicate[Any]], full_ma
             raise NotImplementedError
 
 
-def match(iterable: Iterable[Any], *, predicates: list[Predicate[Any]], full_match: bool) -> bool:
+def match(iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
     if not predicates:
         # Nothing left to match: a partial match succeeds, a full match only if the iterable is exhausted
         return not full_match or not list(iterable)
@@ -74,7 +74,7 @@ def match(iterable: Iterable[Any], *, predicates: list[Predicate[Any]], full_mat
 
 
 def _match_recur(
-    iterable: Iterable[Any], *, predicate: Predicate[Any], rest_predicates: list[Predicate[Any]], full_match: bool
+    iterable: Iterable[Any], *, predicate: Predicate[Any], rest_predicates: Sequence[Predicate[Any]], full_match: bool
 ) -> bool:
     consumed = list(consumes(predicate, iterable))
 

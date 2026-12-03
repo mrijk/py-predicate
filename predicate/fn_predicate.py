@@ -1,8 +1,9 @@
 import math
 import random
 import sys
+from collections.abc import Iterator
 from itertools import repeat
-from typing import Any, Final, Iterator
+from typing import Any, Final
 
 from predicate.function_predicate import fn_p
 from predicate.generator.helpers import generate_even_numbers, generate_odd_numbers, random_floats

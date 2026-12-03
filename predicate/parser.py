@@ -1,6 +1,6 @@
 from typing import Any
 
-from lark import Lark, Token, Transformer, UnexpectedEOF
+from lark import Lark, Token, Transformer, UnexpectedEOF, v_args
 
 from predicate import always_false_p, always_true_p, ge_p, le_p
 from predicate.implies import Implies
@@ -37,49 +37,45 @@ grammar = Lark(
 )
 
 
+@v_args(inline=True)  # the children of a rule are passed as arguments instead of as one list
 class _PredicateTransformer(Transformer[Token, Predicate[Any]]):
-    def predicate(self, item: list[Predicate[Any]]) -> Predicate[Any]:
-        return item[0]
+    def predicate(self, predicate: Predicate[Any]) -> Predicate[Any]:
+        return predicate
 
-    def value(self, item: list[Token]) -> int:
-        return int(item[0].value)
+    def value(self, number: Token) -> int:
+        return int(number.value)
 
-    def and_expression(self, items: list[Predicate[Any]]) -> Predicate[Any]:
-        left, right = items
+    def and_expression(self, left: Predicate[Any], right: Predicate[Any]) -> Predicate[Any]:
         return left & right
 
-    def false(self, _item: list[Any]) -> Predicate[Any]:
+    def false(self) -> Predicate[Any]:
         return always_false_p
 
-    def ge_p(self, item: list[int]) -> Predicate[Any]:
-        return ge_p(v=item[0])
+    def ge_p(self, v: int) -> Predicate[Any]:
+        return ge_p(v=v)
 
-    def le_p(self, item: list[int]) -> Predicate[Any]:
-        return le_p(v=item[0])
+    def le_p(self, v: int) -> Predicate[Any]:
+        return le_p(v=v)
 
-    def grouped_expression(self, item: list[Predicate[Any]]) -> Predicate[Any]:
-        return item[0]
+    def grouped_expression(self, predicate: Predicate[Any]) -> Predicate[Any]:
+        return predicate
 
-    def implies_expression(self, items: list[Predicate[Any]]) -> Implies[Any]:
-        left, right = items
+    def implies_expression(self, left: Predicate[Any], right: Predicate[Any]) -> Implies[Any]:
         return Implies(left=left, right=right)
 
-    def not_expression(self, item: list[Predicate[Any]]) -> Predicate[Any]:
-        predicate = item[0]
+    def not_expression(self, predicate: Predicate[Any]) -> Predicate[Any]:
         return ~predicate
 
-    def or_expression(self, items: list[Predicate[Any]]) -> Predicate[Any]:
-        left, right = items
+    def or_expression(self, left: Predicate[Any], right: Predicate[Any]) -> Predicate[Any]:
         return left | right
 
-    def true(self, _item: list[Any]) -> Predicate[Any]:
+    def true(self) -> Predicate[Any]:
         return always_true_p
 
-    def variable(self, item: list[Token]) -> Predicate[Any]:
-        return NamedPredicate(name=str(item[0]))
+    def variable(self, name: Token) -> Predicate[Any]:
+        return NamedPredicate(name=str(name))
 
-    def xor_expression(self, items: list[Predicate[Any]]) -> Predicate[Any]:
-        left, right = items
+    def xor_expression(self, left: Predicate[Any], right: Predicate[Any]) -> Predicate[Any]:
         return left ^ right
 
 

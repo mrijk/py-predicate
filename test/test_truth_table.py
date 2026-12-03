@@ -3,6 +3,7 @@ import pytest
 from predicate import always_false_p, always_true_p, le_p
 from predicate.implies import implies_p_p
 from predicate.named_predicate import NamedPredicate
+from predicate.result import unwrap
 from predicate.truth_table import get_named_predicates, set_named_values, truth_table
 
 
@@ -35,7 +36,7 @@ def test_truth_table_values_invalid(p, q):
 
     with pytest.raises(ValueError, match=r"^Type not allowed"):
         values = {"p": True, "q": True}
-        set_named_values(predicate, values)
+        unwrap(set_named_values(predicate, values))
 
 
 def test_truth_table_and(p, q):

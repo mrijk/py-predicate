@@ -1,4 +1,7 @@
-from typing import Any, Iterable
+from collections.abc import Callable, Iterable, Mapping
+from typing import Any, Final
+
+from more_itertools import first_true
 
 from predicate.all_predicate import AllPredicate
 from predicate.always_false_predicate import AlwaysFalsePredicate
@@ -7,15 +10,25 @@ from predicate.and_predicate import AndPredicate
 from predicate.any_predicate import AnyPredicate
 from predicate.compile_predicate import CompiledPredicate
 from predicate.count_predicate import CountPredicate
+from predicate.divisibility_predicate import CoprimeWithPredicate, DivisibleByPredicate, IsFactorOfPredicate
 from predicate.eq_predicate import EqPredicate
+from predicate.formatter.helpers import match_arguments
 from predicate.ge_predicate import GePredicate
 from predicate.gt_predicate import GtPredicate
 from predicate.has_length_predicate import HasLengthPredicate
 from predicate.helpers import fn_name, join_as_str
+from predicate.implies import Implies
 from predicate.implies_predicate import ImpliesPredicate
 from predicate.in_predicate import InPredicate
+from predicate.is_close_predicate import IsClosePredicate
+from predicate.is_falsy_predicate import IsFalsyPredicate
+from predicate.is_instance_predicate import IsInstancePredicate
+from predicate.is_none_predicate import IsNonePredicate
+from predicate.is_not_none_predicate import IsNotNonePredicate
+from predicate.is_truthy_predicate import IsTruthyPredicate
 from predicate.le_predicate import LePredicate
 from predicate.lt_predicate import LtPredicate
+from predicate.named_predicate import NamedPredicate
 from predicate.ne_predicate import NePredicate
 from predicate.not_in_predicate import NotInPredicate
 from predicate.not_predicate import NotPredicate
@@ -23,6 +36,7 @@ from predicate.or_predicate import OrPredicate
 from predicate.predicate import Predicate
 from predicate.range_predicate import GeLePredicate, GeLtPredicate, GtLePredicate, GtLtPredicate
 from predicate.reduce_predicate import ReducePredicate
+from predicate.result import Error, Ok, Result, sequence, unwrap
 from predicate.set_predicates import (
     IntersectsPredicate,
     IsRealSubsetPredicate,
@@ -37,69 +51,117 @@ def set_to_latex_set(v: Iterable[Any]) -> str:
     return f"\\{{{join_as_str(v)}\\}}"
 
 
-def to_latex(predicate: Predicate[Any], parameter: str = "x") -> str:  # noqa: C901
-    """Format predicate as LaTeX."""
-    match predicate:
-        case CompiledPredicate(predicate=inner):
-            return to_latex(inner, parameter=parameter)
-        case AllPredicate(all_predicate):
-            return f"\\forall {parameter} \\in S, {to_latex(all_predicate)}"
-        case AlwaysFalsePredicate():
-            return "False"
-        case AlwaysTruePredicate():
-            return "True"
-        case AndPredicate(left, right):
-            return f"{to_latex(left, parameter)} \\wedge {to_latex(right, parameter)}"
-        case AnyPredicate(all_predicate):
-            return f"\\exists {parameter} \\in S, {to_latex(all_predicate)}"
-        case CountPredicate(predicate, length_p):
-            return to_latex(HasLengthPredicate(length_p), parameter=f"\\{{x \\mid {to_latex(predicate)}\\}}")
-        case EqPredicate(v):
-            return f"{parameter} = {v}"
-        case GePredicate(v):
-            return f"{parameter} \\ge {v}"
-        case GeLePredicate(lower, upper):
-            return f"{lower} \\le {parameter} \\le {upper}"
-        case GeLtPredicate(lower, upper):
-            return f"{lower} \\le {parameter} \\lt {upper}"
-        case GtLePredicate(lower, upper):
-            return f"{lower} \\lt {parameter} \\le {upper}"
-        case GtLtPredicate(lower, upper):
-            return f"{lower} \\lt {parameter} \\lt {upper}"
-        case GtPredicate(v):
-            return f"{parameter} \\gt {v}"
-        case HasLengthPredicate(length_p):
-            return to_latex(length_p, parameter=f"\\left| {parameter} \\right|")
-        case ImpliesPredicate(p):
-            return f"p \\implies {to_latex(p)}"
-        case InPredicate(v) if isinstance(v, Iterable):
-            return f"{parameter} \\in {set_to_latex_set(v)}"
-        case IntersectsPredicate(v):
-            return f"{parameter} \\cap {set_to_latex_set(v)} \\neq \\emptyset"
-        case IsRealSubsetPredicate(v):
-            return f"{parameter} \\subseteq {set_to_latex_set(v)}"
-        case IsSubsetPredicate(v):
-            return f"{parameter} \\subset {set_to_latex_set(v)}"
-        case IsRealSupersetPredicate(v):
-            return f"{parameter} \\supseteq {set_to_latex_set(v)}"
-        case IsSupersetPredicate(v):
-            return f"{parameter} \\supset {set_to_latex_set(v)}"
-        case LePredicate(v):
-            return f"{parameter} \\le {v}"
-        case LtPredicate(v):
-            return f"{parameter} \\lt {v}"
-        case NePredicate(v):
-            return f"{parameter} \\neq {v}"
-        case NotInPredicate(v) if isinstance(v, Iterable):
-            return f"{parameter} \\notin {set_to_latex_set(v)}"
-        case NotPredicate(child):
-            return f"\\neg {to_latex(child, parameter)}"
-        case OrPredicate(left, right):
-            return f"{to_latex(left, parameter)} \\vee {to_latex(right, parameter)}"
-        case XorPredicate(left, right):
-            return f"{to_latex(left, parameter)} \\oplus {to_latex(right, parameter)}"
-        case ReducePredicate(fn, initial):
-            name = fn_name(fn)
-            return rf"\text{{reduce}}({name}, {initial!r})"
-        case _:
-            raise ValueError(f"Unknown predicate type {predicate}")
+type LatexResult = Result[str, ValueError]
+type Formatter = Callable[..., LatexResult]  # (parameter, *match arguments of the predicate) -> LaTeX
+
+
+def latex_result(predicate: Predicate[Any], parameter: str = "x") -> LatexResult:
+    """Format predicate as LaTeX: an Error for a predicate type that has no LaTeX form."""
+    if isinstance(predicate, CompiledPredicate):
+        return latex_result(predicate.predicate, parameter)
+    # The most specific registered class wins, like a class pattern in a match
+    if formatter := first_true(map(_FORMATTERS.get, type(predicate).__mro__)):
+        return formatter(parameter, *match_arguments(predicate))
+    return Error(ValueError(f"Unknown predicate type {predicate}"))
+
+
+def to_latex(predicate: Predicate[Any], parameter: str = "x") -> str:
+    """Format predicate as LaTeX; raise a ValueError for a predicate type that has no LaTeX form."""
+    return unwrap(latex_result(predicate, parameter))
+
+
+def _const(latex: str) -> Formatter:
+    return lambda _parameter: Ok(latex)
+
+
+def _compare(symbol: str) -> Formatter:
+    return lambda parameter, v: Ok(f"{parameter} {symbol} {v}")
+
+
+def _between(lower_symbol: str, upper_symbol: str) -> Formatter:
+    return lambda parameter, lower, upper: Ok(f"{lower} {lower_symbol} {parameter} {upper_symbol} {upper}")
+
+
+def _set_operation(symbol: str, suffix: str = "") -> Formatter:
+    return lambda parameter, v: Ok(f"{parameter} {symbol} {set_to_latex_set(v)}{suffix}")
+
+
+def _in_set(symbol: str) -> Formatter:
+    def format_in(parameter: str, v: Any) -> LatexResult:
+        if isinstance(v, Iterable):
+            return Ok(f"{parameter} {symbol} {set_to_latex_set(v)}")
+        return Error(ValueError(f"{symbol} needs an iterable, got {v!r}"))
+
+    return format_in
+
+
+def _infix(symbol: str) -> Formatter:
+    return lambda parameter, left, right: sequence([latex_result(left, parameter), latex_result(right, parameter)]).map(
+        lambda sides: f"{sides[0]} {symbol} {sides[1]}"
+    )
+
+
+def _quantifier(symbol: str) -> Formatter:
+    return lambda parameter, inner: latex_result(inner).map(lambda latex: f"{symbol} {parameter} \\in S, {latex}")
+
+
+def _count(parameter: str, predicate: Predicate[Any], length_p: Predicate[Any]) -> LatexResult:
+    return latex_result(predicate).and_then(
+        lambda inner: latex_result(HasLengthPredicate(length_p), parameter=f"\\{{x \\mid {inner}\\}}")
+    )
+
+
+def _text(name: str) -> str:
+    return f"\\text{{{name.replace('_', '\\_')}}}"
+
+
+def _instance_of(parameter: str, klasses: Iterable[type]) -> LatexResult:
+    return Ok(f"{parameter} \\in {' \\cup '.join(_text(klass.__name__) for klass in klasses)}")
+
+
+def _reduce(_parameter: str, fn: Callable[..., Any], initial: Any) -> LatexResult:
+    return Ok(rf"\text{{reduce}}({fn_name(fn)}, {initial!r})")
+
+
+_FORMATTERS: Final[Mapping[type, Formatter]] = {
+    AllPredicate: _quantifier("\\forall"),
+    AlwaysFalsePredicate: _const("False"),
+    AlwaysTruePredicate: _const("True"),
+    AndPredicate: _infix("\\wedge"),
+    AnyPredicate: _quantifier("\\exists"),
+    CountPredicate: _count,
+    EqPredicate: _compare("="),
+    GePredicate: _compare("\\ge"),
+    GeLePredicate: _between("\\le", "\\le"),
+    GeLtPredicate: _between("\\le", "\\lt"),
+    GtLePredicate: _between("\\lt", "\\le"),
+    GtLtPredicate: _between("\\lt", "\\lt"),
+    GtPredicate: _compare("\\gt"),
+    CoprimeWithPredicate: lambda parameter, n: Ok(f"\\gcd({parameter}, {n}) = 1"),
+    DivisibleByPredicate: lambda parameter, n: Ok(f"{n} \\mid {parameter}"),
+    Implies: _infix("\\implies"),
+    IsClosePredicate: lambda parameter, target, _rel_tol, _abs_tol: Ok(f"{parameter} \\approx {target}"),
+    IsFactorOfPredicate: lambda parameter, n: Ok(f"{parameter} \\mid {n}"),
+    IsFalsyPredicate: lambda parameter: Ok(f"\\neg \\text{{bool}}({parameter})"),
+    IsInstancePredicate: _instance_of,
+    IsNonePredicate: lambda parameter: Ok(f"{parameter} = \\text{{None}}"),
+    IsNotNonePredicate: lambda parameter: Ok(f"{parameter} \\neq \\text{{None}}"),
+    IsTruthyPredicate: lambda parameter: Ok(f"\\text{{bool}}({parameter})"),
+    NamedPredicate: lambda _parameter, name, _v: Ok(name),
+    HasLengthPredicate: lambda parameter, length_p: latex_result(length_p, parameter=f"\\left| {parameter} \\right|"),
+    ImpliesPredicate: lambda _parameter, p: latex_result(p).map(lambda inner: f"p \\implies {inner}"),
+    InPredicate: _in_set("\\in"),
+    IntersectsPredicate: _set_operation("\\cap", " \\neq \\emptyset"),
+    IsRealSubsetPredicate: _set_operation("\\subseteq"),
+    IsSubsetPredicate: _set_operation("\\subset"),
+    IsRealSupersetPredicate: _set_operation("\\supseteq"),
+    IsSupersetPredicate: _set_operation("\\supset"),
+    LePredicate: _compare("\\le"),
+    LtPredicate: _compare("\\lt"),
+    NePredicate: _compare("\\neq"),
+    NotInPredicate: _in_set("\\notin"),
+    NotPredicate: lambda parameter, child: latex_result(child, parameter).map(lambda inner: f"\\neg {inner}"),
+    OrPredicate: _infix("\\vee"),
+    XorPredicate: _infix("\\oplus"),
+    ReducePredicate: _reduce,
+}

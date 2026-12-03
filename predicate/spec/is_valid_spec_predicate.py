@@ -1,8 +1,10 @@
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, override
+from typing import Any, override
 
 from predicate.predicate import Explanation, Predicate
-from predicate.spec.spec import InvalidSpecError, Spec
+from predicate.result import Error
+from predicate.spec.spec import Spec
 
 
 @dataclass
@@ -18,11 +20,11 @@ class IsValidSpecPredicate(Predicate[Spec]):
     def _failure(self, spec: Spec) -> str | None:
         from predicate.spec.exercise_helpers import check_signature_against_spec
 
-        try:
-            check_signature_against_spec(self.function, spec)
-        except InvalidSpecError as e:
-            return str(e)
-        return None
+        match check_signature_against_spec(self.function, spec):
+            case Error(error):
+                return str(error)
+            case _:
+                return None
 
     def _name(self) -> str:
         from predicate.spec.exercise_helpers import callable_name

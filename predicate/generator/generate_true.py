@@ -521,7 +521,7 @@ def generate_unique(predicate: UniquePredicate[Any], *, value_p: Predicate[Any] 
         yield list(values_by_key.values())
 
 
-def _create_value_predicate(path: list[Predicate[Any]]) -> Predicate[Any]:
+def _create_value_predicate(path: Sequence[Predicate[Any]]) -> Predicate[Any]:
     match path:
         case [head]:
             return head
@@ -715,7 +715,7 @@ def generate_is_valid_spec(predicate: IsValidSpecPredicate) -> Iterator[Any]:
     sig = resolved_signature(predicate.function)
     params = list(sig.parameters.values())
 
-    def spec(params: list[Parameter], ret: bool) -> dict[str, Any]:
+    def spec(params: Sequence[Parameter], ret: bool) -> dict[str, Any]:
         args = {p.name: always_true_p if needs_spec_predicate(p) else param_predicate(p) for p in params}
         return {"args": args} | ({"ret": always_true_p} if ret else {})
 
@@ -875,7 +875,7 @@ def _random_async_iterators(annotation: Any) -> Iterator[AsyncIterator[Any]]:
     yield from (_async_iterator(items) for items in lists)
 
 
-async def _async_iterator[T](items: list[T]) -> AsyncIterator[T]:
+async def _async_iterator[T](items: Sequence[T]) -> AsyncIterator[T]:
     for item in items:
         yield item
 
@@ -1044,7 +1044,7 @@ def _init_params(klass: Any) -> list[Parameter] | None:
     return None if any(param.annotation is Parameter.empty for param in params) else params
 
 
-def _random_constructed(klass: type, candidates: list[tuple[type, list[Parameter]]]) -> Iterator[Any]:
+def _random_constructed(klass: type, candidates: Sequence[tuple[type, list[Parameter]]]) -> Iterator[Any]:
     errors: list[str] = []
     while len(errors) < _MAX_CONSTRUCT_ATTEMPTS:
         value, error = _try_construct(*random.choice(candidates))
@@ -1058,14 +1058,14 @@ def _random_constructed(klass: type, candidates: list[tuple[type, list[Parameter
     raise ValueError(f"No generator found for {klass}: {what} raising ({most_common})")
 
 
-def _try_construct(klass: type, params: list[Parameter]) -> tuple[Any, str | None]:
+def _try_construct(klass: type, params: Sequence[Parameter]) -> tuple[Any, str | None]:
     try:
         return _construct(klass, params), None
     except Exception as e:  # noqa: BLE001  any constructor error just rejects this candidate
         return None, f"{type(e).__name__}: {e}"
 
 
-def _construct(klass: type, params: list[Parameter]) -> Any:
+def _construct(klass: type, params: Sequence[Parameter]) -> Any:
     from predicate.spec.exercise_helpers import param_predicate
 
     global _construct_depth
@@ -1081,14 +1081,14 @@ def _construct(klass: type, params: list[Parameter]) -> Any:
     return klass(*args, **kwargs)
 
 
-def _random_predicates_of_type(klass: type[Predicate[Any]], kwargs: dict[str, Any]) -> Iterator[Predicate[Any]]:
+def _random_predicates_of_type(klass: type[Predicate[Any]], kwargs: Mapping[str, Any]) -> Iterator[Predicate[Any]]:
     if klass is Predicate:
         return random_predicates(**kwargs)
     if klass not in predicate_type_registry():
         # No dedicated generator, e.g. ListOfPredicate: build it from its annotated __init__
         return _constructed_instances(klass)
     # A concrete predicate class with a dedicated generator, e.g. InPredicate
-    generator_kwargs: dict[str, Any] = {"max_depth": 10, "klass": int} | accepted_kwargs(random_predicates, kwargs)
+    generator_kwargs: dict[str, Any] = {"max_depth": 10, "klass": int, **accepted_kwargs(random_predicates, kwargs)}
     return generate_predicate(klass, **generator_kwargs)
 
 
@@ -1189,7 +1189,7 @@ def generate_is_instance_p(predicate: IsInstancePredicate[Any], **kwargs: Any) -
     yield from random_first_from_iterables(*generators)
 
 
-def _generate_instances_of(annotation: Any, kwargs: dict[str, Any]) -> Iterator[Any]:
+def _generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterator[Any]:
     # Generic aliases such as Predicate[int], typing.Callable and Iterable[int] map to their origin class
     klass = get_origin(annotation) or annotation
 
@@ -1231,12 +1231,16 @@ def _generate_instances_of(annotation: Any, kwargs: dict[str, Any]) -> Iterator[
     yield from _constructed_instances(klass)
 
 
+def _annotation(predicate: Predicate[Any]) -> Any:
+    return first(generate_true(predicate))
+
+
 @generate_true.register(IsCallablePredicate)
 def generate_is_callable_p(predicate: IsCallablePredicate[Any]) -> Iterator[Any]:
     arg_names = [f"arg{i}" for i in range(len(predicate.params))]
     fn = generate_lambda(arg_names)
-    fn.__annotations__ = dict(zip(arg_names, predicate.params, strict=False))
-    fn.__annotations__["return"] = predicate.return_type
+    fn.__annotations__ = dict(zip(arg_names, map(_annotation, predicate.params), strict=True))
+    fn.__annotations__["return"] = _annotation(predicate.return_type)
     while True:
         yield fn
 
@@ -1385,25 +1389,16 @@ def generate_match_p(match_predicate: MatchPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(ExactlyPredicate)
-def generate_exactly_n(exactly_predicate: ExactlyPredicate[Any], *, predicates: list[Predicate[Any]]) -> Iterator[Any]:
-    predicate = exactly_predicate.predicate
-
-    list_of_predicate = is_list_of_p(predicate=predicate)
-
+def generate_exactly_n(
+    exactly_predicate: ExactlyPredicate[Any], *, predicates: Sequence[Predicate[Any]]
+) -> Iterator[Any]:
     n = exactly_predicate.n
-    length_p = eq_p(n)
 
-    if predicates:
-        iter_first = generate_true(list_of_predicate, length_p=length_p)
-        iter_rest: Iterator[Any] = generate_true(MatchPredicate(predicates=predicates))
-        for first, rest in zip(iter_first, iter_rest, strict=False):
-            yield list(first) + list(rest)
-    else:
-        yield from generate_true(list_of_predicate, length_p=length_p)
+    yield from generate_true(RepeatPredicate(m=n, n=n, predicate=exactly_predicate.predicate), predicates=predicates)
 
 
 @generate_true.register(RepeatPredicate)
-def generate_repeat(repeat_predicate: RepeatPredicate[Any], *, predicates: list[Predicate[Any]]) -> Iterator[Any]:
+def generate_repeat(repeat_predicate: RepeatPredicate[Any], *, predicates: Sequence[Predicate[Any]]) -> Iterator[Any]:
     predicate = repeat_predicate.predicate
 
     list_of_predicate = is_list_of_p(predicate=predicate)
@@ -1418,11 +1413,11 @@ def generate_repeat(repeat_predicate: RepeatPredicate[Any], *, predicates: list[
         for first, rest in zip(iter_first, iter_rest, strict=False):
             yield list(first) + list(rest)
     else:
-        yield from generate_true(is_list_of_p(predicate=predicate), length_p=length_p)
+        yield from generate_true(list_of_predicate, length_p=length_p)
 
 
 @generate_true.register(StarPredicate)
-def generate_star(star_predicate: StarPredicate[Any], *, predicates: list[Predicate[Any]]) -> Iterator[Any]:
+def generate_star(star_predicate: StarPredicate[Any], *, predicates: Sequence[Predicate[Any]]) -> Iterator[Any]:
     predicate = star_predicate.predicate
 
     m = 0
@@ -1432,7 +1427,7 @@ def generate_star(star_predicate: StarPredicate[Any], *, predicates: list[Predic
 
 
 @generate_true.register(PlusPredicate)
-def generate_plus(plus_predicate: PlusPredicate[Any], *, predicates: list[Predicate[Any]]) -> Iterator[Any]:
+def generate_plus(plus_predicate: PlusPredicate[Any], *, predicates: Sequence[Predicate[Any]]) -> Iterator[Any]:
     predicate = plus_predicate.predicate
 
     m = 1
@@ -1442,7 +1437,9 @@ def generate_plus(plus_predicate: PlusPredicate[Any], *, predicates: list[Predic
 
 
 @generate_true.register(OptionalPredicate)
-def generate_optional(optional_predicate: OptionalPredicate[Any], *, predicates: list[Predicate[Any]]) -> Iterator[Any]:
+def generate_optional(
+    optional_predicate: OptionalPredicate[Any], *, predicates: Sequence[Predicate[Any]]
+) -> Iterator[Any]:
     predicate = optional_predicate.predicate
 
     m = 0
@@ -1471,7 +1468,7 @@ def generate_count(count_predicate: CountPredicate[Any]) -> Iterator[Any]:
             yield make(random_permutation(true_values + false_values))
 
 
-def _yield_subclasses(klasses: list[type]) -> Iterator[Any]:
+def _yield_subclasses(klasses: Sequence[type]) -> Iterator[Any]:
     while True:
         candidates = [candidate for klass in klasses for candidate in (klass, *type.__subclasses__(klass))]
         if not candidates:  # e.g. is_subclass_p(()): nothing is a subclass of no class

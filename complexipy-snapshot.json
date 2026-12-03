@@ -5,7 +5,7 @@
     "functions": [
       {
         "name": "optimize_and_predicate",
-        "complexity": 14
+        "complexity": 12
       }
     ]
   },
@@ -15,17 +15,7 @@
     "functions": [
       {
         "name": "optimize_or_predicate",
-        "complexity": 14
-      }
-    ]
-  },
-  {
-    "path": "predicate/optimizer/xor_optimizer.py",
-    "file_name": "xor_optimizer.py",
-    "functions": [
-      {
-        "name": "optimize_xor_predicate",
-        "complexity": 11
+        "complexity": 12
       }
     ]
   },

@@ -221,12 +221,12 @@ def test_exercise_importing_ctypes_is_not_blocked_but_loading_a_library_is(tmp_p
 def test_report_functions_are_exercisable(name):
     from more_itertools import consume
 
+    from predicate import exercise
     from predicate.coverage import purity
-    from predicate.spec.exercise_function import exercise_function
 
     # the modules are typed as ModuleInfo, so exercise draws no dict without "functions"
     for _ in range(3):
-        consume(exercise_function(getattr(purity, name), None, 20))
+        consume(exercise(getattr(purity, name), None, 20))
 
 
 def test_exclude_tests_by_default_and_by_glob(tmp_path):

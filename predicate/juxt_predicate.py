@@ -1,6 +1,6 @@
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from typing import Any, Iterable, override
+from typing import Any, override
 
 from predicate.helpers import predicates_repr
 from predicate.predicate import Explanation, Predicate
@@ -10,7 +10,7 @@ from predicate.predicate import Explanation, Predicate
 class JuxtPredicate[T](Predicate[T]):
     """A predicate class that models the juxtaposition predicate."""
 
-    predicates: list[Predicate[T]]
+    predicates: tuple[Predicate[T], ...]
     evaluate: Predicate[Iterable[bool]]
 
     def __call__(self, x: T) -> bool:
@@ -37,4 +37,4 @@ class JuxtPredicate[T](Predicate[T]):
 
 def juxt_p(*predicates: Predicate[Any], evaluate: Predicate[Iterable[bool]]) -> Predicate[Any]:
     """Apply each predicate to the same value, then evaluate the boolean results with the evaluate predicate."""
-    return JuxtPredicate(predicates=list(predicates), evaluate=evaluate)
+    return JuxtPredicate(predicates=predicates, evaluate=evaluate)

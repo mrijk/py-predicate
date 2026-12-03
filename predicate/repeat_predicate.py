@@ -1,6 +1,6 @@
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any, Iterable, override
+from typing import Any, override
 
 from predicate.predicate import Explanation, Predicate
 
@@ -13,7 +13,7 @@ class RepeatPredicate[T](Predicate[T]):
     n: int
     predicate: Predicate[Any]
 
-    def __call__(self, iterable: Iterable[Any], *, predicates: list[Predicate[Any]], full_match: bool) -> bool:
+    def __call__(self, iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
         from predicate import exactly_n
 
         for n in range(self.n, self.m - 1, -1):
@@ -32,7 +32,7 @@ class RepeatPredicate[T](Predicate[T]):
 
     @override
     def explain_failure(
-        self, iterable: Iterable[T], *, predicates: list[Predicate[Any]], full_match: bool
+        self, iterable: Iterable[T], *, predicates: Sequence[Predicate[Any]], full_match: bool
     ) -> Explanation:
         return {"reason": f"Expected between {self.m} and {self.n} matches of predicate `{self.predicate!r}`"}
 

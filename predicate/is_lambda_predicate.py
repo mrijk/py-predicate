@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from inspect import signature
 from typing import Any, Final, override
 
+from predicate.helpers import fn_name
 from predicate.predicate import Explanation, Predicate
 
 
@@ -43,7 +44,7 @@ class IsLambdaPredicate[T](Predicate[T]):
                     "reason": f"Lambda has {len(sig.parameters)} parameters, expected: {self.nr_of_parameters}",
                 }
             case func if callable(func):
-                return {"reason": f"Function {func.__name__} is not a lambda"}
+                return {"reason": f"Function {fn_name(func)} is not a lambda"}
             case _:
                 return {"reason": f"Value {x} is not a lambda"}
 

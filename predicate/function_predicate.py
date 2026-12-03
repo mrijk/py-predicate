@@ -1,7 +1,9 @@
 import asyncio
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterator, overload, override
+from typing import Any, overload, override
 
+from predicate.helpers import fn_name
 from predicate.predicate import Explanation, Predicate
 
 
@@ -30,7 +32,7 @@ class FnPredicate[T](Predicate[T]):
         return self._call(x)
 
     def __repr__(self) -> str:
-        return f"fn_p(predicate_fn={self.predicate_fn.__name__})"
+        return f"fn_p(predicate_fn={fn_name(self.predicate_fn)})"
 
     @override
     def explain_failure(self, x: T) -> Explanation:

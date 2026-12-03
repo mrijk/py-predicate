@@ -618,11 +618,11 @@ def test_filtering_false_generators_end_when_no_value_is_false():
 def test_generate_is_instance_is_exercisable():
     from more_itertools import consume
 
+    from predicate import exercise
     from predicate.generator.generate_false import generate_is_instance_p
-    from predicate.spec.exercise_function import exercise_function
 
     # the classes are annotated as types, so exercising never draws a non-type such as 5 for isinstance
-    consume(exercise_function(generate_is_instance_p, None, 30))
+    consume(exercise(generate_is_instance_p, None, 30))
 
 
 def test_struct_false_ends_extra_key_values_when_a_required_field_is_never_true():
@@ -650,12 +650,12 @@ def test_has_path_false_ends_when_a_part_has_no_false_values():
 def test_generate_has_path_is_exercisable():
     from more_itertools import consume
 
+    from predicate import exercise
     from predicate.generator.generate_false import generate_has_path
-    from predicate.spec.exercise_function import exercise_function
 
     # the path is annotated as non-empty: an empty path can't be called, let alone generated for
     for _ in range(5):
-        consume(exercise_function(generate_has_path, None, 20))
+        consume(exercise(generate_has_path, None, 20))
 
 
 def test_generate_count_without_invalid_count_ends():

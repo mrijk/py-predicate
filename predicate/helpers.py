@@ -1,5 +1,6 @@
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from itertools import filterfalse
-from typing import Any, Callable, Iterable
+from typing import Any
 
 from more_itertools import first
 
@@ -14,17 +15,17 @@ def first_false[T](iterable: Iterable[T], predicate: Predicate[T]) -> T | None:
     return first(filterfalse(predicate, iterable), default=None)
 
 
-def predicates_repr(predicates: list[Predicate[Any]]) -> str:
+def predicates_repr(predicates: Iterable[Predicate[Any]]) -> str:
     return ", ".join(repr(predicate) for predicate in predicates)
 
 
-def dict_predicates_repr(predicates: dict[str, Predicate[Any]]) -> str:
+def dict_predicates_repr(predicates: Mapping[str, Predicate[Any]]) -> str:
     items = ", ".join(f'"{k}": {v!r}' for k, v in predicates.items())
     return "{" + items + "}"
 
 
 def key_value_pairs_repr(
-    pairs: list[tuple[Predicate[Any] | str, Predicate[Any]]], from_key: Callable[[Any], str] = repr
+    pairs: Iterable[tuple[Predicate[Any] | str, Predicate[Any]]], from_key: Callable[[Any], str] = repr
 ) -> str:
     return ", ".join(f"({from_key(k)}, {v!r})" for k, v in pairs)
 
@@ -33,7 +34,7 @@ def join_as_str(v: Iterable[Any]) -> str:
     return ", ".join(str(item) for item in v)
 
 
-def join_with_or(s: list[str]) -> str:
+def join_with_or(s: Sequence[str]) -> str:
     if len(s) < 2:
         return "".join(s)
     return f"{', '.join(s[:-1])} or {s[-1]}"

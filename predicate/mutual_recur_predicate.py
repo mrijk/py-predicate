@@ -1,6 +1,7 @@
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from itertools import pairwise
-from typing import Any, Callable, Iterable, Iterator, override
+from typing import Any, override
 
 from more_itertools import spy
 

@@ -6,7 +6,7 @@ Requires the optional dependency: pip install py-predicate[hypothesis]
 import builtins
 import math
 import sys
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from functools import reduce
 from itertools import islice
@@ -90,7 +90,7 @@ def _base(leaves: list[Predicate[Any]]) -> tuple[SearchStrategy[Any], list[Predi
     return strategy, leaves[:index] + leaves[index + 1 :]
 
 
-def _strategies(leaves: list[Predicate[Any]]) -> Iterator[tuple[int, SearchStrategy[Any]]]:
+def _strategies(leaves: Sequence[Predicate[Any]]) -> Iterator[tuple[int, SearchStrategy[Any]]]:
     for index, leaf in enumerate(leaves):
         with suppress(TypeError):
             yield index, _from_leaf(leaf)
@@ -252,12 +252,12 @@ def _dicts_with_key(key: Any) -> SearchStrategy[dict[Any, Any]]:
     return st.builds(_with_key, others, st.just(key), _scalars)
 
 
-def _with_key(extra: dict[Any, Any], key: Any, value: Any) -> dict[Any, Any]:
+def _with_key(extra: Mapping[Any, Any], key: Any, value: Any) -> dict[Any, Any]:
     return {**extra, key: value}
 
 
 def _from_dict_of(
-    predicate: DictOfPredicate, pairs: list[tuple[Predicate[Any], Predicate[Any]]]
+    predicate: DictOfPredicate, pairs: Sequence[tuple[Predicate[Any], Predicate[Any]]]
 ) -> SearchStrategy[Any]:
     """Merge one small dict per (key, value) pair; the filter drops empty dicts and key/value clashes."""
     parts = [st.dictionaries(from_predicate(key_p), from_predicate(value_p)) for key_p, value_p in pairs]
@@ -265,7 +265,7 @@ def _from_dict_of(
 
 
 def _from_frozendict_of(
-    predicate: FrozenDictOfPredicate, pairs: list[tuple[Predicate[Any], Predicate[Any]]]
+    predicate: FrozenDictOfPredicate, pairs: Sequence[tuple[Predicate[Any], Predicate[Any]]]
 ) -> SearchStrategy[Any]:
     # frozendict is only a builtin from Python 3.15; before that is_frozendict_p is never true
     if (frozendict := getattr(builtins, "frozendict", None)) is None:
@@ -342,7 +342,7 @@ def _tighten(bounds: _Bounds, constraint: _Constraint) -> _Bounds:
     return bounds | {side: (v, exclusive)} if tighter else bounds
 
 
-def _numeric(constraints: list[_Constraint]) -> SearchStrategy[Any]:
+def _numeric(constraints: Sequence[_Constraint]) -> SearchStrategy[Any]:
     bounds = reduce(_tighten, constraints, {"lo": (None, False), "hi": (None, False)})
     (lo, lo_x), (hi, hi_x) = bounds["lo"], bounds["hi"]
     is_int = all(isinstance(bound, int) for bound in (lo, hi) if bound is not None)

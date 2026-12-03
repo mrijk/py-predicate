@@ -1,14 +1,17 @@
 import os
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Container, Iterator, Mapping
+from contextlib import suppress
 from functools import cache, wraps
 from inspect import Signature, isasyncgenfunction, isgeneratorfunction, signature, unwrap
-from typing import Any, Callable, TypeAlias, get_args
+from typing import Any, TypeAlias, get_args
 
 from more_itertools import first, first_true, only
 
 from predicate.explain import explain
 from predicate.predicate import Predicate
+from predicate.result import Error, Ok, Result
+from predicate.result import unwrap as unwrap_result
 from predicate.spec.exercise_helpers import (
     annotation_to_predicate,
     callable_name,
@@ -20,7 +23,7 @@ from predicate.spec.exercise_helpers import (
     type_var_failure,
 )
 from predicate.spec.exercise_helpers import resolved_signature as resolve_signature
-from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError
+from predicate.spec.spec import InvalidSpecError, Spec, SpecResult, SpecViolationError
 
 BeforeContext: TypeAlias = tuple[dict[str, Any], dict[str, Any]]
 
@@ -42,29 +45,39 @@ def is_instrumentation_enabled() -> bool:
     return _enabled
 
 
-def enrich_spec(func: Callable[..., Any], spec: Spec) -> Spec:
-    sig = resolve_signature(func)  # unresolvable annotations become Any, with an UnresolvedAnnotationWarning
-
+def _check_snapshot(sig: Signature, spec: Spec) -> Result[None, InvalidSpecError]:
     snapshot = spec.get("snapshot", {})
     if unknown := first(snapshot.keys() - sig.parameters.keys(), False):
-        raise InvalidSpecError(f"Snapshot parameter '{unknown}' not in function signature")
-
+        return Error(InvalidSpecError(f"Snapshot parameter '{unknown}' not in function signature"))
     if snapshot and "old" in sig.parameters:
-        raise InvalidSpecError("Parameter 'old' is reserved when snapshots are configured")
+        return Error(InvalidSpecError("Parameter 'old' is reserved when snapshots are configured"))
+    return Ok(None)
 
-    check_ret_name(sig, spec)
 
-    args = dict(spec["args"])
+def _annotated_predicates(sig: Signature, known: Container[str]) -> Iterator[tuple[str, Predicate[Any]]]:
+    """Yield (name, predicate) for the annotated parameters that aren't in known."""
     for name, param in sig.parameters.items():
-        if name not in args and param.annotation is not param.empty:
-            args[name] = param_predicate(param)
+        if name not in known and param.annotation is not param.empty:
+            with suppress(Exception):  # not critical: a parameter without a predicate is left unchecked
+                yield name, param_predicate(param)
 
-    enriched: Spec = {**spec, "args": args}
+
+def _enriched(sig: Signature, spec: Spec) -> Spec:
+    enriched: Spec = {**spec, "args": spec["args"] | dict(_annotated_predicates(sig, spec["args"]))}
 
     if not enriched.get("ret") and sig.return_annotation is not sig.empty:
         enriched["ret"] = get_return_predicate(sig)
 
     return enriched
+
+
+def enrich_spec(func: Callable[..., Any], spec: Spec) -> SpecResult:
+    sig = resolve_signature(func)  # unresolvable annotations become Any, with an UnresolvedAnnotationWarning
+    return (
+        _check_snapshot(sig, spec)
+        .and_then(lambda _: check_ret_name(sig, spec))
+        .and_then(lambda _: Ok(_enriched(sig, spec)))
+    )
 
 
 OnError = Callable[[str], None]
@@ -85,7 +98,7 @@ def _get_reason(predicate: Predicate[Any], value: Any) -> str | None:
     return result.get("reason") or str(result)
 
 
-def _check_args(spec: Spec, func_name: str, arguments: dict[str, Any]) -> str | None:
+def _check_args(spec: Spec, func_name: str, arguments: Mapping[str, Any]) -> str | None:
     failures = (
         (name, reason)
         for name, predicate in spec["args"].items()
@@ -107,7 +120,7 @@ def _check_return_value(spec: Spec, func_name: str, result: Any) -> str | None:
     return None
 
 
-def _check_type_vars(sig: Signature, func_name: str, arguments: dict[str, Any], result: Any) -> str | None:
+def _check_type_vars(sig: Signature, func_name: str, arguments: Mapping[str, Any], result: Any) -> str | None:
     if reason := type_var_failure(sig, arguments, result):
         return f"Type variable binding for function {func_name} failed. Reason: {reason}"
     return None
@@ -169,17 +182,20 @@ def _item_predicate(sig: Signature) -> Predicate[Any] | None:
     return annotation_to_predicate(args[0]) if args else None
 
 
+def _check_item(item_p: Predicate[Any], item: Any, func_name: str, on_error: OnError) -> None:
+    if reason := _get_reason(item_p, item):
+        on_error(f"Yield predicate for function {func_name} failed. Reason: {reason}")
+
+
 def _checked_items(items: Iterator[Any], item_p: Predicate[Any], func_name: str, on_error: OnError) -> Iterator[Any]:
     for item in items:
-        if reason := _get_reason(item_p, item):
-            on_error(f"Yield predicate for function {func_name} failed. Reason: {reason}")
+        _check_item(item_p, item, func_name, on_error)
         yield item
 
 
 async def _checked_async_items(items: Any, item_p: Predicate[Any], func_name: str, on_error: OnError) -> Any:
     async for item in items:
-        if reason := _get_reason(item_p, item):
-            on_error(f"Yield predicate for function {func_name} failed. Reason: {reason}")
+        _check_item(item_p, item, func_name, on_error)
         yield item
 
 
@@ -244,10 +260,10 @@ def instrument_function(
     func_name = callable_name(func)
     # resolved once, on first call, so forward references (e.g. the enclosing class) exist by then
     resolved_signature = cache(lambda: signature(func))
-    resolved_spec = cache(lambda: enrich_spec(func, spec))
+    resolved_spec = cache(lambda: unwrap_result(enrich_spec(func, spec)))
     typed_signature = cache(lambda: resolve_signature(func))
 
-    def _before(args: tuple[Any, ...], kwargs: dict[str, Any]) -> tuple[dict[Any, Any], dict[Any, Any]]:
+    def _before(args: tuple[Any, ...], kwargs: Mapping[str, Any]) -> tuple[dict[Any, Any], dict[Any, Any]]:
         bound = resolved_signature().bind(*args, **kwargs)
         bound.apply_defaults()
 

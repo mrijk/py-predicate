@@ -1,4 +1,4 @@
-from typing import Iterable
+from collections.abc import Iterable
 
 from predicate.all_predicate import AllPredicate
 from predicate.always_true_predicate import AlwaysTruePredicate, always_true_p
@@ -14,7 +14,7 @@ from predicate.le_predicate import LePredicate
 from predicate.lt_predicate import LtPredicate
 from predicate.not_in_predicate import NotInPredicate
 from predicate.not_predicate import NotPredicate
-from predicate.optimizer.helpers import MaybeOptimized, NotOptimized, Optimized, is_tautology
+from predicate.optimizer.helpers import MaybeOptimized, NotOptimized, Optimized, is_tautology, optimized_if_changed
 from predicate.or_predicate import OrPredicate
 from predicate.predicate import Predicate
 from predicate.set_predicates import IntersectsPredicate
@@ -117,7 +117,7 @@ def optimize_or_predicate[T](predicate: OrPredicate[T]) -> MaybeOptimized[T]:  #
         case _, _ if implies(right, left):
             return Optimized(left)
 
-    return Optimized(left | right) if (left != predicate.left or right != predicate.right) else NotOptimized()
+    return optimized_if_changed(predicate, left | right)
 
 
 def _or_of_xor_operands[T](left: Predicate[T], right: Predicate[T]) -> Predicate[T] | None:
@@ -153,11 +153,7 @@ def _match_recursive_and[T](
         ) if left_not == q and right_not == p:
             return Optimized(p ^ q)  # (p & ~q) | (~p & q) == p ^ q
         case _:
-            return (
-                Optimized(OrPredicate(left=left, right=right))
-                if (left != predicate.left or right != predicate.right)
-                else NotOptimized()
-            )
+            return optimized_if_changed(predicate, OrPredicate(left=left, right=right))
 
 
 def _match_recursive_or[T](or_left: Predicate[T], or_right: Predicate[T], right: Predicate[T]) -> MaybeOptimized[T]:

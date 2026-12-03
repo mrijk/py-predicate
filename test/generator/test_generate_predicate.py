@@ -224,7 +224,7 @@ def test_generators_can_be_exercised_from_their_annotation(generate_func):
 def test_generate_predicate_is_exercisable():
     from more_itertools import consume
 
-    from predicate.spec.exercise_function import exercise_function
+    from predicate import exercise
 
     # the annotation only allows predicate types that have a generator, so exercising never meets an unknown type
-    consume(exercise_function(generate_predicate, None, 30))
+    consume(exercise(generate_predicate, None, 30))

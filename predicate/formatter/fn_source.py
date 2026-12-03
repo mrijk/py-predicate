@@ -1,7 +1,8 @@
 import ast
 import inspect
 import textwrap
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from more_itertools import first
 

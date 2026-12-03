@@ -1,7 +1,8 @@
+from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import Enum, IntEnum, StrEnum
 from types import NoneType, UnionType
-from typing import Any, Final, Iterator, Union, get_args, get_origin, override
+from typing import Any, Final, Union, get_args, get_origin, override
 
 from predicate.helpers import join_with_or
 from predicate.predicate import Explanation, Predicate

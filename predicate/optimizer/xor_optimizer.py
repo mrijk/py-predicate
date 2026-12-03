@@ -1,4 +1,4 @@
-from typing import Iterable
+from collections.abc import Iterable
 
 from predicate.always_false_predicate import AlwaysFalsePredicate, always_false_p
 from predicate.always_true_predicate import AlwaysTruePredicate, always_true_p
@@ -7,7 +7,7 @@ from predicate.eq_predicate import EqPredicate
 from predicate.implies import implies
 from predicate.in_predicate import InPredicate
 from predicate.not_predicate import NotPredicate
-from predicate.optimizer.helpers import MaybeOptimized, NotOptimized, Optimized, is_contradiction
+from predicate.optimizer.helpers import MaybeOptimized, NotOptimized, Optimized, is_contradiction, optimized_if_changed
 from predicate.or_predicate import OrPredicate
 from predicate.predicate import Predicate
 from predicate.xor_predicate import XorPredicate
@@ -50,7 +50,7 @@ def optimize_xor_predicate[T](predicate: XorPredicate[T]) -> MaybeOptimized[T]: 
                     return Optimized(OrPredicate(left=left, right=and_left))  # p ^ (q & ~p) == p | q
                 case _ if and_left == left:
                     return Optimized(AndPredicate(left=left, right=NotPredicate(and_right)))  # p ^ (p & q) = p & ~q
-            return Optimized(left ^ right) if (left != predicate.left or right != predicate.right) else NotOptimized()
+            return optimized_if_changed(predicate, left ^ right)
         case AndPredicate(), _:
             return optimize_xor_predicate(XorPredicate(left=right, right=left))
 
@@ -76,7 +76,7 @@ def optimize_xor_predicate[T](predicate: XorPredicate[T]) -> MaybeOptimized[T]: 
         case _, _ if implies(right, left):  # p ^ q == p & ~q when q => p
             return Optimized(optimize(left & ~right))
         case _:
-            return Optimized(left ^ right) if (left != predicate.left or right != predicate.right) else NotOptimized()
+            return optimized_if_changed(predicate, left ^ right)
 
 
 def _match_recursive_xor[T](xor_left: Predicate[T], xor_right: Predicate[T], right: Predicate[T]) -> MaybeOptimized[T]:
