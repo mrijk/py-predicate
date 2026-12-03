@@ -12,7 +12,7 @@ from predicate.predicate import Explanation, Predicate
 class TupleOfPredicate[T](Predicate[T]):
     """A predicate class that models the tuple_of predicate."""
 
-    predicates: list[Predicate[Any]]
+    predicates: tuple[Predicate[Any], ...]
 
     def __call__(self, x: tuple[Any, ...]) -> bool:
         return ilen(x) == len(self.predicates) and all(p(v) for p, v in zip(self.predicates, x, strict=False))
@@ -38,4 +38,4 @@ class TupleOfPredicate[T](Predicate[T]):
 
 def is_tuple_of_p(*predicates: Predicate[Any]) -> Predicate[Any]:
     """Return True if value is a tuple, and for all elements in the tuple the predicate is True, otherwise False."""
-    return TupleOfPredicate(predicates=list(predicates))
+    return TupleOfPredicate(predicates=predicates)

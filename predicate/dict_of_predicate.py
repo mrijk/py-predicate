@@ -14,10 +14,10 @@ from predicate.predicate import Explanation, Predicate
 class DictOfPredicate(Predicate[Any]):
     """A predicate class that models the dict_of predicate."""
 
-    key_value_predicates: list[tuple[Predicate[Any], Predicate[Any]]]
+    key_value_predicates: tuple[tuple[Predicate[Any], Predicate[Any]], ...]
 
     def __init__(self, key_value_predicates: Sequence[tuple[Predicate[Any] | str, Predicate[Any]]]):
-        self.key_value_predicates = [(to_key_p(key_p), value_p) for key_p, value_p in key_value_predicates]
+        self.key_value_predicates = tuple((to_key_p(key_p), value_p) for key_p, value_p in key_value_predicates)
 
     def __call__(self, x: Any) -> bool:
         if not isinstance(x, Mapping):
@@ -81,4 +81,4 @@ def from_key_p(key_p: Predicate[Any]) -> Predicate[Any] | str:
 def is_dict_of_p(*predicates: tuple[Predicate[Any] | str, Predicate[Any]]) -> Predicate[Any]:
     """Return True if value is a set, and for all elements in the set the predicate is True, otherwise False."""
     # return is_set_p & all_p(predicate)
-    return DictOfPredicate(list(predicates))
+    return DictOfPredicate(predicates)
