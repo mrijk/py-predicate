@@ -36,7 +36,6 @@ from predicate.not_predicate import NotPredicate
 from predicate.or_predicate import OrPredicate
 from predicate.predicate import Explanation, Predicate
 from predicate.range_predicate import GeLePredicate, GeLtPredicate, GtLePredicate, GtLtPredicate
-from predicate.result import Error, Ok, Result
 from predicate.set_of_predicate import SetOfPredicate
 from predicate.tuple_of_predicate import TupleOfPredicate
 from predicate.xor_predicate import XorPredicate
@@ -44,9 +43,6 @@ from predicate.xor_predicate import XorPredicate
 
 class NotCompilableError(Exception):
     """Raised when a predicate cannot be compiled to a native callable."""
-
-
-type AstResult = Result[ast.expr, NotCompilableError]
 
 
 @dataclass
@@ -109,81 +105,71 @@ def _delegate(predicate: Predicate[Any], namespace: dict[str, Any]) -> ast.Call:
 
 
 @singledispatch
-def _to_ast(predicate: Predicate[Any], namespace: Mapping[str, Any]) -> AstResult:
-    return Error(NotCompilableError(f"Cannot compile predicate of type {type(predicate).__name__}"))
+def _to_ast(predicate: Predicate[Any], namespace: Mapping[str, Any]) -> ast.expr:
+    raise NotCompilableError(f"Cannot compile predicate of type {type(predicate).__name__}")
 
 
-def _simple(cls: type) -> Callable[[Callable[..., ast.expr]], Callable[..., ast.expr]]:
-    """Register a handler that cannot fail: its ast.expr is wrapped in Ok."""
-
-    def decorator(f: Callable[..., ast.expr]) -> Callable[..., ast.expr]:
-        _to_ast.register(cls, lambda predicate, namespace: Ok(f(predicate, namespace)))
-        return f
-
-    return decorator
-
-
-@_simple(AlwaysTruePredicate)
+@_to_ast.register
 def _(predicate: AlwaysTruePredicate, namespace: dict[str, Any]) -> ast.expr:
     return _const(True)
 
 
-@_simple(AlwaysFalsePredicate)
+@_to_ast.register
 def _(predicate: AlwaysFalsePredicate, namespace: dict[str, Any]) -> ast.expr:
     return _const(False)
 
 
-@_simple(NamedPredicate)
+@_to_ast.register(NamedPredicate)
 def _(predicate: NamedPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _const(predicate.v)
 
 
-@_simple(EqPredicate)
+@_to_ast.register(EqPredicate)
 def _(predicate: EqPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _cmp([ast.Eq()], [_const(predicate.v)])
 
 
-@_simple(NePredicate)
+@_to_ast.register(NePredicate)
 def _(predicate: NePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _cmp([ast.NotEq()], [_const(predicate.v)])
 
 
-@_simple(GtPredicate)
+@_to_ast.register(GtPredicate)
 def _(predicate: GtPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _cmp([ast.Gt()], [_const(predicate.v)])
 
 
-@_simple(GePredicate)
+@_to_ast.register(GePredicate)
 def _(predicate: GePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _cmp([ast.GtE()], [_const(predicate.v)])
 
 
-@_simple(LtPredicate)
+@_to_ast.register(LtPredicate)
 def _(predicate: LtPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _cmp([ast.Lt()], [_const(predicate.v)])
 
 
-@_simple(LePredicate)
+@_to_ast.register(LePredicate)
 def _(predicate: LePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _cmp([ast.LtE()], [_const(predicate.v)])
 
 
-@_simple(IsNonePredicate)
+@_to_ast.register(IsNonePredicate)
 def _(predicate: IsNonePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _cmp([ast.Is()], [_const(None)])
 
 
-@_simple(IsNotNonePredicate)
+@_to_ast.register(IsNotNonePredicate)
 def _(predicate: IsNotNonePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _cmp([ast.IsNot()], [_const(None)])
 
 
-@_simple(IsTruthyPredicate)
+@_to_ast.register(IsTruthyPredicate)
 def _(predicate: IsTruthyPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return ast.Call(func=_name("bool"), args=[_x()], keywords=[])
 
 
-@_simple(IsFalsyPredicate)
+@_to_ast.register(IsFalsyPredicate)
 def _(predicate: IsFalsyPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return ast.UnaryOp(
         op=ast.Not(),
@@ -192,29 +178,29 @@ def _(predicate: IsFalsyPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
 
 
 @_to_ast.register(InPredicate)
-def _(predicate: InPredicate[Any], namespace: dict[str, Any]) -> AstResult:
+def _(predicate: InPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     if not isinstance(predicate.v, Iterable):
-        return Error(NotCompilableError(f"Cannot compile InPredicate with non-iterable value {predicate.v!r}"))
+        raise NotCompilableError(f"Cannot compile InPredicate with non-iterable value {predicate.v!r}")
     key = f"_s{len(namespace)}"
     namespace[key] = frozenset(predicate.v)
-    return Ok(_cmp([ast.In()], [_name(key)]))
+    return _cmp([ast.In()], [_name(key)])
 
 
 @_to_ast.register(NotInPredicate)
-def _(predicate: NotInPredicate[Any], namespace: dict[str, Any]) -> AstResult:
+def _(predicate: NotInPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     if not isinstance(predicate.v, Iterable):
-        return Error(NotCompilableError(f"Cannot compile NotInPredicate with non-iterable value {predicate.v!r}"))
+        raise NotCompilableError(f"Cannot compile NotInPredicate with non-iterable value {predicate.v!r}")
     key = f"_s{len(namespace)}"
     namespace[key] = frozenset(predicate.v)
-    return Ok(_cmp([ast.NotIn()], [_name(key)]))
+    return _cmp([ast.NotIn()], [_name(key)])
 
 
-@_simple(HasKeyPredicate)
+@_to_ast.register(HasKeyPredicate)
 def _(predicate: HasKeyPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _any_all_ast(predicate.key_p, "any", namespace)
 
 
-@_simple(HasLengthPredicate)
+@_to_ast.register(HasLengthPredicate)
 def _(predicate: HasLengthPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     # _length_p(sum(1 for _ in x))
     length_key = f"_p{len(namespace)}"
@@ -239,91 +225,73 @@ def _(predicate: HasLengthPredicate[Any], namespace: dict[str, Any]) -> ast.expr
     return ast.Call(func=_name(length_key), args=[count_expr], keywords=[])
 
 
-@_simple(GeLePredicate)
+@_to_ast.register(GeLePredicate)
 def _(predicate: GeLePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return ast.Compare(
         left=_const(predicate.lower), ops=[ast.LtE(), ast.LtE()], comparators=[_x(), _const(predicate.upper)]
     )
 
 
-@_simple(GeLtPredicate)
+@_to_ast.register(GeLtPredicate)
 def _(predicate: GeLtPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return ast.Compare(
         left=_const(predicate.lower), ops=[ast.LtE(), ast.Lt()], comparators=[_x(), _const(predicate.upper)]
     )
 
 
-@_simple(GtLePredicate)
+@_to_ast.register(GtLePredicate)
 def _(predicate: GtLePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return ast.Compare(
         left=_const(predicate.lower), ops=[ast.Lt(), ast.LtE()], comparators=[_x(), _const(predicate.upper)]
     )
 
 
-@_simple(GtLtPredicate)
+@_to_ast.register(GtLtPredicate)
 def _(predicate: GtLtPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return ast.Compare(
         left=_const(predicate.lower), ops=[ast.Lt(), ast.Lt()], comparators=[_x(), _const(predicate.upper)]
     )
 
 
-@_simple(IsInstancePredicate)
+@_to_ast.register(IsInstancePredicate)
 def _(predicate: IsInstancePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     # Delegate to preserve special bool/int and generic-type semantics.
     return _delegate(predicate, namespace)
 
 
 @_to_ast.register(AndPredicate)
-def _(predicate: AndPredicate[Any], namespace: dict[str, Any]) -> AstResult:
-    return _to_ast(predicate.left, namespace).and_then(
-        lambda left: _to_ast(predicate.right, namespace).map(
-            lambda right: ast.BoolOp(op=ast.And(), values=[left, right])
-        )
-    )
+def _(predicate: AndPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
+    return ast.BoolOp(op=ast.And(), values=[_to_ast(predicate.left, namespace), _to_ast(predicate.right, namespace)])
 
 
 @_to_ast.register(OrPredicate)
-def _(predicate: OrPredicate[Any], namespace: dict[str, Any]) -> AstResult:
-    return _to_ast(predicate.left, namespace).and_then(
-        lambda left: _to_ast(predicate.right, namespace).map(
-            lambda right: ast.BoolOp(op=ast.Or(), values=[left, right])
-        )
-    )
+def _(predicate: OrPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
+    return ast.BoolOp(op=ast.Or(), values=[_to_ast(predicate.left, namespace), _to_ast(predicate.right, namespace)])
 
 
 @_to_ast.register(NotPredicate)
-def _(predicate: NotPredicate[Any], namespace: dict[str, Any]) -> AstResult:
-    return _to_ast(predicate.predicate, namespace).map(lambda operand: ast.UnaryOp(op=ast.Not(), operand=operand))
+def _(predicate: NotPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
+    return ast.UnaryOp(op=ast.Not(), operand=_to_ast(predicate.predicate, namespace))
 
 
 @_to_ast.register(XorPredicate)
-def _(predicate: XorPredicate[Any], namespace: dict[str, Any]) -> AstResult:
+def _(predicate: XorPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     # bool(left_expr) ^ bool(right_expr)
-    def as_bool(e: ast.expr) -> ast.expr:
-        return ast.Call(func=_name("bool"), args=[e], keywords=[])
-
-    return _to_ast(predicate.left, namespace).and_then(
-        lambda left: _to_ast(predicate.right, namespace).map(
-            lambda right: ast.BinOp(left=as_bool(left), op=ast.BitXor(), right=as_bool(right))
-        )
-    )
+    bool_left = ast.Call(func=_name("bool"), args=[_to_ast(predicate.left, namespace)], keywords=[])
+    bool_right = ast.Call(func=_name("bool"), args=[_to_ast(predicate.right, namespace)], keywords=[])
+    return ast.BinOp(left=bool_left, op=ast.BitXor(), right=bool_right)
 
 
-@_simple(AllPredicate)
+@_to_ast.register(AllPredicate)
 def _(predicate: AllPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _any_all_ast(predicate.predicate, "all", namespace)
 
 
-def _fn_or_predicate(predicate: Predicate[Any]) -> Callable[[Any], bool]:
-    match compile_predicate(predicate):
-        case Ok(compiled):
-            return compiled.fn
-        case _:
-            return predicate
-
-
 def _any_all_ast(inner: Predicate[Any], fn_name: str, namespace: dict[str, Any]) -> ast.expr:
-    inner_fn = _fn_or_predicate(inner)
+    try:
+        inner_fn = compile_predicate(inner).fn
+    except NotCompilableError:
+        inner_fn = inner
 
     inner_key = f"_p{len(namespace)}"
     namespace[inner_key] = inner_fn
@@ -347,7 +315,7 @@ def _any_all_ast(inner: Predicate[Any], fn_name: str, namespace: dict[str, Any])
     return ast.Call(func=_name(fn_name), args=[gen], keywords=[])
 
 
-@_simple(AnyPredicate)
+@_to_ast.register(AnyPredicate)
 def _(predicate: AnyPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _any_all_ast(predicate.predicate, "any", namespace)
 
@@ -362,22 +330,22 @@ def _isinstance_and_all_ast(inner: Predicate[Any], type_name: str, namespace: di
     return ast.BoolOp(op=ast.And(), values=[isinstance_check, all_check])
 
 
-@_simple(ListOfPredicate)
+@_to_ast.register(ListOfPredicate)
 def _(predicate: ListOfPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _isinstance_and_all_ast(predicate.predicate, "list", namespace)
 
 
-@_simple(SetOfPredicate)
+@_to_ast.register(SetOfPredicate)
 def _(predicate: SetOfPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _isinstance_and_all_ast(predicate.predicate, "set", namespace)
 
 
-@_simple(FrozenSetOfPredicate)
+@_to_ast.register(FrozenSetOfPredicate)
 def _(predicate: FrozenSetOfPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return _isinstance_and_all_ast(predicate.predicate, "frozenset", namespace)
 
 
-@_simple(IsClosePredicate)
+@_to_ast.register(IsClosePredicate)
 def _(predicate: IsClosePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     import math
 
@@ -392,9 +360,12 @@ def _(predicate: IsClosePredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     )
 
 
-@_simple(CompPredicate)
+@_to_ast.register(CompPredicate)
 def _(predicate: CompPredicate[Any, Any], namespace: dict[str, Any]) -> ast.expr:
-    inner_fn = _fn_or_predicate(predicate.predicate)
+    try:
+        inner_fn = compile_predicate(predicate.predicate).fn
+    except NotCompilableError:
+        inner_fn = predicate.predicate
     fn_key = f"_fn{len(namespace)}"
     namespace[fn_key] = predicate.fn
     p_key = f"_p{len(namespace)}"
@@ -406,7 +377,7 @@ def _(predicate: CompPredicate[Any, Any], namespace: dict[str, Any]) -> ast.expr
     )
 
 
-@_simple(CountPredicate)
+@_to_ast.register(CountPredicate)
 def _(predicate: CountPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     # sum(1 for _e in x if _filter_p(_e))  — replaces ilen(...) with no extra dependency
     loop_var = "_e"
@@ -434,7 +405,7 @@ def _(predicate: CountPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return ast.Call(func=_name(length_key), args=[count_expr], keywords=[])
 
 
-@_simple(TupleOfPredicate)
+@_to_ast.register(TupleOfPredicate)
 def _(predicate: TupleOfPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     n = len(predicate.predicates)
     len_check = ast.Compare(
@@ -458,16 +429,13 @@ def _(predicate: TupleOfPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
     return ast.BoolOp(op=ast.And(), values=[len_check, *element_checks])
 
 
-def compile_predicate[T](predicate: Predicate[T]) -> Result[CompiledPredicate[T], NotCompilableError]:
+def compile_predicate[T](predicate: Predicate[T]) -> CompiledPredicate[T]:
     """Compile a predicate to a native callable for faster evaluation.
 
-    Returns an Error holding a NotCompilableError for unsupported predicate types (fn_p, regex_p, etc.).
+    Raises NotCompilableError for unsupported predicate types (fn_p, regex_p, etc.).
     """
     namespace: dict[str, Any] = {}
-    return _to_ast(predicate, namespace).map(lambda body: _compile(predicate, body, namespace))
-
-
-def _compile[T](predicate: Predicate[T], body: ast.expr, namespace: dict[str, Any]) -> CompiledPredicate[T]:
+    body = _to_ast(predicate, namespace)
 
     lambda_ast = ast.Expression(
         body=ast.Lambda(
@@ -490,8 +458,7 @@ def _compile[T](predicate: Predicate[T], body: ast.expr, namespace: dict[str, An
 
 def try_compile_predicate[T](predicate: Predicate[T]) -> Predicate[T]:
     """Compile a predicate if possible, otherwise return the original unchanged."""
-    match compile_predicate(predicate):
-        case Ok(compiled):
-            return compiled
-        case _:
-            return predicate
+    try:
+        return compile_predicate(predicate)
+    except NotCompilableError:
+        return predicate

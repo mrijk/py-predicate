@@ -15,7 +15,6 @@ from predicate import (
     ne_p,
     optimize,
 )
-from predicate.result import unwrap
 
 _S = frozenset(range(1, 11))
 
@@ -26,7 +25,7 @@ def test_eval_eq_interpreted(benchmark):
 
 
 def test_eval_eq_compiled(benchmark):
-    cp = unwrap(compile_predicate(eq_p(42)))
+    cp = compile_predicate(eq_p(42))
     benchmark(cp, 42)
 
 
@@ -36,7 +35,7 @@ def test_eval_and_interpreted(benchmark):
 
 
 def test_eval_and_compiled(benchmark):
-    cp = unwrap(compile_predicate(gt_p(0) & lt_p(100) & ne_p(50)))
+    cp = compile_predicate(gt_p(0) & lt_p(100) & ne_p(50))
     benchmark(cp, 25)
 
 
@@ -46,7 +45,7 @@ def test_eval_range_interpreted(benchmark):
 
 
 def test_eval_range_compiled(benchmark):
-    cp = unwrap(compile_predicate(ge_le_p(0, 100)))
+    cp = compile_predicate(ge_le_p(0, 100))
     benchmark(cp, 50)
 
 
@@ -56,7 +55,7 @@ def test_eval_optimize_then_interpreted(benchmark):
 
 
 def test_eval_optimize_then_compiled(benchmark):
-    cp = unwrap(compile_predicate(optimize(ge_p(0) & le_p(100))))
+    cp = compile_predicate(optimize(ge_p(0) & le_p(100)))
     benchmark(cp, 50)
 
 
@@ -66,7 +65,7 @@ def test_eval_in_interpreted(benchmark):
 
 
 def test_eval_in_compiled(benchmark):
-    cp = unwrap(compile_predicate(in_p({1, 2, 3, 4, 5, 6, 7, 8, 9, 10})))
+    cp = compile_predicate(in_p({1, 2, 3, 4, 5, 6, 7, 8, 9, 10}))
     benchmark(cp, 5)
 
 
@@ -104,7 +103,7 @@ def test_eval_all_interpreted(benchmark):
 
 
 def test_eval_all_compiled(benchmark):
-    cp = unwrap(compile_predicate(all_p(gt_p(0))))
+    cp = compile_predicate(all_p(gt_p(0)))
     benchmark(cp, _DATA)
 
 
@@ -122,7 +121,7 @@ def test_eval_any_interpreted(benchmark):
 
 
 def test_eval_any_compiled(benchmark):
-    cp = unwrap(compile_predicate(any_p(gt_p(0))))
+    cp = compile_predicate(any_p(gt_p(0)))
     benchmark(cp, _DATA)
 
 
@@ -140,7 +139,7 @@ def test_eval_list_of_interpreted(benchmark):
 
 
 def test_eval_list_of_compiled(benchmark):
-    cp = unwrap(compile_predicate(is_list_of_p(gt_p(0))))
+    cp = compile_predicate(is_list_of_p(gt_p(0)))
     benchmark(cp, _DATA)
 
 

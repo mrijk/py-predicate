@@ -93,10 +93,9 @@ The optimizer handles identities like `p & always_true == p`, `p | always_true =
 
 ```python
 from predicate import compile_predicate, ge_p, le_p
-from predicate.result import unwrap
 
 between = ge_p(2) & le_p(5)
-fast = unwrap(compile_predicate(between))  # Result: Ok(CompiledPredicate) or Error(NotCompilableError)
+fast = compile_predicate(between)  # returns a CompiledPredicate
 
 fast(3)  # True  — evaluated by a native lambda: lambda x: x >= 2 and x <= 5
 fast(8)  # False
