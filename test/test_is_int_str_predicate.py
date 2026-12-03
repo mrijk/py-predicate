@@ -13,7 +13,7 @@ from predicate import (
     is_int_str_p,
     try_compile_predicate,
 )
-from predicate.result import Error
+from predicate.compile_predicate import NotCompilableError
 
 
 @pytest.mark.parametrize("value", ["0", "-5", "1_000", "٠١٢", "\u20035\u2003"])
@@ -79,7 +79,8 @@ def test_generators_are_repeatable_nonempty_string_streams(generate, expected):
 
 def test_public_export_and_fn_fallback():
     assert "is_int_str_p" in predicate.__all__
-    assert isinstance(compile_predicate(is_int_str_p), Error)
+    with pytest.raises(NotCompilableError):
+        compile_predicate(is_int_str_p)
     fallback = try_compile_predicate(is_int_str_p)
     assert fallback is is_int_str_p
     assert fallback("-5")
