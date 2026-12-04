@@ -9,6 +9,7 @@ from predicate import (
     explain,
     ge_p,
     generate_false,
+    generate_true,
     has_length_p,
     intersection_p,
     is_empty_p,
@@ -217,3 +218,15 @@ def test_generate_is_partition_of(v):
 
 def test_generate_set_operation_with_inner_generator():
     assert_generated_true(intersection_p({1, 2}, has_length_p(ge_p(1))) & ~is_int_p)
+
+
+@pytest.mark.parametrize(
+    "predicate",
+    [
+        intersection_p({1, 2}, is_int_p),  # the inner predicate only accepts ints, never a collection to seed with
+        union_p({1}, eq_p(range(10**12))),  # a collection far too large to turn into a set
+    ],
+)
+def test_generate_set_operation_with_unusable_seeds(predicate):
+    # these used to hang: the seeds from the inner predicate never produced a candidate
+    assert list(generate_true(predicate)) == []

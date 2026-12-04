@@ -12,7 +12,7 @@ import string
 import sys
 import types
 from collections import Counter, namedtuple
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
@@ -281,10 +281,17 @@ def random_sets_around(v: AbstractSet[Any]) -> Iterator[set[Any]]:
     yield from (subset | (extra - v) for subset, extra in zip(subsets, random_sets(), strict=False))
 
 
+_MAX_SEED_SIZE: Final = 1000
+_SEED_ATTEMPTS: Final = 100
+
+
 def _as_sets(value: Any) -> list[set[Any]]:
+    # Only finite, reasonably small collections: set() on an iterator or range(10**12) would never return
+    if not isinstance(value, Collection) or len(value) > _MAX_SEED_SIZE:
+        return []
     try:
         return [set(value)]
-    except TypeError:  # not iterable, or unhashable elements
+    except TypeError:  # unhashable elements
         return []
 
 
@@ -294,7 +301,10 @@ def set_operation_candidates(v: AbstractSet[Any], results: Iterator[Any]) -> Ite
     For each wanted result r, one of r, r | v, r - v and r ^ v is an input that gives r back for union,
     intersection, difference and symmetric difference. Random sets around v are mixed in.
     """
-    seeds = (c for r in results for s in _as_sets(r) for c in (s, s | v, s - v, s ^ v))
+    # Stops after _SEED_ATTEMPTS results in a row that are no usable collection, so a predicate that only accepts
+    # e.g. None or floats can't make roundrobin wait forever for a seed
+    converted = satisfying((_as_sets(r) for r in results), bool, _SEED_ATTEMPTS)
+    seeds = (c for [s] in converted for c in (s, s | v, s - v, s ^ v))
     yield from roundrobin(random_sets_around(v), seeds)
 
 
