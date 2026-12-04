@@ -36,5 +36,5 @@ class RootPredicate[T](Predicate[T]):
 
 
 def find_root_predicate(start_frame: FrameType | None, predicate: Predicate[Any]) -> Result[Predicate[Any], ValueError]:
-    found = first_true(find_in_locals(reversed(f.f_locals.items()), predicate) for f in frames(start_frame))
+    found = first_true(find_in_locals(reversed(list(f.f_locals.items())), predicate) for f in frames(start_frame))
     return Ok(found) if found else Error(ValueError("Could not find 'root' predicate"))
