@@ -1,13 +1,23 @@
+from more_itertools import take
+
 from predicate import (
     all_p,
     eq_p,
     explain,
+    generate_false,
+    generate_true,
+    has_any_key_p,
+    has_keys_p,
     has_length_p,
     intersects_p,
     is_int_p,
     is_subset_p,
     is_superset_p,
     keys_p,
+    only_keys_p,
+    optional_keys_p,
+    required_keys_p,
+    same_keys_as_p,
     values_p,
 )
 
@@ -42,3 +52,42 @@ def test_repr():
 def test_explain():
     assert "do not satisfy" in explain(keys_p(is_subset_p({"a"})), {"b": 1})["reason"]
     assert "do not satisfy" in explain(values_p(all_p(is_int_p)), {"b": "x"})["reason"]
+
+
+def test_has_keys_p():
+    assert has_keys_p("a", "b")({"a": 1, "b": 2, "c": 3})
+    assert not has_keys_p("a", "b")({"a": 1})
+
+
+def test_has_any_key_p():
+    assert has_any_key_p("a", "z")({"a": 1})
+    assert not has_any_key_p("a", "z")({"b": 1})
+
+
+def test_only_keys_p():
+    assert only_keys_p("a", "b")({"a": 1})
+    assert not only_keys_p("a", "b")({"a": 1, "c": 2})
+
+
+def test_required_optional_keys_p():
+    for pred in (required_keys_p("a", optional=("b",)), optional_keys_p("b", required=("a",))):
+        assert pred({"a": 1})
+        assert pred({"a": 1, "b": 2})
+        assert not pred({"b": 2})
+        assert not pred({"a": 1, "c": 3})
+
+
+def test_same_keys_as_p():
+    assert same_keys_as_p({"a": 1, "b": 2})({"b": 0, "a": 0})
+    assert not same_keys_as_p({"a": 1})({"a": 1, "b": 2})
+
+
+def test_generate_convenience():
+    for pred in (
+        has_keys_p("a", "b"),
+        has_any_key_p("a", "b"),
+        only_keys_p("a", "b"),
+        required_keys_p("a", optional=("b",)),
+    ):
+        assert all(pred(v) for v in take(5, generate_true(pred)))
+        assert all(not pred(v) for v in take(5, generate_false(pred)))

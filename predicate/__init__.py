@@ -36,7 +36,15 @@ from predicate.generator.generate_false import generate_false
 from predicate.generator.generate_true import generate_true
 from predicate.gt_predicate import gt_p, pos_p
 from predicate.has_key_predicate import has_key_p
-from predicate.keys_predicate import keys_p
+from predicate.keys_predicate import (
+    has_any_key_p,
+    has_keys_p,
+    keys_p,
+    only_keys_p,
+    optional_keys_p,
+    required_keys_p,
+    same_keys_as_p,
+)
 from predicate.values_predicate import values_p
 from predicate.has_length_predicate import has_length_p, is_empty_p, is_not_empty_p
 from predicate.has_path_predicate import has_path_p
@@ -245,7 +253,13 @@ __all__ = [
     "gt_lt_p",
     "gt_p",
     "has_key_p",
+    "has_any_key_p",
+    "has_keys_p",
     "keys_p",
+    "only_keys_p",
+    "optional_keys_p",
+    "required_keys_p",
+    "same_keys_as_p",
     "values_p",
     "has_length_p",
     "has_path_p",
