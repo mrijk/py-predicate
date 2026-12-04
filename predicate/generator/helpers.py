@@ -11,7 +11,7 @@ import re
 import string
 import sys
 import types
-from collections import namedtuple
+from collections import Counter, namedtuple
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
@@ -195,6 +195,10 @@ def random_dicts(
     # A bounded draw per dict: when the keys have few distinct values (e.g. only 3), the dict is smaller, not endless
     keys = (take(s, unique_everseen(islice(valid_keys, _KEY_ATTEMPTS))) for s in valid_sizes)
     yield from (dict(zip(key_list, valid_values, strict=False)) for key_list in keys)
+
+
+def random_counters() -> Iterator[Counter[Any]]:
+    yield from (Counter(d) for d in random_dicts())
 
 
 if sys.version_info >= (3, 15):

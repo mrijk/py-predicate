@@ -38,7 +38,9 @@ from predicate import (
     is_superset_p,
     is_truthy_p,
     is_tuple_of_p,
+    items_p,
     juxt_p,
+    keys_p,
     le_p,
     lt_p,
     match_p,
@@ -49,6 +51,7 @@ from predicate import (
     tee_p,
     to_json,
     to_yaml,
+    values_p,
 )
 from predicate.is_same_predicate import is_same_p
 from predicate.named_predicate import NamedPredicate
@@ -191,6 +194,15 @@ def test_format_yaml_juxt():
     predicate = juxt_p(always_true_p, always_false_p, evaluate=all_p(always_true_p))
 
     assert parsed(predicate) == to_json(predicate)
+
+
+def test_format_yaml_keys_values():
+    assert parsed(keys_p(eq_p("a"))) == to_json(keys_p(eq_p("a")))
+    assert parsed(values_p(eq_p("a"))) == to_json(values_p(eq_p("a")))
+
+
+def test_format_yaml_items():
+    assert parsed(items_p(eq_p("a"))) == to_json(items_p(eq_p("a")))
 
 
 def test_format_yaml_has_key():

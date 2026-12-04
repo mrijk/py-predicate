@@ -91,7 +91,9 @@ from predicate.is_regex_predicate import IsRegexPredicate
 from predicate.is_same_predicate import IsSamePredicate
 from predicate.is_subclass_predicate import IsSubclassPredicate
 from predicate.is_truthy_predicate import IsTruthyPredicate
+from predicate.items_predicate import ItemsPredicate
 from predicate.juxt_predicate import JuxtPredicate
+from predicate.keys_predicate import KeysPredicate
 from predicate.le_predicate import LePredicate
 from predicate.list_of_predicate import ListOfPredicate, is_list_of_p
 from predicate.lt_predicate import LtPredicate
@@ -126,6 +128,7 @@ from predicate.struct_predicate import StructPredicate
 from predicate.tee_predicate import TeePredicate
 from predicate.tuple_of_predicate import TupleOfPredicate
 from predicate.unique_predicate import UniquePredicate
+from predicate.values_predicate import ValuesPredicate
 from predicate.xor_predicate import XorPredicate
 
 default_at_least_one_length_p: Final = ge_le_p(lower=1, upper=10)
@@ -202,8 +205,16 @@ def generate_eq(predicate: EqPredicate[Any]) -> Iterator[Any]:
             yield v + 1
             yield v - 1
             yield from interleave(random_ints(lower=v + 1), random_ints(upper=v - 1))
+        case set() | frozenset():
+            # Neighbours of v: one element fewer, or one more
+            yield from (type(v)(v - {element}) for element in v)
+            yield from (type(v)(v | {element}) for element in random_ints() if element not in v)
         case _:
-            yield from (value for value in random_values_of_type(klass=predicate.klass) if not predicate(value))
+            try:
+                yield from (value for value in random_values_of_type(klass=predicate.klass) if not predicate(value))
+            except ValueError:
+                # No generator for the type of v (tuple, list, dict, None, ...): any other value will do
+                yield from (value for value in random_anys() if not predicate(value))
 
 
 @generate_false.register
@@ -222,6 +233,40 @@ def generate_is_close_p(predicate: IsClosePredicate[Any]) -> Iterator[Any]:
 def generate_has_key(predicate: HasKeyPredicate[Any]) -> Iterator[Any]:
     # Keys that don't satisfy key_p, so no key does; of the type key_p is about, not just str keys
     yield from random_dicts(key_p=~predicate.key_p)
+
+
+@generate_false.register(ItemsPredicate)
+def generate_items(predicate: ItemsPredicate[Any]) -> Iterator[Any]:
+    # Keep the (key, value) pairs of the collections the inner predicate generates; verify, as other elements are dropped
+    candidates = (
+        {e[0]: e[1] for e in items if isinstance(e, tuple) and len(e) == 2 and isinstance(e[0], Hashable)}
+        for items in islice(generate_false(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(items, Iterable)
+    )
+    yield from (d for d in candidates if not predicate(d))
+    yield from satisfying(random_dicts(), lambda d: not predicate(d), FILTER_ATTEMPTS)
+
+
+@generate_false.register(KeysPredicate)
+def generate_keys(predicate: KeysPredicate[Any]) -> Iterator[Any]:
+    # Generate key collections for the inner predicate; the values are arbitrary
+    candidates = (
+        dict.fromkeys(keys, 0)
+        for keys in islice(generate_false(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(keys, Iterable)
+    )
+    yield from (d for d in candidates if not predicate(d))
+
+
+@generate_false.register(ValuesPredicate)
+def generate_values(predicate: ValuesPredicate[Any]) -> Iterator[Any]:
+    # Generate value collections for the inner predicate; the keys are arbitrary
+    candidates = (
+        dict(enumerate(values))
+        for values in islice(generate_false(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(values, Iterable)
+    )
+    yield from (d for d in candidates if not predicate(d))
 
 
 @generate_false.register(HasLengthPredicate)

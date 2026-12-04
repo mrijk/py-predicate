@@ -36,6 +36,17 @@ from predicate.generator.generate_false import generate_false
 from predicate.generator.generate_true import generate_true
 from predicate.gt_predicate import gt_p, pos_p
 from predicate.has_key_predicate import has_key_p
+from predicate.items_predicate import has_item_p, has_items_p, is_sub_dict_of_p, is_super_dict_of_p, items_p
+from predicate.keys_predicate import (
+    has_any_key_p,
+    has_keys_p,
+    keys_p,
+    only_keys_p,
+    optional_keys_p,
+    required_keys_p,
+    same_keys_as_p,
+)
+from predicate.values_predicate import all_values_p, has_unique_values_p, has_value_p, values_p
 from predicate.has_length_predicate import has_length_p, is_empty_p, is_not_empty_p
 from predicate.has_path_predicate import has_path_p
 from predicate.implements_protocol_predicate import implements_protocol_p
@@ -51,7 +62,10 @@ from predicate.is_instance_predicate import (
     is_complex_p,
     is_container_p,
     is_date_p,
+    is_counter_p,
+    is_defaultdict_p,
     is_dict_p,
+    is_ordered_dict_p,
     is_datetime_p,
     is_float_p,
     is_int_p,
@@ -243,6 +257,22 @@ __all__ = [
     "gt_lt_p",
     "gt_p",
     "has_key_p",
+    "has_any_key_p",
+    "has_item_p",
+    "has_items_p",
+    "is_sub_dict_of_p",
+    "is_super_dict_of_p",
+    "items_p",
+    "has_keys_p",
+    "keys_p",
+    "only_keys_p",
+    "optional_keys_p",
+    "required_keys_p",
+    "same_keys_as_p",
+    "all_values_p",
+    "has_unique_values_p",
+    "has_value_p",
+    "values_p",
     "has_length_p",
     "has_path_p",
     "implements_protocol_p",
@@ -282,7 +312,10 @@ __all__ = [
     "is_decimal_p",
     "is_digit_p",
     "is_dict_of_p",
+    "is_counter_p",
+    "is_defaultdict_p",
     "is_dict_p",
+    "is_ordered_dict_p",
     "is_frozendict_of_p",
     "is_frozendict_p",
     "is_frozenset_of_p",

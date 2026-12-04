@@ -10,6 +10,7 @@ import os
 import random
 import re
 import sys
+from collections import Counter
 from collections.abc import (
     AsyncGenerator,
     AsyncIterable,
@@ -119,6 +120,7 @@ from predicate.generator.helpers import (
     random_code_objects,
     random_complex_numbers,
     random_containers,
+    random_counters,
     random_dates,
     random_datetimes,
     random_decimals,
@@ -201,7 +203,9 @@ from predicate.is_regex_predicate import IsRegexPredicate
 from predicate.is_same_predicate import IsSamePredicate
 from predicate.is_subclass_predicate import IsSubclassPredicate
 from predicate.is_truthy_predicate import IsTruthyPredicate
+from predicate.items_predicate import ItemsPredicate
 from predicate.juxt_predicate import JuxtPredicate
+from predicate.keys_predicate import KeysPredicate
 from predicate.le_predicate import LePredicate
 from predicate.list_of_predicate import ListOfPredicate, is_list_of_p
 from predicate.lt_predicate import LtPredicate
@@ -237,6 +241,7 @@ from predicate.tee_predicate import TeePredicate
 from predicate.tuple_of_predicate import TupleOfPredicate
 from predicate.type_var_predicate import ConstrainedTypeVarPredicate, FreeTypeVarPredicate
 from predicate.unique_predicate import UniquePredicate
+from predicate.values_predicate import ValuesPredicate
 from predicate.xor_predicate import XorPredicate
 
 
@@ -497,6 +502,39 @@ def generate_is_close_p(predicate: IsClosePredicate[Any]) -> Iterator[Any]:
 def generate_has_key(predicate: HasKeyPredicate[Any]) -> Iterator[Any]:
     keys = generate_true(predicate.key_p)
     yield from (d | {key: v} for d, v, key in zip(random_dicts(), random_anys(), keys, strict=False))
+
+
+@generate_true.register(ItemsPredicate)
+def generate_items(predicate: ItemsPredicate[Any]) -> Iterator[Any]:
+    # Keep the (key, value) pairs of the collections the inner predicate generates; verify, as other elements are dropped
+    candidates = (
+        {e[0]: e[1] for e in items if isinstance(e, tuple) and len(e) == 2 and isinstance(e[0], Hashable)}
+        for items in islice(generate_true(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(items, Iterable)
+    )
+    yield from (d for d in candidates if predicate(d))
+
+
+@generate_true.register(KeysPredicate)
+def generate_keys(predicate: KeysPredicate[Any]) -> Iterator[Any]:
+    # Generate key collections for the inner predicate; the values are arbitrary
+    candidates = (
+        dict.fromkeys(keys, 0)
+        for keys in islice(generate_true(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(keys, Iterable)
+    )
+    yield from (d for d in candidates if predicate(d))
+
+
+@generate_true.register(ValuesPredicate)
+def generate_values(predicate: ValuesPredicate[Any]) -> Iterator[Any]:
+    # Generate value collections for the inner predicate; the keys are arbitrary
+    candidates = (
+        dict(enumerate(values))
+        for values in islice(generate_true(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(values, Iterable)
+    )
+    yield from (d for d in candidates if predicate(d))
 
 
 @generate_true.register(HasLengthPredicate)
@@ -1114,6 +1152,7 @@ def _get_type_registry() -> dict[Any, Callable[[], Iterator[Any]]]:
         Set: random_sets,
         MutableSet: random_sets,
         Mapping: random_dicts,
+        Counter: random_counters,
         MutableMapping: random_dicts,
         Predicate: random_predicates,
         UUID: random_uuids,
