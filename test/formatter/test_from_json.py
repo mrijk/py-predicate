@@ -40,6 +40,7 @@ from predicate import (
     is_truthy_p,
     is_tuple_of_p,
     juxt_p,
+    keys_p,
     le_p,
     lt_p,
     match_p,
@@ -48,6 +49,7 @@ from predicate import (
     optional,
     regex_p,
     to_json,
+    values_p,
 )
 from predicate.formatter.from_json import from_json
 from predicate.is_same_predicate import is_same_p
@@ -79,6 +81,8 @@ from predicate.struct_predicate import is_struct_p
         gt_le_p(lower=1, upper=10),
         gt_lt_p(lower=1, upper=10),
         has_key_p(eq_p("key")),
+        keys_p(eq_p({"key"})),
+        values_p(eq_p([1])),
         has_length_p(eq_p(3)),
         has_path_p(eq_p("a"), eq_p("b")),
         implies_p(always_true_p),

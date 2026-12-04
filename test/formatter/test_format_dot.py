@@ -36,6 +36,7 @@ from predicate import (
     is_subclass_p,
     is_truthy_p,
     is_tuple_of_p,
+    keys_p,
     lazy_p,
     le_p,
     lt_p,
@@ -50,6 +51,7 @@ from predicate import (
     star,
     tee_p,
     to_dot,
+    values_p,
 )
 from predicate.implies import Implies
 from predicate.named_predicate import NamedPredicate
@@ -371,6 +373,11 @@ def test_format_dot_exactly():
 
 def test_format_dot_has_key():
     assert to_dot(has_key_p(eq_p("name")))
+
+
+def test_format_dot_keys_values():
+    assert to_dot(keys_p(eq_p("a")))
+    assert to_dot(values_p(eq_p("a")))
 
 
 def test_format_dot_has_length():

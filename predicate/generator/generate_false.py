@@ -92,6 +92,7 @@ from predicate.is_same_predicate import IsSamePredicate
 from predicate.is_subclass_predicate import IsSubclassPredicate
 from predicate.is_truthy_predicate import IsTruthyPredicate
 from predicate.juxt_predicate import JuxtPredicate
+from predicate.keys_predicate import KeysPredicate
 from predicate.le_predicate import LePredicate
 from predicate.list_of_predicate import ListOfPredicate, is_list_of_p
 from predicate.lt_predicate import LtPredicate
@@ -126,6 +127,7 @@ from predicate.struct_predicate import StructPredicate
 from predicate.tee_predicate import TeePredicate
 from predicate.tuple_of_predicate import TupleOfPredicate
 from predicate.unique_predicate import UniquePredicate
+from predicate.values_predicate import ValuesPredicate
 from predicate.xor_predicate import XorPredicate
 
 default_at_least_one_length_p: Final = ge_le_p(lower=1, upper=10)
@@ -222,6 +224,20 @@ def generate_is_close_p(predicate: IsClosePredicate[Any]) -> Iterator[Any]:
 def generate_has_key(predicate: HasKeyPredicate[Any]) -> Iterator[Any]:
     # Keys that don't satisfy key_p, so no key does; of the type key_p is about, not just str keys
     yield from random_dicts(key_p=~predicate.key_p)
+
+
+@generate_false.register(KeysPredicate)
+def generate_keys(predicate: KeysPredicate[Any]) -> Iterator[Any]:
+    # Generate key collections for the inner predicate; the values are arbitrary
+    yield from (dict.fromkeys(keys, 0) for keys in generate_false(predicate.predicate) if isinstance(keys, Iterable))
+
+
+@generate_false.register(ValuesPredicate)
+def generate_values(predicate: ValuesPredicate[Any]) -> Iterator[Any]:
+    # Generate value collections for the inner predicate; the keys are arbitrary
+    yield from (
+        dict(enumerate(values)) for values in generate_false(predicate.predicate) if isinstance(values, Iterable)
+    )
 
 
 @generate_false.register(HasLengthPredicate)

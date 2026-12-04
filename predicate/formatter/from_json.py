@@ -29,6 +29,7 @@ from predicate.is_same_predicate import is_same_p
 from predicate.is_subclass_predicate import is_subclass_p
 from predicate.is_truthy_predicate import is_truthy_p
 from predicate.juxt_predicate import juxt_p
+from predicate.keys_predicate import keys_p
 from predicate.le_predicate import le_p
 from predicate.list_of_predicate import is_list_of_p
 from predicate.lt_predicate import lt_p
@@ -46,6 +47,7 @@ from predicate.set_predicates import intersects_p, is_real_subset_p, is_real_sup
 from predicate.struct_predicate import is_struct_p
 from predicate.tuple_of_predicate import is_tuple_of_p
 from predicate.unique_predicate import unique_p
+from predicate.values_predicate import values_p
 
 type ParseResult = Result[Predicate[Any], ValueError]
 type Parser = Callable[[Any], ParseResult]  # parses the value of a {type: value} JSON object
@@ -173,6 +175,8 @@ _PARSERS: Final[Mapping[str, Parser]] = {
     "gt_lt": _bounds(gt_lt_p),
     "gt": _leaf(gt_p),
     "has_key": lambda value: parse_json(value["key_p"]).map(has_key_p),
+    "keys": lambda value: parse_json(value["predicate"]).map(keys_p),
+    "values": lambda value: parse_json(value["predicate"]).map(values_p),
     "has_length": lambda value: parse_json(value["length_p"]).map(has_length_p),
     "has_path": lambda value: _many(value["path"], has_path_p),
     "implies": _unary_of(implies_p),

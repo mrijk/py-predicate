@@ -36,6 +36,7 @@ from predicate.is_same_predicate import IsSamePredicate
 from predicate.is_subclass_predicate import IsSubclassPredicate
 from predicate.is_truthy_predicate import IsTruthyPredicate
 from predicate.juxt_predicate import JuxtPredicate
+from predicate.keys_predicate import KeysPredicate
 from predicate.le_predicate import LePredicate
 from predicate.list_of_predicate import ListOfPredicate
 from predicate.lt_predicate import LtPredicate
@@ -62,6 +63,7 @@ from predicate.struct_predicate import StructPredicate
 from predicate.tee_predicate import TeePredicate
 from predicate.tuple_of_predicate import TupleOfPredicate
 from predicate.unique_predicate import UniquePredicate
+from predicate.values_predicate import ValuesPredicate
 from predicate.xor_predicate import XorPredicate
 
 
@@ -156,6 +158,8 @@ _FORMATTERS: Final[Mapping[type, Formatter]] = {
     FnPredicate: _fn,
     UniquePredicate: _unique,
     HasKeyPredicate: _entry("has_key", lambda key_p: {"key_p": to_json(key_p)}),
+    KeysPredicate: _entry("keys", lambda predicate: {"predicate": to_json(predicate)}),
+    ValuesPredicate: _entry("values", lambda predicate: {"predicate": to_json(predicate)}),
     HasLengthPredicate: _entry("has_length", lambda length_p: {"length_p": to_json(length_p)}),
     HasPathPredicate: _entry("has_path", lambda path: {"path": [to_json(p) for p in path]}),
     ImpliesPredicate: _unary("implies"),
