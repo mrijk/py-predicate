@@ -1,12 +1,12 @@
-from more_itertools import take
+import pytest
+from generator.generate_false.helpers import assert_generated_false
+from generator.generate_true.helpers import assert_generated_true
 
 from predicate import (
     all_p,
     all_values_p,
     eq_p,
     explain,
-    generate_false,
-    generate_true,
     has_any_key_p,
     has_item_p,
     has_items_p,
@@ -77,12 +77,12 @@ def test_only_keys_p():
     assert not only_keys_p("a", "b")({"a": 1, "c": 2})
 
 
-def test_required_optional_keys_p():
-    for pred in (required_keys_p("a", optional=("b",)), optional_keys_p("b", required=("a",))):
-        assert pred({"a": 1})
-        assert pred({"a": 1, "b": 2})
-        assert not pred({"b": 2})
-        assert not pred({"a": 1, "c": 3})
+@pytest.mark.parametrize("predicate", [required_keys_p("a", optional=("b",)), optional_keys_p("b", required=("a",))])
+def test_required_optional_keys_p(predicate):
+    assert predicate({"a": 1})
+    assert predicate({"a": 1, "b": 2})
+    assert not predicate({"b": 2})
+    assert not predicate({"a": 1, "c": 3})
 
 
 def test_same_keys_as_p():
@@ -90,15 +90,23 @@ def test_same_keys_as_p():
     assert not same_keys_as_p({"a": 1})({"a": 1, "b": 2})
 
 
-def test_generate_convenience():
-    for pred in (
+@pytest.mark.parametrize(
+    "predicate",
+    [
         has_keys_p("a", "b"),
         has_any_key_p("a", "b"),
         only_keys_p("a", "b"),
         required_keys_p("a", optional=("b",)),
-    ):
-        assert all(pred(v) for v in take(5, generate_true(pred)))
-        assert all(not pred(v) for v in take(5, generate_false(pred)))
+        has_value_p(is_int_p),
+        all_values_p(is_int_p),
+        has_unique_values_p(),
+        has_items_p({"a": 1, "b": 2}),
+        is_sub_dict_of_p({"a": 1, "b": 2}),
+    ],
+)
+def test_generate_convenience(predicate):
+    assert_generated_true(predicate)
+    assert_generated_false(predicate)
 
 
 def test_has_value_p():
@@ -114,12 +122,6 @@ def test_all_values_p():
 def test_has_unique_values_p():
     assert has_unique_values_p()({"a": 1, "b": 2})
     assert not has_unique_values_p()({"a": 1, "b": 1})
-
-
-def test_generate_values_convenience():
-    for pred in (has_value_p(is_int_p), all_values_p(is_int_p), has_unique_values_p()):
-        assert all(pred(v) for v in take(5, generate_true(pred)))
-        assert all(not pred(v) for v in take(5, generate_false(pred)))
 
 
 def test_items_p():
@@ -149,14 +151,10 @@ def test_is_sub_dict_of_p():
     assert not is_sub_dict_of_p({"a": 1})({"a": 1, "c": 3})
 
 
-def test_generate_items():
-    for pred in (has_items_p({"a": 1, "b": 2}), is_sub_dict_of_p({"a": 1, "b": 2})):
-        assert take(5, generate_true(pred)) and all(pred(v) for v in take(5, generate_true(pred)))
-        assert take(5, generate_false(pred)) and all(not pred(v) for v in take(5, generate_false(pred)))
-
-
-def test_non_mapping_is_false():
-    for pred in (keys_p(is_subset_p({1})), values_p(all_p(is_int_p)), items_p(is_subset_p({(1, 1)}))):
-        assert not pred([1])
-        assert not pred(None)
-        assert "not an instance of a Mapping" in explain(pred, [1])["reason"]
+@pytest.mark.parametrize(
+    "predicate", [keys_p(is_subset_p({1})), values_p(all_p(is_int_p)), items_p(is_subset_p({(1, 1)}))]
+)
+def test_non_mapping_is_false(predicate):
+    assert not predicate([1])
+    assert not predicate(None)
+    assert "not an instance of a Mapping" in explain(predicate, [1])["reason"]
