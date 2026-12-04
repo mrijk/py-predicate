@@ -28,6 +28,7 @@ from predicate.is_not_none_predicate import is_not_none_p
 from predicate.is_same_predicate import is_same_p
 from predicate.is_subclass_predicate import is_subclass_p
 from predicate.is_truthy_predicate import is_truthy_p
+from predicate.items_predicate import items_p
 from predicate.juxt_predicate import juxt_p
 from predicate.keys_predicate import keys_p
 from predicate.le_predicate import le_p
@@ -175,6 +176,7 @@ _PARSERS: Final[Mapping[str, Parser]] = {
     "gt_lt": _bounds(gt_lt_p),
     "gt": _leaf(gt_p),
     "has_key": lambda value: parse_json(value["key_p"]).map(has_key_p),
+    "items": lambda value: parse_json(value["predicate"]).map(items_p),
     "keys": lambda value: parse_json(value["predicate"]).map(keys_p),
     "values": lambda value: parse_json(value["predicate"]).map(values_p),
     "has_length": lambda value: parse_json(value["length_p"]).map(has_length_p),

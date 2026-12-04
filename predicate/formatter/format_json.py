@@ -35,6 +35,7 @@ from predicate.is_not_none_predicate import IsNotNonePredicate
 from predicate.is_same_predicate import IsSamePredicate
 from predicate.is_subclass_predicate import IsSubclassPredicate
 from predicate.is_truthy_predicate import IsTruthyPredicate
+from predicate.items_predicate import ItemsPredicate
 from predicate.juxt_predicate import JuxtPredicate
 from predicate.keys_predicate import KeysPredicate
 from predicate.le_predicate import LePredicate
@@ -158,6 +159,7 @@ _FORMATTERS: Final[Mapping[type, Formatter]] = {
     FnPredicate: _fn,
     UniquePredicate: _unique,
     HasKeyPredicate: _entry("has_key", lambda key_p: {"key_p": to_json(key_p)}),
+    ItemsPredicate: _entry("items", lambda predicate: {"predicate": to_json(predicate)}),
     KeysPredicate: _entry("keys", lambda predicate: {"predicate": to_json(predicate)}),
     ValuesPredicate: _entry("values", lambda predicate: {"predicate": to_json(predicate)}),
     HasLengthPredicate: _entry("has_length", lambda length_p: {"length_p": to_json(length_p)}),

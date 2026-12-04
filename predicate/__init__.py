@@ -36,6 +36,7 @@ from predicate.generator.generate_false import generate_false
 from predicate.generator.generate_true import generate_true
 from predicate.gt_predicate import gt_p, pos_p
 from predicate.has_key_predicate import has_key_p
+from predicate.items_predicate import has_item_p, has_items_p, is_sub_dict_of_p, is_super_dict_of_p, items_p
 from predicate.keys_predicate import (
     has_any_key_p,
     has_keys_p,
@@ -254,6 +255,11 @@ __all__ = [
     "gt_p",
     "has_key_p",
     "has_any_key_p",
+    "has_item_p",
+    "has_items_p",
+    "is_sub_dict_of_p",
+    "is_super_dict_of_p",
+    "items_p",
     "has_keys_p",
     "keys_p",
     "only_keys_p",

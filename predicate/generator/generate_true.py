@@ -201,6 +201,7 @@ from predicate.is_regex_predicate import IsRegexPredicate
 from predicate.is_same_predicate import IsSamePredicate
 from predicate.is_subclass_predicate import IsSubclassPredicate
 from predicate.is_truthy_predicate import IsTruthyPredicate
+from predicate.items_predicate import ItemsPredicate
 from predicate.juxt_predicate import JuxtPredicate
 from predicate.keys_predicate import KeysPredicate
 from predicate.le_predicate import LePredicate
@@ -499,6 +500,17 @@ def generate_is_close_p(predicate: IsClosePredicate[Any]) -> Iterator[Any]:
 def generate_has_key(predicate: HasKeyPredicate[Any]) -> Iterator[Any]:
     keys = generate_true(predicate.key_p)
     yield from (d | {key: v} for d, v, key in zip(random_dicts(), random_anys(), keys, strict=False))
+
+
+@generate_true.register(ItemsPredicate)
+def generate_items(predicate: ItemsPredicate[Any]) -> Iterator[Any]:
+    # Keep the (key, value) pairs of the collections the inner predicate generates; verify, as other elements are dropped
+    candidates = (
+        {e[0]: e[1] for e in items if isinstance(e, tuple) and len(e) == 2 and isinstance(e[0], Hashable)}
+        for items in islice(generate_true(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(items, Iterable)
+    )
+    yield from (d for d in candidates if predicate(d))
 
 
 @generate_true.register(KeysPredicate)

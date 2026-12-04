@@ -38,6 +38,7 @@ from predicate import (
     is_superset_p,
     is_truthy_p,
     is_tuple_of_p,
+    items_p,
     juxt_p,
     keys_p,
     le_p,
@@ -198,6 +199,10 @@ def test_format_yaml_juxt():
 def test_format_yaml_keys_values():
     assert parsed(keys_p(eq_p("a"))) == to_json(keys_p(eq_p("a")))
     assert parsed(values_p(eq_p("a"))) == to_json(values_p(eq_p("a")))
+
+
+def test_format_yaml_items():
+    assert parsed(items_p(eq_p("a"))) == to_json(items_p(eq_p("a")))
 
 
 def test_format_yaml_has_key():

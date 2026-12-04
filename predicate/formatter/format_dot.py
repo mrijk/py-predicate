@@ -40,6 +40,7 @@ from predicate.is_not_none_predicate import IsNotNonePredicate
 from predicate.is_same_predicate import IsSamePredicate
 from predicate.is_subclass_predicate import IsSubclassPredicate
 from predicate.is_truthy_predicate import IsTruthyPredicate
+from predicate.items_predicate import ItemsPredicate
 from predicate.juxt_predicate import JuxtPredicate
 from predicate.keys_predicate import KeysPredicate
 from predicate.lazy_predicate import LazyPredicate, find_predicate_by_ref
@@ -264,6 +265,7 @@ _FORMATTERS: Final[Mapping[type, Formatter]] = {
     FnPredicate: _leaf("fn", lambda predicate_fn, *_: f"fn: {predicate_fn.__code__.co_name}"),
     UniquePredicate: _unique,
     HasKeyPredicate: _unary("has_key", "has_key"),
+    ItemsPredicate: _unary("items", "items"),
     KeysPredicate: _unary("keys", "keys"),
     ValuesPredicate: _unary("values", "values"),
     HasLengthPredicate: _unary("has_length", "has_length"),

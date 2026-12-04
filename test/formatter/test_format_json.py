@@ -41,6 +41,7 @@ from predicate import (
     is_superset_p,
     is_truthy_p,
     is_tuple_of_p,
+    items_p,
     juxt_p,
     keys_p,
     le_p,
@@ -340,6 +341,10 @@ def test_format_json_has_key():
 def test_format_json_keys_values():
     assert to_json(keys_p(eq_p("a"))) == {"keys": {"predicate": {"eq": {"v": "a"}}}}
     assert to_json(values_p(eq_p("a"))) == {"values": {"predicate": {"eq": {"v": "a"}}}}
+
+
+def test_format_json_items():
+    assert to_json(items_p(eq_p("a"))) == {"items": {"predicate": {"eq": {"v": "a"}}}}
 
 
 def test_format_json_regex():

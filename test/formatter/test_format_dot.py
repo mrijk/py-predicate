@@ -36,6 +36,7 @@ from predicate import (
     is_subclass_p,
     is_truthy_p,
     is_tuple_of_p,
+    items_p,
     keys_p,
     lazy_p,
     le_p,
@@ -378,6 +379,10 @@ def test_format_dot_has_key():
 def test_format_dot_keys_values():
     assert to_dot(keys_p(eq_p("a")))
     assert to_dot(values_p(eq_p("a")))
+
+
+def test_format_dot_items():
+    assert to_dot(items_p(eq_p("a")))
 
 
 def test_format_dot_has_length():
