@@ -203,3 +203,10 @@ def multiset_subset_p[T](v: Iterable[T] | Mapping[T, int]) -> MultisetSubsetPred
 def is_partition_of_p[T](v: AbstractSet[T]) -> IsPartitionOfPredicate[T]:
     """Return True if the value is a collection of non-empty, pairwise disjoint sets whose union equals v."""
     return IsPartitionOfPredicate(v)
+
+
+is_proper_subset_p = is_real_subset_p
+"""Alias of is_real_subset_p, using the standard mathematical name."""
+
+is_proper_superset_p = is_real_superset_p
+"""Alias of is_real_superset_p, using the standard mathematical name."""

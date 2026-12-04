@@ -87,6 +87,19 @@ Return True if the value is a real superset, otherwise False.
     assert super_123({1, 2, 3, 4})
 
 
+is_proper_subset_p, is_proper_superset_p
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Aliases of ``is_real_subset_p`` and ``is_real_superset_p``, using the standard mathematical names.
+
+.. code-block:: python
+
+    from predicate import is_proper_subset_p, is_proper_superset_p
+
+    assert is_proper_subset_p({1, 2, 3})({1, 2})
+    assert not is_proper_subset_p({1, 2, 3})({1, 2, 3})
+    assert is_proper_superset_p({1, 2, 3})({1, 2, 3, 4})
+
+
 not_in_p
 ~~~~~~~~
 Return True if the values are not in the container, otherwise False.
@@ -99,6 +112,18 @@ Return True if the values are not in the container, otherwise False.
 
     assert not_in_123(0)
     assert not not_in_123(1)
+
+
+is_singleton_p
+~~~~~~~~~~~~~~
+Return True if the value has exactly one element, e.g. a set with a single member.
+
+.. code-block:: python
+
+    from predicate import is_singleton_p
+
+    assert is_singleton_p({1})
+    assert not is_singleton_p({1, 2})
 
 
 is_set_like_p

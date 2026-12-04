@@ -47,7 +47,7 @@ from predicate.keys_predicate import (
     same_keys_as_p,
 )
 from predicate.values_predicate import all_values_p, has_unique_values_p, has_value_p, values_p
-from predicate.has_length_predicate import has_length_p, is_empty_p, is_not_empty_p
+from predicate.has_length_predicate import has_length_p, is_empty_p, is_not_empty_p, is_singleton_p
 from predicate.has_path_predicate import has_path_p
 from predicate.implements_protocol_predicate import implements_protocol_p
 from predicate.implies_predicate import implies_p
@@ -167,6 +167,8 @@ from predicate.set_predicates import (
     equals_set_p,
     intersects_p,
     is_partition_of_p,
+    is_proper_subset_p,
+    is_proper_superset_p,
     is_real_subset_p,
     is_real_superset_p,
     is_subset_p,
@@ -364,6 +366,7 @@ __all__ = [
     "is_normal_p",
     "is_none_p",
     "is_not_empty_p",
+    "is_singleton_p",
     "is_not_none_p",
     "is_numeric_p",
     "is_number_p",
@@ -375,6 +378,8 @@ __all__ = [
     "is_printable_p",
     "is_protocol_p",
     "is_range_p",
+    "is_proper_subset_p",
+    "is_proper_superset_p",
     "is_real_subset_p",
     "is_real_superset_p",
     "is_sequence_p",

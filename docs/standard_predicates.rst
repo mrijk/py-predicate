@@ -974,6 +974,20 @@ This predicate tests if an iterable is not empty.
     assert not is_not_empty_p([])
     assert not is_not_empty_p("")
 
+is_singleton_p
+--------------
+
+This predicate tests if an iterable has exactly one element.
+
+.. code-block:: python
+
+    from predicate import is_singleton_p
+
+    assert is_singleton_p([1])
+    assert is_singleton_p({"a"})
+    assert not is_singleton_p([])
+    assert not is_singleton_p([1, 2])
+
 is_number_p
 -----------
 

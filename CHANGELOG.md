@@ -19,6 +19,8 @@ Features:
 - new predicate calls_p(name) checks if a function calls a function or method by that name (#403)
 - new predicates uses_global_p(name) and has_docstring_p (#403)
 - new predicates is_set_like_p, intersection_p, union_p, difference_p, symmetric_difference_p, equals_set_p, multiset_subset_p and is_partition_of_p for sets (#411)
+- new predicates is_proper_subset_p and is_proper_superset_p, aliases of is_real_subset_p and is_real_superset_p (#411)
+- new predicate is_singleton_p tests if an iterable has exactly one element (#411)
 - exercise supports `snapshot` for callable classes: `fn` and `fn_p` receive `old`, as for functions
 
 Changes:
