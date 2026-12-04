@@ -14,8 +14,8 @@ class KeysPredicate[T](Predicate[T]):
     predicate: Predicate[Any]
 
     @override
-    def __call__(self, v: Mapping[Any, Any]) -> bool:
-        return self.predicate(v.keys())
+    def __call__(self, v: Any) -> bool:
+        return isinstance(v, Mapping) and self.predicate(v.keys())
 
     @override
     @property
@@ -27,7 +27,9 @@ class KeysPredicate[T](Predicate[T]):
         return f"keys_p({self.predicate!r})"
 
     @override
-    def explain_failure(self, v: Mapping[Any, Any]) -> Explanation:
+    def explain_failure(self, v: Any) -> Explanation:
+        if not isinstance(v, Mapping):
+            return {"reason": f"{v} is not an instance of a Mapping"}
         return {"reason": f"Keys {list(v.keys())} do not satisfy {self.predicate!r}"}
 
 

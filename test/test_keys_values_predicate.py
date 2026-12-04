@@ -153,3 +153,10 @@ def test_generate_items():
     for pred in (has_items_p({"a": 1, "b": 2}), is_sub_dict_of_p({"a": 1, "b": 2})):
         assert take(5, generate_true(pred)) and all(pred(v) for v in take(5, generate_true(pred)))
         assert take(5, generate_false(pred)) and all(not pred(v) for v in take(5, generate_false(pred)))
+
+
+def test_non_mapping_is_false():
+    for pred in (keys_p(is_subset_p({1})), values_p(all_p(is_int_p)), items_p(is_subset_p({(1, 1)}))):
+        assert not pred([1])
+        assert not pred(None)
+        assert "not an instance of a Mapping" in explain(pred, [1])["reason"]
