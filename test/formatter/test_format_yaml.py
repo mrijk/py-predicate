@@ -1,5 +1,6 @@
 from typing import Any
 
+import pytest
 import yaml
 
 from predicate import (
@@ -8,7 +9,9 @@ from predicate import (
     always_true_p,
     any_p,
     count_p,
+    difference_p,
     eq_p,
+    equals_set_p,
     exactly_n,
     fn_p,
     ge_le_p,
@@ -22,13 +25,16 @@ from predicate import (
     has_path_p,
     implies_p,
     in_p,
+    intersection_p,
     is_dict_of_p,
+    is_empty_p,
     is_falsy_p,
     is_instance_p,
     is_int_p,
     is_list_of_p,
     is_none_p,
     is_not_none_p,
+    is_partition_of_p,
     is_real_subset_p,
     is_real_superset_p,
     is_set_of_p,
@@ -44,13 +50,16 @@ from predicate import (
     le_p,
     lt_p,
     match_p,
+    multiset_subset_p,
     ne_p,
     not_in_p,
     optional,
     regex_p,
+    symmetric_difference_p,
     tee_p,
     to_json,
     to_yaml,
+    union_p,
     values_p,
 )
 from predicate.is_same_predicate import is_same_p
@@ -263,6 +272,22 @@ def test_format_yaml_is_subclass_union():
 
 def test_format_yaml_is_subset():
     assert parsed(is_subset_p({1, 2, 3})) == to_json(is_subset_p({1, 2, 3}))
+
+
+@pytest.mark.parametrize(
+    "predicate",
+    [
+        intersection_p({1, 2, 3}, is_empty_p),
+        union_p({1, 2, 3}, is_empty_p),
+        difference_p({1, 2, 3}, is_empty_p),
+        symmetric_difference_p({1, 2, 3}, is_empty_p),
+        equals_set_p({1, 2, 3}),
+        is_partition_of_p({1, 2, 3}),
+        multiset_subset_p("aab"),
+    ],
+)
+def test_format_yaml_set_operations(predicate):
+    assert parsed(predicate) == to_json(predicate)
 
 
 def test_format_yaml_is_real_subset():

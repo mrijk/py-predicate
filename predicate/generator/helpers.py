@@ -13,6 +13,7 @@ import sys
 import types
 from collections import Counter, namedtuple
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
 from enum import Enum, Flag
@@ -27,7 +28,7 @@ from time import gmtime, struct_time
 from typing import Annotated, Any, Final, ForwardRef, Literal, Protocol, runtime_checkable
 from uuid import UUID, uuid4
 
-from more_itertools import interleave, random_permutation, repeatfunc, take, unique_everseen
+from more_itertools import first, interleave, random_permutation, repeatfunc, roundrobin, take, unique_everseen
 
 from predicate.and_predicate import AndPredicate
 from predicate.eq_predicate import EqPredicate, eq_p
@@ -267,6 +268,81 @@ def random_sets(length_p: Predicate[Any] = default_length_p, value_p: Predicate[
     # ponytail: stops when value_p can't give that many distinct values (e.g. 3 bools), so it can't hang
     candidates = ((length, set(take(length, generate_true(value_p)))) for length in random_lengths(length_p))
     yield from (result for _, result in satisfying(candidates, lambda c: len(c[1]) == c[0], FILTER_ATTEMPTS))
+
+
+def _random_subset(v: AbstractSet[Any]) -> set[Any]:
+    chance = random.random()
+    return {element for element in v if random.random() < chance}
+
+
+def random_sets_around(v: AbstractSet[Any]) -> Iterator[set[Any]]:
+    """Random sets built from a subset of v and elements outside v, so they overlap v in every possible way."""
+    subsets = chain((set(), set(v)), repeatfunc(_random_subset, None, v))
+    yield from (subset | (extra - v) for subset, extra in zip(subsets, random_sets(), strict=False))
+
+
+def _as_sets(value: Any) -> list[set[Any]]:
+    try:
+        return [set(value)]
+    except TypeError:  # not iterable, or unhashable elements
+        return []
+
+
+def set_operation_candidates(v: AbstractSet[Any], results: Iterator[Any]) -> Iterator[set[Any]]:
+    """Candidate inputs for a set operation with v, given values (results) wanted from that operation.
+
+    For each wanted result r, one of r, r | v, r - v and r ^ v is an input that gives r back for union,
+    intersection, difference and symmetric difference. Random sets around v are mixed in.
+    """
+    seeds = (c for r in results for s in _as_sets(r) for c in (s, s | v, s - v, s ^ v))
+    yield from roundrobin(random_sets_around(v), seeds)
+
+
+def random_equal_sets(v: AbstractSet[Any]) -> Iterator[Any]:
+    """Generate collections that equal v as a set: set, frozenset, list or tuple, shuffled and with duplicates."""
+    elements = list(v)
+
+    def collection() -> Any:
+        duplicates = random.choices(elements, k=random.randint(0, 2)) if elements else []
+        return random.choice((set, frozenset, list, tuple))([*random_permutation(elements), *duplicates])
+
+    yield set(v)
+    yield from repeatfunc(collection)
+
+
+def random_counters_around(v: Counter[Any]) -> Iterator[Counter[Any]]:
+    """Random counters close to v: counts up to those of v, sometimes more, and sometimes an extra element."""
+
+    def counter() -> Counter[Any]:
+        slack = random.choice((0, 0, 1))
+        counts = Counter({element: random.randint(0, n + slack) for element, n in v.items()})
+        return counts + Counter({random.choice(range(-5, 5)): 1} if slack else {})
+
+    yield from repeatfunc(counter)
+
+
+def random_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]:
+    """Random partitions of v: non-empty, disjoint blocks whose union is v."""
+
+    def partition() -> list[frozenset[Any]]:
+        blocks: list[set[Any]] = [set() for _ in range(random.randint(1, max(len(v), 1)))]
+        for element in v:
+            random.choice(blocks).add(element)
+        return [frozenset(block) for block in blocks if block]
+
+    yield from repeatfunc(partition)
+
+
+def random_non_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]:
+    """Generate near-partitions of v: with an empty block, a repeated block, a missing element or an extra element."""
+    foreign = first(element for element in count() if element not in v)
+
+    def spoil(partition: list[frozenset[Any]]) -> list[frozenset[Any]]:
+        spoiled = [[*partition, frozenset()], [*partition, frozenset({foreign})]]
+        spoiled += [[*partition, partition[0]], partition[1:]] if partition else []
+        return random.choice(spoiled)
+
+    yield from (spoil(partition) for partition in random_partitions(v))
 
 
 def random_frozensets(

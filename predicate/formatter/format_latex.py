@@ -37,12 +37,21 @@ from predicate.predicate import Predicate
 from predicate.range_predicate import GeLePredicate, GeLtPredicate, GtLePredicate, GtLtPredicate
 from predicate.reduce_predicate import ReducePredicate
 from predicate.result import Error, Ok, Result, sequence, unwrap
+from predicate.set_operation_predicates import (
+    DifferencePredicate,
+    IntersectionPredicate,
+    SymmetricDifferencePredicate,
+    UnionPredicate,
+)
 from predicate.set_predicates import (
+    EqualsSetPredicate,
     IntersectsPredicate,
+    IsPartitionOfPredicate,
     IsRealSubsetPredicate,
     IsRealSupersetPredicate,
     IsSubsetPredicate,
     IsSupersetPredicate,
+    MultisetSubsetPredicate,
 )
 from predicate.xor_predicate import XorPredicate
 
@@ -84,6 +93,13 @@ def _between(lower_symbol: str, upper_symbol: str) -> Formatter:
 
 def _set_operation(symbol: str, suffix: str = "") -> Formatter:
     return lambda parameter, v: Ok(f"{parameter} {symbol} {set_to_latex_set(v)}{suffix}")
+
+
+def _apply_to_result(symbol: str) -> Formatter:
+    """Format the inner predicate over the result of the set operation, e.g. |(x ∩ S)| = 0."""
+    return lambda parameter, v, predicate: latex_result(
+        predicate, parameter=f"({parameter} {symbol} {set_to_latex_set(v)})"
+    )
 
 
 def _in_set(symbol: str) -> Formatter:
@@ -152,6 +168,15 @@ _FORMATTERS: Final[Mapping[type, Formatter]] = {
     ImpliesPredicate: lambda _parameter, p: latex_result(p).map(lambda inner: f"p \\implies {inner}"),
     InPredicate: _in_set("\\in"),
     IntersectsPredicate: _set_operation("\\cap", " \\neq \\emptyset"),
+    IntersectionPredicate: _apply_to_result("\\cap"),
+    UnionPredicate: _apply_to_result("\\cup"),
+    DifferencePredicate: _apply_to_result("\\setminus"),
+    SymmetricDifferencePredicate: _apply_to_result("\\triangle"),
+    EqualsSetPredicate: lambda parameter, v: Ok(f"\\text{{set}}({parameter}) = {set_to_latex_set(v)}"),
+    IsPartitionOfPredicate: lambda parameter, v: Ok(f"{parameter} \\text{{ partitions }} {set_to_latex_set(v)}"),
+    MultisetSubsetPredicate: lambda parameter, v: Ok(
+        f"\\text{{multiset}}({parameter}) \\subseteq {set_to_latex_set(v.elements())}"
+    ),
     IsRealSubsetPredicate: _set_operation("\\subseteq"),
     IsSubsetPredicate: _set_operation("\\subset"),
     IsRealSupersetPredicate: _set_operation("\\supseteq"),

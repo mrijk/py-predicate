@@ -64,12 +64,21 @@ from predicate.repeat_predicate import RepeatPredicate
 from predicate.result import Error, Ok, Result, unwrap
 from predicate.root_predicate import RootPredicate, find_root_predicate
 from predicate.set_of_predicate import SetOfPredicate
+from predicate.set_operation_predicates import (
+    DifferencePredicate,
+    IntersectionPredicate,
+    SymmetricDifferencePredicate,
+    UnionPredicate,
+)
 from predicate.set_predicates import (
+    EqualsSetPredicate,
     IntersectsPredicate,
+    IsPartitionOfPredicate,
     IsRealSubsetPredicate,
     IsRealSupersetPredicate,
     IsSubsetPredicate,
     IsSupersetPredicate,
+    MultisetSubsetPredicate,
 )
 from predicate.star_predicate import StarPredicate
 from predicate.tee_predicate import TeePredicate
@@ -278,6 +287,13 @@ _FORMATTERS: Final[Mapping[type, Formatter]] = {
     GtLtPredicate: _leaf("gtlt", lambda lower, upper: f"{lower} < x < {upper}"),
     InPredicate: _in_set("in", "∈"),
     IntersectsPredicate: _leaf("intersects", lambda v: f"x ∩ {set_to_str(v)} ≠ ∅"),
+    IntersectionPredicate: _unary("intersection", lambda v: f"x ∩ {set_to_str(v)}"),
+    UnionPredicate: _unary("union", lambda v: f"x ∪ {set_to_str(v)}"),
+    DifferencePredicate: _unary("difference", lambda v: f"x ∖ {set_to_str(v)}"),
+    SymmetricDifferencePredicate: _unary("symmetric_difference", lambda v: f"x △ {set_to_str(v)}"),
+    EqualsSetPredicate: _leaf("equals_set", lambda v: f"set(x) = {set_to_str(v)}"),
+    IsPartitionOfPredicate: _leaf("is_partition_of", lambda v: f"x partitions {set_to_str(v)}"),
+    MultisetSubsetPredicate: _leaf("multiset_subset", lambda v: f"multiset(x) ⊆ {dict(v)}"),
     IsClosePredicate: _leaf(
         "is_close", lambda target, rel_tol, abs_tol: f"x ≈ {target!r}\nrel={rel_tol}, abs={abs_tol}"
     ),

@@ -44,6 +44,7 @@ from predicate.generator.helpers import (
     generate_anys,
     ignore_unknown_kwargs,
     random_anys,
+    random_counters_around,
     random_datetimes,
     random_dicts,
     random_first_from_iterables,
@@ -54,8 +55,10 @@ from predicate.generator.helpers import (
     random_lambdas,
     random_lengths,
     random_non_hashables,
+    random_non_partitions,
     random_predicates,
     random_sets,
+    random_sets_around,
     random_strings,
     random_strings_greater,
     random_strings_lower,
@@ -64,6 +67,7 @@ from predicate.generator.helpers import (
     random_values_of_type,
     sample_optional_fields,
     satisfying,
+    set_operation_candidates,
     unused_name,
     values_or_nothing,
     with_parameters,
@@ -114,12 +118,16 @@ from predicate.regex_predicate import RegexPredicate
 from predicate.repeat_predicate import RepeatPredicate
 from predicate.same_signature_predicate import SameSignaturePredicate, same_signature_p
 from predicate.set_of_predicate import SetOfPredicate
+from predicate.set_operation_predicates import SetOperationPredicate
 from predicate.set_predicates import (
+    EqualsSetPredicate,
     IntersectsPredicate,
+    IsPartitionOfPredicate,
     IsRealSubsetPredicate,
     IsRealSupersetPredicate,
     IsSubsetPredicate,
     IsSupersetPredicate,
+    MultisetSubsetPredicate,
 )
 from predicate.spec.is_valid_spec_predicate import IsValidSpecPredicate
 from predicate.spec.spec import Spec
@@ -974,6 +982,27 @@ def generate_is_real_superset(predicate: IsRealSupersetPredicate[Any]) -> Iterat
 def generate_is_intersects(predicate: IntersectsPredicate[Any]) -> Iterator[Any]:
     yield set()  # empty set is disjoint from anything
     yield from satisfying(random_sets(), lambda s: not predicate(s), FILTER_ATTEMPTS)
+
+
+@generate_false.register(SetOperationPredicate)
+def generate_set_operation(predicate: SetOperationPredicate[Any]) -> Iterator[Any]:
+    candidates = set_operation_candidates(predicate.v, generate_false(predicate.predicate))
+    yield from satisfying(candidates, lambda s: not predicate(s), FILTER_ATTEMPTS)
+
+
+@generate_false.register(EqualsSetPredicate)
+def generate_equals_set(predicate: EqualsSetPredicate[Any]) -> Iterator[Any]:
+    yield from satisfying(random_sets_around(predicate.v), lambda s: not predicate(s), FILTER_ATTEMPTS)
+
+
+@generate_false.register(MultisetSubsetPredicate)
+def generate_multiset_subset(predicate: MultisetSubsetPredicate[Any]) -> Iterator[Any]:
+    yield from satisfying(random_counters_around(predicate.v), lambda c: not predicate(c), FILTER_ATTEMPTS)
+
+
+@generate_false.register(IsPartitionOfPredicate)
+def generate_is_partition_of(predicate: IsPartitionOfPredicate[Any]) -> Iterator[Any]:
+    yield from random_non_partitions(predicate.v)
 
 
 @generate_false.register(ReducePredicate)

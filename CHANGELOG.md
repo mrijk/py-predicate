@@ -18,6 +18,7 @@ Features:
   is_class_method_p, is_static_method_p, is_builtin_p, is_class_p and is_decorated_p (#403)
 - new predicate calls_p(name) checks if a function calls a function or method by that name (#403)
 - new predicates uses_global_p(name) and has_docstring_p (#403)
+- new predicates is_set_like_p, intersection_p, union_p, difference_p, symmetric_difference_p, equals_set_p, multiset_subset_p and is_partition_of_p for sets (#411)
 - exercise supports `snapshot` for callable classes: `fn` and `fn_p` receive `old`, as for functions
 
 Changes:
