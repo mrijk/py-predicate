@@ -205,8 +205,16 @@ def generate_eq(predicate: EqPredicate[Any]) -> Iterator[Any]:
             yield v + 1
             yield v - 1
             yield from interleave(random_ints(lower=v + 1), random_ints(upper=v - 1))
+        case set() | frozenset():
+            # Neighbours of v: one element fewer, or one more
+            yield from (type(v)(v - {element}) for element in v)
+            yield from (type(v)(v | {element}) for element in random_ints() if element not in v)
         case _:
-            yield from (value for value in random_values_of_type(klass=predicate.klass) if not predicate(value))
+            try:
+                yield from (value for value in random_values_of_type(klass=predicate.klass) if not predicate(value))
+            except ValueError:
+                # No generator for the type of v (tuple, list, dict, None, ...): any other value will do
+                yield from (value for value in random_anys() if not predicate(value))
 
 
 @generate_false.register
@@ -242,15 +250,23 @@ def generate_items(predicate: ItemsPredicate[Any]) -> Iterator[Any]:
 @generate_false.register(KeysPredicate)
 def generate_keys(predicate: KeysPredicate[Any]) -> Iterator[Any]:
     # Generate key collections for the inner predicate; the values are arbitrary
-    yield from (dict.fromkeys(keys, 0) for keys in generate_false(predicate.predicate) if isinstance(keys, Iterable))
+    candidates = (
+        dict.fromkeys(keys, 0)
+        for keys in islice(generate_false(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(keys, Iterable)
+    )
+    yield from (d for d in candidates if not predicate(d))
 
 
 @generate_false.register(ValuesPredicate)
 def generate_values(predicate: ValuesPredicate[Any]) -> Iterator[Any]:
     # Generate value collections for the inner predicate; the keys are arbitrary
-    yield from (
-        dict(enumerate(values)) for values in generate_false(predicate.predicate) if isinstance(values, Iterable)
+    candidates = (
+        dict(enumerate(values))
+        for values in islice(generate_false(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(values, Iterable)
     )
+    yield from (d for d in candidates if not predicate(d))
 
 
 @generate_false.register(HasLengthPredicate)

@@ -518,15 +518,23 @@ def generate_items(predicate: ItemsPredicate[Any]) -> Iterator[Any]:
 @generate_true.register(KeysPredicate)
 def generate_keys(predicate: KeysPredicate[Any]) -> Iterator[Any]:
     # Generate key collections for the inner predicate; the values are arbitrary
-    yield from (dict.fromkeys(keys, 0) for keys in generate_true(predicate.predicate) if isinstance(keys, Iterable))
+    candidates = (
+        dict.fromkeys(keys, 0)
+        for keys in islice(generate_true(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(keys, Iterable)
+    )
+    yield from (d for d in candidates if predicate(d))
 
 
 @generate_true.register(ValuesPredicate)
 def generate_values(predicate: ValuesPredicate[Any]) -> Iterator[Any]:
     # Generate value collections for the inner predicate; the keys are arbitrary
-    yield from (
-        dict(enumerate(values)) for values in generate_true(predicate.predicate) if isinstance(values, Iterable)
+    candidates = (
+        dict(enumerate(values))
+        for values in islice(generate_true(predicate.predicate), FILTER_ATTEMPTS)
+        if isinstance(values, Iterable)
     )
+    yield from (d for d in candidates if predicate(d))
 
 
 @generate_true.register(HasLengthPredicate)
