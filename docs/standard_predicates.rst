@@ -55,6 +55,18 @@ Uniqueness is an atomic predicate. Containment tests predicate equality and
 the optimizer leaves the predicate unchanged.
 
 
+all_values_p
+------------
+
+This predicate tests if every value of a mapping satisfies a predicate. It is ``values_p(all_p(predicate))``.
+
+.. code-block:: python
+
+    from predicate import all_values_p, is_int_p
+
+    assert all_values_p(is_int_p)({"a": 1, "b": 2})
+    assert not all_values_p(is_int_p)({"a": 1, "b": "x"})
+
 always_false_p
 --------------
 
@@ -312,6 +324,43 @@ This predicates tests for greater than a value.
     assert not gt_2(2)
     assert gt_2(3)
 
+has_any_key_p
+-------------
+
+This predicate tests if a mapping contains at least one of the given keys. It is ``keys_p(intersects_p(set(keys)))``.
+
+.. code-block:: python
+
+    from predicate import has_any_key_p
+
+    assert has_any_key_p("a", "b")({"a": 1})
+    assert not has_any_key_p("a", "b")({"c": 1})
+
+has_item_p
+----------
+
+This predicate tests if a mapping contains a key and the value of that key satisfies a predicate. It is ``has_path_p(eq_p(key), predicate)``.
+
+.. code-block:: python
+
+    from predicate import has_item_p, is_int_p
+
+    assert has_item_p("a", is_int_p)({"a": 1})
+    assert not has_item_p("a", is_int_p)({"a": "x"})
+    assert not has_item_p("a", is_int_p)({"b": 1})
+
+has_items_p
+-----------
+
+This predicate tests if a mapping contains all key-value pairs of another mapping. The values must be hashable. It is ``items_p(is_superset_p(set(mapping.items())))``.
+
+.. code-block:: python
+
+    from predicate import has_items_p
+
+    assert has_items_p({"a": 1})({"a": 1, "b": 2})
+    assert not has_items_p({"a": 1})({"a": 2})
+
 has_key_p
 ---------
 
@@ -326,6 +375,18 @@ See :doc:`has_key_p` for full documentation and examples.
 
     assert has_name({"name": "Alice"})
     assert not has_name({"age": 30})
+
+has_keys_p
+----------
+
+This predicate tests if a mapping contains all of the given keys, and possibly more. It is ``keys_p(is_superset_p(set(keys)))``.
+
+.. code-block:: python
+
+    from predicate import has_keys_p
+
+    assert has_keys_p("a", "b")({"a": 1, "b": 2, "c": 3})
+    assert not has_keys_p("a", "b")({"a": 1})
 
 has_length_p
 ------------
@@ -357,6 +418,30 @@ This predicate tests if a nested mapping contains a path where each step's key s
     assert has_user_name({"user": {"name": "Alice"}})
     assert not has_user_name({"user": {"age": 30}})
     assert not has_user_name({"name": "Alice"})
+
+has_unique_values_p
+-------------------
+
+This predicate tests if a mapping has no duplicate values. It is ``values_p(unique_p)``, so the values must be hashable.
+
+.. code-block:: python
+
+    from predicate import has_unique_values_p
+
+    assert has_unique_values_p()({"a": 1, "b": 2})
+    assert not has_unique_values_p()({"a": 1, "b": 1})
+
+has_value_p
+-----------
+
+This predicate tests if at least one value of a mapping satisfies a predicate. It is ``values_p(any_p(predicate))``.
+
+.. code-block:: python
+
+    from predicate import has_value_p, is_int_p
+
+    assert has_value_p(is_int_p)({"a": "x", "b": 1})
+    assert not has_value_p(is_int_p)({"a": "x"})
 
 implements_protocol_p
 ---------------------
@@ -501,6 +586,19 @@ This predicate tests if the value is of type ``Container``.
     assert is_container_p("one")  # a string is also a container!
 
 
+is_counter_p
+------------
+
+This predicate tests if the value is a ``collections.Counter``.
+
+.. code-block:: python
+
+    from collections import Counter
+    from predicate import is_counter_p
+
+    assert is_counter_p(Counter("aab"))
+    assert not is_counter_p({"a": 2})
+
 is_date_p
 ---------
 
@@ -529,6 +627,19 @@ This predicate tests if the value is of type ``datetime``.
     from predicate import is_datetime_p
 
     assert is_datetime_p(datetime.now())
+
+is_defaultdict_p
+----------------
+
+This predicate tests if the value is a ``collections.defaultdict``.
+
+.. code-block:: python
+
+    from collections import defaultdict
+    from predicate import is_defaultdict_p
+
+    assert is_defaultdict_p(defaultdict(int))
+    assert not is_defaultdict_p({})
 
 is_dict_p
 ---------
@@ -1018,6 +1129,19 @@ This predicate tests if an integer is odd.
     assert is_odd_p(7)
     assert not is_odd_p(4)
 
+is_ordered_dict_p
+-----------------
+
+This predicate tests if the value is a ``collections.OrderedDict``.
+
+.. code-block:: python
+
+    from collections import OrderedDict
+    from predicate import is_ordered_dict_p
+
+    assert is_ordered_dict_p(OrderedDict())
+    assert not is_ordered_dict_p({})
+
 is_path_p
 ---------
 
@@ -1338,6 +1462,18 @@ This predicate tests if the value is of type ``str``.
     assert not is_str_p(3.14)
     assert is_str_p("foo")
 
+is_sub_dict_of_p
+----------------
+
+This predicate tests if all items of a mapping are items of another mapping. This is the dict version of ``is_subset_p``. The values must be hashable. It is ``items_p(is_subset_p(set(other.items())))``.
+
+.. code-block:: python
+
+    from predicate import is_sub_dict_of_p
+
+    assert is_sub_dict_of_p({"a": 1, "b": 2})({"a": 1})
+    assert not is_sub_dict_of_p({"a": 1})({"a": 1, "c": 3})
+
 is_subclass_p
 -------------
 
@@ -1365,6 +1501,18 @@ This predicate tests if the value is a subnormal float: non-zero, but smaller in
     assert is_subnormal_p(5e-324)
     assert not is_subnormal_p(0.0)
     assert not is_subnormal_p(1.0)
+
+is_super_dict_of_p
+------------------
+
+This predicate tests if a mapping contains all items of another mapping. This is the dict version of ``is_superset_p``, and the same as ``has_items_p``.
+
+.. code-block:: python
+
+    from predicate import is_super_dict_of_p
+
+    assert is_super_dict_of_p({"a": 1})({"a": 1, "b": 2})
+    assert not is_super_dict_of_p({"a": 1})({"b": 2})
 
 is_template_p
 -------------
@@ -1465,6 +1613,20 @@ This predicate tests if the value is of type ``UUID``.
     assert is_uuid_p(UUID("12345678-1234-5678-1234-567812345678"))
     assert not is_uuid_p("12345678-1234-5678-1234-567812345678")
 
+items_p
+-------
+
+This predicate applies a predicate to the items of a mapping, as a collection of ``(key, value)`` pairs. A value that is not a mapping gives False.
+
+.. code-block:: python
+
+    from predicate import is_superset_p, items_p
+
+    has_a_1 = items_p(is_superset_p({("a", 1)}))
+
+    assert has_a_1({"a": 1, "b": 2})
+    assert not has_a_1({"a": 2})
+
 juxt_p
 ------
 
@@ -1508,6 +1670,20 @@ same input in a single predicate:
         [1, 0, 2, 0, 3, 0]
     )  # all ints and 3 zeros → both True, so one_true fails
 
+
+keys_p
+------
+
+This predicate applies a predicate to the keys of a mapping. The keys behave like a set, so set predicates such as ``is_subset_p``, ``is_superset_p``, ``intersects_p`` and ``eq_p`` work. A value that is not a mapping gives False.
+
+.. code-block:: python
+
+    from predicate import is_subset_p, keys_p
+
+    only_a_and_b = keys_p(is_subset_p({"a", "b"}))
+
+    assert only_a_and_b({"a": 1})
+    assert not only_a_and_b({"c": 1})
 
 le_p
 ----
@@ -1581,6 +1757,33 @@ This predicate tests if a number is negative (strictly less than zero).
     assert neg_p(-1)
     assert not neg_p(0)
     assert not neg_p(1)
+
+only_keys_p
+-----------
+
+This predicate tests if a mapping contains no keys other than the given ones. It is ``keys_p(is_subset_p(set(keys)))``.
+
+.. code-block:: python
+
+    from predicate import only_keys_p
+
+    assert only_keys_p("a", "b")({"a": 1})
+    assert not only_keys_p("a", "b")({"a": 1, "c": 2})
+
+optional_keys_p
+---------------
+
+This predicate is ``required_keys_p`` with the optional keys as the positional arguments, and the required keys as the ``required`` argument.
+
+.. code-block:: python
+
+    from predicate import optional_keys_p
+
+    predicate = optional_keys_p("b", required=("a",))
+
+    assert predicate({"a": 1})
+    assert predicate({"a": 1, "b": 2})
+    assert not predicate({"b": 2})
 
 pos_p
 -----
@@ -1754,6 +1957,34 @@ This predicate tests if a string matches a regular expression pattern.
     assert is_phone("555-1234")
     assert not is_phone("hello")
 
+required_keys_p
+---------------
+
+This predicate models a ``TypedDict``: a mapping must have all required keys, and may have the optional keys, but no other keys. It is ``keys_p(is_superset_p(required) & is_subset_p(required | optional))``.
+
+.. code-block:: python
+
+    from predicate import required_keys_p
+
+    predicate = required_keys_p("a", optional=("b",))
+
+    assert predicate({"a": 1})
+    assert predicate({"a": 1, "b": 2})
+    assert not predicate({"b": 2})
+    assert not predicate({"a": 1, "c": 3})
+
+same_keys_as_p
+--------------
+
+This predicate tests if a mapping has exactly the keys of another mapping. The keys are taken when the predicate is created.
+
+.. code-block:: python
+
+    from predicate import same_keys_as_p
+
+    assert same_keys_as_p({"a": 1, "b": 2})({"b": 0, "a": 0})
+    assert not same_keys_as_p({"a": 1})({"a": 1, "b": 2})
+
 same_signature_p
 ----------------
 
@@ -1809,6 +2040,20 @@ Predicate that always returns True, but is useful for handling side-effects.
     all_lt_2 = all_p(log | lt_p(2))
 
 
+values_p
+--------
+
+This predicate applies a predicate to the values of a mapping, as a list. A value that is not a mapping gives False.
+
+.. code-block:: python
+
+    from predicate import all_p, is_int_p, values_p
+
+    all_ints = values_p(all_p(is_int_p))
+
+    assert all_ints({"a": 1, "b": 2})
+    assert not all_ints({"a": 1, "b": "x"})
+
 zero_p
 ------
 
@@ -1819,3 +2064,48 @@ Returns True of the value is zero, otherwise False.
     from predicate import zero_p
 
     assert zero_p(0)
+
+Recipes for dicts
+-----------------
+
+These are built from existing predicates, so they have no predicate of their own.
+
+A flat or nested dict, using ``depth_le_p`` and ``depth_ge_p``. The depth counts the level of the values, so ``{"a": 1}``
+has depth 2. An empty dict or list as a value does not count as a level, and tuples and sets are not followed.
+
+.. code-block:: python
+
+    from predicate import is_dict_p
+    from predicate.standard_predicates import depth_ge_p, depth_le_p
+
+    is_flat = is_dict_p & depth_le_p(2)
+    is_nested = is_dict_p & depth_ge_p(3)
+
+    assert is_flat({"a": 1})
+    assert is_nested({"a": {"b": 1}})
+
+A dependency between keys, as "not A or B". Note that ``implies_p`` is not used here: it tests if one *predicate* implies
+another, not if a value satisfies an implication.
+
+.. code-block:: python
+
+    from predicate import eq_p, has_key_p
+
+    # if there is a "city", there must be a "country" as well
+    city_needs_country = ~has_key_p(eq_p("city")) | has_key_p(eq_p("country"))
+
+    assert city_needs_country({"city": "Paris", "country": "France"})
+    assert not city_needs_country({"city": "Paris"})
+
+A dict with only string keys, using ``is_dict_of_p``.
+
+.. code-block:: python
+
+    from predicate import always_true_p, is_dict_of_p, is_str_p
+
+    only_str_keys = is_dict_of_p((is_str_p, always_true_p))
+
+    assert only_str_keys({"a": 1})
+    assert not only_str_keys({1: "a"})
+
+A ``TypedDict`` can be checked with ``is_struct_p``, which also rejects unknown keys.
