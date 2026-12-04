@@ -328,10 +328,10 @@ def _render_lazy_references(dot: Digraph, node_predicate_mapping: Mapping[str, P
         match predicate:
             case LazyPredicate() if reference := find_predicate_by_ref(frame, predicate.ref):
                 add_dashed_line(node, reference)
-            case RootPredicate() if root := find_root_predicate(frame, predicate):
-                add_dashed_line(node, root)
-            case ThisPredicate() if this := find_this_predicate(frame, predicate):
-                add_dashed_line(node, this)
+            case RootPredicate():
+                add_dashed_line(node, unwrap(find_root_predicate(frame, predicate)))
+            case ThisPredicate():
+                add_dashed_line(node, unwrap(find_this_predicate(frame, predicate)))
 
 
 def _render_original(dot: Digraph, predicate: Predicate[Any], node_nr: Iterator[int]) -> Result[None, ValueError]:

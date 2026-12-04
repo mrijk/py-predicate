@@ -15,7 +15,7 @@ from predicate.coverage.purity import (
     count_flaky,
     exercisable_percentage,
     failed_only,
-    percentage,
+    pure_percentage,
     summarize,
     summarize_exercise,
 )
@@ -91,7 +91,7 @@ def _exit_on_failed_gates(failures: Sequence[str]) -> None:
 
 def _summary(modules: Sequence[ModuleInfo], exercise: bool) -> dict[str, Any]:
     summary = summarize(modules)
-    result: dict[str, Any] = {**summary, "pure_percentage": percentage(summary["pure"], summary["total"])}
+    result: dict[str, Any] = summary | {"pure_percentage": pure_percentage(modules)}
     if exercise:
         result |= {
             "exercise": summarize_exercise(modules),
@@ -102,8 +102,7 @@ def _summary(modules: Sequence[ModuleInfo], exercise: bool) -> dict[str, Any]:
 
 
 def _gate_failures(modules: Sequence[ModuleInfo], min_pure: float | None, min_exercisable: float | None) -> list[str]:
-    summary = summarize(modules)
-    pure = percentage(summary["pure"], summary["total"])
+    pure = pure_percentage(modules)
     exercisable = exercisable_percentage(modules)
     return [
         message
@@ -120,9 +119,8 @@ def _gate_failures(modules: Sequence[ModuleInfo], min_pure: float | None, min_ex
 
 def _report(modules: Sequence[ModuleInfo], shown: Sequence[ModuleInfo], exercise: bool) -> None:
     summary = summarize(modules)
-    total = summary["total"]
-    pure = percentage(summary["pure"], total)
-    typer.echo(f"{summary['pure']}/{total} public functions pure ({pure:.0f}%), {summary['impure']} impure")
+    pure = pure_percentage(modules)
+    typer.echo(f"{summary['pure']}/{summary['total']} public functions pure ({pure:.0f}%), {summary['impure']} impure")
     if exercise:
         typer.echo(f"exercise: {summarize_exercise(modules)}, {count_flaky(modules)} flaky")
     typer.echo("by package:")

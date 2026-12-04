@@ -9,6 +9,8 @@ from pathlib import Path
 from types import ModuleType
 from typing import Annotated, Any, NotRequired, Required, TypedDict, cast
 
+from more_itertools import takewhile_inclusive
+
 from predicate.coverage.sandbox import exercise_sandboxed
 from predicate.ge_predicate import ge_p
 from predicate.is_pure_predicate import find_impurity
@@ -65,7 +67,7 @@ def _package_name(file: Path) -> tuple[Path, str] | None:
     return directory, ".".join(packages if file.stem == "__init__" else [*packages, file.stem])
 
 
-def _load(file: Path) -> ModuleType:
+def load_module(file: Path) -> ModuleType:
     if (package := _package_name(file)) is not None:  # imported by name, so relative imports work
         root, name = package
         if str(root) not in sys.path:
@@ -105,7 +107,7 @@ def _function_entry(name: str, fn: Any) -> FunctionInfo:
 
 def _analyze_file(file: Path) -> ModuleInfo:
     try:
-        module = _load(file)
+        module = load_module(file)
     except BaseException as e:  # noqa: BLE001 - importing user code can fail in any way
         return ModuleInfo(path=str(file), file_name=file.name, error=f"{type(e).__name__}: {e}", functions=[])
     functions = [_function_entry(name, fn) for name, fn in _public_functions(module)]
@@ -114,11 +116,13 @@ def _analyze_file(file: Path) -> ModuleInfo:
 
 def _exercise_repeated(file: Path, name: str, calls: int, timeout: float, runs: int) -> ExerciseResult:
     """Exercise a function `runs` times with fresh random inputs; differing statuses make the result flaky."""
-    results = []
-    for _ in range(runs):
-        results.append(exercise_sandboxed(file, name, calls, timeout))
-        if results[-1]["status"] == "not-exercisable":  # decided by the signature, repeating can't change it
-            break
+    # not-exercisable is decided by the signature, repeating can't change it
+    results = list(
+        takewhile_inclusive(
+            lambda r: r["status"] != "not-exercisable",
+            (exercise_sandboxed(file, name, calls, timeout) for _ in range(runs)),
+        )
+    )
     statuses = Counter(r["status"] for r in results)
     first_problem = next((r for r in results if r["status"] != "ok"), results[0])
     return cast(
@@ -184,6 +188,11 @@ def failed_only(modules: Sequence[ModuleInfo]) -> list[ModuleInfo]:
 
 def percentage(part: int, total: int) -> float:
     return 100 * part / total if total else 100.0  # nothing to check can't violate a gate
+
+
+def pure_percentage(modules: Sequence[ModuleInfo]) -> float:
+    summary = summarize(modules)
+    return percentage(summary["pure"], summary["total"])
 
 
 def exercisable_percentage(modules: Sequence[ModuleInfo]) -> float:

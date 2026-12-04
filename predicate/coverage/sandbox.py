@@ -8,6 +8,8 @@ ponytail: an audit hook is a guard against accidents, not a security boundary (c
 Add OS-level isolation (sandbox-exec, bwrap, a container) if untrusted code must be exercised.
 """
 
+from __future__ import annotations
+
 import asyncio
 import copy
 import inspect
@@ -81,14 +83,18 @@ def _snapshot(value: Any) -> Any:
         return value
 
 
-def _with_mutation_check(spec: "Spec", mutated: list[str]) -> "Spec":
-    """Add a snapshot of deep-copied arguments (#238) and a `fn` that records the arguments the call changed."""
+def _with_mutation_check(spec: Spec) -> tuple[Spec, list[str]]:
+    """Add a snapshot of deep-copied arguments (#238) and a `fn` that records the arguments the call changed.
+
+    Returns the new spec and the list that `fn` fills with the names of the mutated arguments.
+    """
+    mutated: list[str] = []
 
     def unchanged(old: dict[str, Any] | None = None, **current: Any) -> bool:  # no arguments: no snapshot, no old
         mutated.extend(k for k, v in (old or {}).items() if not _same(v, current[k]))
         return True
 
-    return spec | {"snapshot": dict.fromkeys(spec["args"], _snapshot), "fn": unchanged}
+    return spec | {"snapshot": dict.fromkeys(spec["args"], _snapshot), "fn": unchanged}, mutated
 
 
 async def _consume_async(results: Any) -> int:
@@ -96,20 +102,19 @@ async def _consume_async(results: Any) -> int:
 
 
 def _exercise(file: str, name: str, calls: int) -> dict[str, Any]:
-    from predicate.coverage.purity import _load
-    from predicate.result import unwrap
+    from predicate.coverage.purity import load_module
+    from predicate.result import Error, Ok
     from predicate.spec.exercise import exercise
     from predicate.spec.exercise_function import get_spec_from_function_annotation
-    from predicate.spec.spec import InvalidSpecError
 
-    try:
-        fn = getattr(_load(Path(file)), name)
-        spec = unwrap(get_spec_from_function_annotation(fn))
-    except InvalidSpecError as e:
-        return {"status": "not-exercisable", "detail": str(e)}
-    mutated: list[str] = []
+    fn = getattr(load_module(Path(file)), name)
+    match get_spec_from_function_annotation(fn):
+        case Error(error):
+            return {"status": "not-exercisable", "detail": str(error)}
+        case Ok(spec):
+            pass
     # `old` is reserved for the snapshot, so a function with such a parameter can't have its mutations detected
-    checked = spec if "old" in inspect.signature(fn).parameters else _with_mutation_check(spec, mutated)
+    checked, mutated = (spec, []) if "old" in inspect.signature(fn).parameters else _with_mutation_check(spec)
     results = exercise(fn, checked, calls)
     count = asyncio.run(_consume_async(results)) if hasattr(results, "__aiter__") else len(list(results))
     if mutated:
