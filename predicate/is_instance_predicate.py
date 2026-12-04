@@ -1,4 +1,5 @@
 import sys
+from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Callable, Container, Hashable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
@@ -78,8 +79,17 @@ is_container_p: IsInstancePredicate[Container[Any]] = is_instance_p(Container)  
 is_datetime_p = is_instance_p(datetime)
 """Returns True if the value is a datetime, otherwise False."""
 
+is_counter_p = is_instance_p(Counter)
+"""Returns True if the value is a collections.Counter, otherwise False."""
+
+is_defaultdict_p = is_instance_p(defaultdict)
+"""Returns True if the value is a collections.defaultdict, otherwise False."""
+
 is_dict_p: IsInstancePredicate[dict[Any, Any]] = is_instance_p(dict)
 """Returns True if the value is a dict, otherwise False."""
+
+is_ordered_dict_p = is_instance_p(OrderedDict)
+"""Returns True if the value is a collections.OrderedDict, otherwise False."""
 
 is_float_p: IsInstancePredicate[float] = is_instance_p(float)
 """Returns True if the value is a float, otherwise False."""

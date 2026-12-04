@@ -10,6 +10,7 @@ import os
 import random
 import re
 import sys
+from collections import Counter
 from collections.abc import (
     AsyncGenerator,
     AsyncIterable,
@@ -119,6 +120,7 @@ from predicate.generator.helpers import (
     random_code_objects,
     random_complex_numbers,
     random_containers,
+    random_counters,
     random_dates,
     random_datetimes,
     random_decimals,
@@ -1142,6 +1144,7 @@ def _get_type_registry() -> dict[Any, Callable[[], Iterator[Any]]]:
         Set: random_sets,
         MutableSet: random_sets,
         Mapping: random_dicts,
+        Counter: random_counters,
         MutableMapping: random_dicts,
         Predicate: random_predicates,
         UUID: random_uuids,
