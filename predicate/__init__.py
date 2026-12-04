@@ -45,7 +45,7 @@ from predicate.keys_predicate import (
     required_keys_p,
     same_keys_as_p,
 )
-from predicate.values_predicate import values_p
+from predicate.values_predicate import all_values_p, has_unique_values_p, has_value_p, values_p
 from predicate.has_length_predicate import has_length_p, is_empty_p, is_not_empty_p
 from predicate.has_path_predicate import has_path_p
 from predicate.implements_protocol_predicate import implements_protocol_p
@@ -260,6 +260,9 @@ __all__ = [
     "optional_keys_p",
     "required_keys_p",
     "same_keys_as_p",
+    "all_values_p",
+    "has_unique_values_p",
+    "has_value_p",
     "values_p",
     "has_length_p",
     "has_path_p",

@@ -2,6 +2,7 @@ from more_itertools import take
 
 from predicate import (
     all_p,
+    all_values_p,
     eq_p,
     explain,
     generate_false,
@@ -9,6 +10,8 @@ from predicate import (
     has_any_key_p,
     has_keys_p,
     has_length_p,
+    has_unique_values_p,
+    has_value_p,
     intersects_p,
     is_int_p,
     is_subset_p,
@@ -89,5 +92,26 @@ def test_generate_convenience():
         only_keys_p("a", "b"),
         required_keys_p("a", optional=("b",)),
     ):
+        assert all(pred(v) for v in take(5, generate_true(pred)))
+        assert all(not pred(v) for v in take(5, generate_false(pred)))
+
+
+def test_has_value_p():
+    assert has_value_p(is_int_p)({"a": "x", "b": 1})
+    assert not has_value_p(is_int_p)({"a": "x"})
+
+
+def test_all_values_p():
+    assert all_values_p(is_int_p)({"a": 1, "b": 2})
+    assert not all_values_p(is_int_p)({"a": 1, "b": "x"})
+
+
+def test_has_unique_values_p():
+    assert has_unique_values_p()({"a": 1, "b": 2})
+    assert not has_unique_values_p()({"a": 1, "b": 1})
+
+
+def test_generate_values_convenience():
+    for pred in (has_value_p(is_int_p), all_values_p(is_int_p), has_unique_values_p()):
         assert all(pred(v) for v in take(5, generate_true(pred)))
         assert all(not pred(v) for v in take(5, generate_false(pred)))
