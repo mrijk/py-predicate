@@ -6,15 +6,25 @@ from predicate import (
     all_p,
     eq_p,
     ge_p,
+    has_any_key_p,
+    has_item_p,
+    has_items_p,
     has_key_p,
+    has_keys_p,
     has_length_p,
+    has_unique_values_p,
+    has_value_p,
     in_p,
     is_empty_p,
     is_int_p,
     is_list_of_p,
     is_not_empty_p,
     is_str_p,
+    is_sub_dict_of_p,
     lt_p,
+    only_keys_p,
+    required_keys_p,
+    values_p,
 )
 from predicate.hypothesis import from_predicate
 from predicate.str_predicates import starts_with_p
@@ -37,6 +47,15 @@ predicates = {
     "all_p(has_key_p)": all_p(has_key_p(eq_p("id"))),
     "is_list_of_p(has_length_p)": is_list_of_p(has_length_p(eq_p(2))),
     "has_key_p & has_length_p": has_key_p(eq_p("a")) & has_length_p(ge_p(1)),
+    "has_keys_p": has_keys_p("a", "b"),
+    "has_any_key_p": has_any_key_p("a", "b"),
+    "only_keys_p": only_keys_p("a", "b"),
+    "required_keys_p": required_keys_p("a", optional=("b",)),
+    "values_p": values_p(all_p(is_int_p)),
+    "has_value_p": has_value_p(is_int_p),
+    "has_unique_values_p": has_unique_values_p(),
+    "has_items_p": has_items_p({"a": 1, "b": 2}),
+    "is_sub_dict_of_p": is_sub_dict_of_p({"a": 1, "b": 2}),
 }
 
 
@@ -85,5 +104,18 @@ def test_has_key_always_contains_a_matching_key():
     @given(from_predicate(has_key_p(starts_with_p("_"))))
     def check(x):
         assert any(key.startswith("_") for key in x if isinstance(key, str))
+
+    check()
+
+
+def test_keys_generate_more_than_the_given_ones():
+    assert len(collect(has_keys_p("a"), frozenset)) > 1
+
+
+def test_has_item_p_is_generated():
+    @settings(max_examples=50, database=None)
+    @given(from_predicate(has_item_p("a", is_int_p)))
+    def check(x):
+        assert isinstance(x["a"], int)
 
     check()

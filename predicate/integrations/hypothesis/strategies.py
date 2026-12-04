@@ -6,7 +6,7 @@ Requires the optional dependency: pip install py-predicate[hypothesis]
 import builtins
 import math
 import sys
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from functools import reduce
 from itertools import islice
@@ -44,6 +44,8 @@ from predicate.is_not_none_predicate import IsNotNonePredicate
 from predicate.is_same_predicate import IsSamePredicate
 from predicate.is_subclass_predicate import IsSubclassPredicate
 from predicate.is_truthy_predicate import IsTruthyPredicate
+from predicate.items_predicate import ItemsPredicate
+from predicate.keys_predicate import KeysPredicate
 from predicate.le_predicate import LePredicate
 from predicate.list_of_predicate import ListOfPredicate
 from predicate.lt_predicate import LtPredicate
@@ -54,6 +56,7 @@ from predicate.predicate import Predicate
 from predicate.range_predicate import GeLePredicate, GeLtPredicate, GtLePredicate, GtLtPredicate
 from predicate.set_of_predicate import SetOfPredicate
 from predicate.tuple_of_predicate import TupleOfPredicate
+from predicate.values_predicate import ValuesPredicate
 from predicate.xor_predicate import XorPredicate
 
 type _Constraint = tuple[Literal["lo", "hi"], Any, bool]  # (side, value, exclusive)
@@ -208,7 +211,7 @@ def _from_collection(predicate: Predicate[Any]) -> SearchStrategy[Any]:
 
 def _from_specialised(predicate: Predicate[Any]) -> SearchStrategy[Any]:
     """Strings, sets, recursion, lengths and keys have dedicated strategies; anything else is generated from its type and filtered."""
-    candidates = (from_text, from_set, from_recur, _from_sized)
+    candidates = (from_text, from_set, from_recur, _from_sized, _from_mapping_view)
     strategies = (strategy for from_ in candidates if (strategy := from_(predicate)) is not None)
     found = next(strategies, None)
     return found if found is not None else _from_type(predicate).filter(predicate)
@@ -232,6 +235,34 @@ def _from_sized(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
             return from_predicate(key_p).flatmap(_dicts_with_key).filter(predicate)
         case _:
             return None
+
+
+def _from_mapping_view(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
+    """Dicts built from what the inner predicate generates for their keys, values or items; verified afterwards."""
+    match predicate:
+        case KeysPredicate(inner):
+            return from_predicate(inner).flatmap(_dicts_with_keys).filter(predicate)
+        case ValuesPredicate(inner):
+            return from_predicate(inner).flatmap(_dicts_with_values).filter(predicate)
+        case ItemsPredicate(inner):
+            return from_predicate(inner).map(_dict_of_pairs).filter(predicate)
+        case _:
+            return None
+
+
+def _dicts_with_keys(keys: Any) -> SearchStrategy[dict[Any, Any]]:
+    usable = isinstance(keys, Iterable) and all(isinstance(key, Hashable) for key in keys)
+    return st.fixed_dictionaries(dict.fromkeys(keys, _scalars)) if usable else st.nothing()
+
+
+def _dicts_with_values(values: Any) -> SearchStrategy[dict[Any, Any]]:
+    return st.just(dict(enumerate(values))) if isinstance(values, Iterable) else st.nothing()
+
+
+def _dict_of_pairs(items: Any) -> dict[Any, Any]:
+    # Elements that aren't (key, value) pairs are dropped; the filter on the predicate rejects what that breaks
+    pairs = items if isinstance(items, Iterable) else ()
+    return {e[0]: e[1] for e in pairs if isinstance(e, tuple) and len(e) == 2 and isinstance(e[0], Hashable)}
 
 
 # ponytail: counts above this aren't generated, raise it if a count_p needs them
