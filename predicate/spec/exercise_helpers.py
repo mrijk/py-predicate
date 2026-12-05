@@ -791,10 +791,10 @@ def _violation(message: Any) -> Result[None, SpecViolationError]:
 def verify_result(
     spec: Spec,
     return_p: Predicate[Any],
-    value: dict[str, Any],
+    value: Mapping[str, Any],
     result: Any,
     sig: Signature | None = None,
-    old: dict[str, Any] | None = None,
+    old: Mapping[str, Any] | None = None,
 ) -> Result[None, SpecViolationError]:
     if not return_p(result):
         return _violation(explain(return_p, result))
@@ -806,11 +806,11 @@ def verify_result(
 
     # Merged rather than spread into the call: a parameter named like the return value or old would be a duplicate
     # keyword. check_signature_against_spec rejects such a spec, so with a checked spec the merge changes nothing
-    if (fn := spec.get("fn")) and not fn(**(value | {ret_name(spec): result} | extra)):
+    if (fn := spec.get("fn")) and not fn(**{**value, ret_name(spec): result, **extra}):
         return _violation(f"fn constraint failed for inputs {value} -> {result}")
 
     if fn_p := spec.get("fn_p"):
-        fn_p_result = fn_p(**(value | extra))
+        fn_p_result = fn_p(**{**value, **extra})
         if not fn_p_result(result):
             return _violation(explain(fn_p_result, result))
     return Ok(None)
@@ -858,11 +858,11 @@ def verified_result(
     spec: Spec,
     return_p: Predicate[Any],
     item_p: Predicate[Any] | None,
-    value: dict[str, Any],
+    value: Mapping[str, Any],
     sig: Signature,
-    old: dict[str, Any],
+    old: Mapping[str, Any],
     result: Any,
-    items: list[Any] | None,
+    items: Sequence[Any] | None,
 ) -> Any:
     """Check an exercised call's result (or the items of a generator's) against the spec, and return what to yield."""
     unwrap(verify_result(spec, return_p, value, result, sig, old))

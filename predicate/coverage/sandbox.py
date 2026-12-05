@@ -20,6 +20,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -90,7 +91,7 @@ def _with_mutation_check(spec: Spec) -> tuple[Spec, list[str]]:
     """
     mutated: list[str] = []
 
-    def unchanged(old: dict[str, Any] | None = None, **current: Any) -> bool:  # no arguments: no snapshot, no old
+    def unchanged(old: Mapping[str, Any] | None = None, **current: Any) -> bool:  # no arguments: no snapshot, no old
         mutated.extend(k for k, v in (old or {}).items() if not _same(v, current[k]))
         return True
 

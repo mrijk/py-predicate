@@ -347,9 +347,9 @@ def random_non_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]
     """Generate near-partitions of v: with an empty block, a repeated block, a missing element or an extra element."""
     foreign = first(element for element in count() if element not in v)
 
-    def spoil(partition: list[frozenset[Any]]) -> list[frozenset[Any]]:
+    def spoil(partition: Sequence[frozenset[Any]]) -> list[frozenset[Any]]:
         spoiled = [[*partition, frozenset()], [*partition, frozenset({foreign})]]
-        spoiled += [[*partition, partition[0]], partition[1:]] if partition else []
+        spoiled += [[*partition, partition[0]], [*partition[1:]]] if partition else []
         return random.choice(spoiled)
 
     yield from (spoil(partition) for partition in random_partitions(v))
