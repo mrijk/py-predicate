@@ -70,6 +70,18 @@ Return True if the string is empty or all characters in the string are ASCII, Fa
     assert is_ascii_p("")
     assert not is_ascii_p("héllo")
 
+is_base64_p
+~~~~~~~~~~~
+
+Return True if the string is valid, padded standard base64 (the empty string included).
+
+.. code-block:: python
+
+    from predicate import is_base64_p
+
+    assert is_base64_p("aGk=")
+    assert not is_base64_p("aGk")
+
 is_blank_p
 ~~~~~~~~~~
 
@@ -134,6 +146,54 @@ Return True if all characters in the string are digits and there is at least one
     assert is_digit_p("123")
     assert not is_digit_p("12.3")
 
+is_email_p
+~~~~~~~~~~
+
+Return True if the string looks like an email address. Deliberately loose: one ``@``, a dot in the domain, no whitespace.
+
+.. code-block:: python
+
+    from predicate import is_email_p
+
+    assert is_email_p("a@b.co")
+    assert not is_email_p("a@b")
+
+is_float_str_p
+~~~~~~~~~~~~~~
+
+Return True for strings accepted by ``float()``. This includes ``1e3``, ``nan`` and ``inf``.
+
+.. code-block:: python
+
+    from predicate import is_float_str_p
+
+    assert is_float_str_p("1.5")
+    assert not is_float_str_p("abc")
+
+is_hex_p
+~~~~~~~~
+
+Return True if the string consists of one or more hexadecimal digits (no ``0x`` prefix).
+
+.. code-block:: python
+
+    from predicate import is_hex_p
+
+    assert is_hex_p("deadBEEF")
+    assert not is_hex_p("0x1f")
+
+is_hostname_p
+~~~~~~~~~~~~~
+
+Return True if the string is a valid RFC 1123 hostname (no trailing dot, at most 253 characters).
+
+.. code-block:: python
+
+    from predicate import is_hostname_p
+
+    assert is_hostname_p("a-b.example.com")
+    assert not is_hostname_p("a_b.com")
+
 is_identifier_p
 ~~~~~~~~~~~~~~~
 
@@ -171,6 +231,30 @@ preprocessing or global limit changes are performed.
 
 Both true and false string generators are provided.
 
+is_iso_date_p
+~~~~~~~~~~~~~
+
+Return True if the string is accepted by ``date.fromisoformat``.
+
+.. code-block:: python
+
+    from predicate import is_iso_date_p
+
+    assert is_iso_date_p("2024-01-31")
+    assert not is_iso_date_p("31-01-2024")
+
+is_iso_datetime_p
+~~~~~~~~~~~~~~~~~
+
+Return True if the string is accepted by ``datetime.fromisoformat``. A date-only string is accepted too.
+
+.. code-block:: python
+
+    from predicate import is_iso_datetime_p
+
+    assert is_iso_datetime_p("2024-01-31T10:20:30")
+    assert not is_iso_datetime_p("nope")
+
 is_kebab_case_p
 ~~~~~~~~~~~~~~~
 
@@ -195,6 +279,18 @@ Return True if all cased characters in the string are lowercase and there is at 
 
     assert is_lower_p("hello")
     assert not is_lower_p("Hello")
+
+is_mac_address_p
+~~~~~~~~~~~~~~~~
+
+Return True if the string is a MAC address of six hex pairs separated by ``:`` or ``-``.
+
+.. code-block:: python
+
+    from predicate import is_mac_address_p
+
+    assert is_mac_address_p("aa:bb:cc:dd:ee:ff")
+    assert not is_mac_address_p("aa:bb-cc:dd:ee:ff")
 
 is_numeric_p
 ~~~~~~~~~~~~
@@ -235,6 +331,18 @@ Return True if the value is a string that compiles as a valid regular expression
     assert not is_regex_p("(")
     assert not is_regex_p(42)
 
+is_semver_p
+~~~~~~~~~~~
+
+Return True if the string is a semantic version as defined by semver.org (no leading ``v``).
+
+.. code-block:: python
+
+    from predicate import is_semver_p
+
+    assert is_semver_p("1.2.3-rc.1")
+    assert not is_semver_p("v1.2.3")
+
 is_single_line_p
 ~~~~~~~~~~~~~~~~
 
@@ -246,6 +354,18 @@ Return True if the string contains no newline, False otherwise.
 
     assert is_single_line_p("hello world")
     assert not is_single_line_p("hello\nworld")
+
+is_slug_p
+~~~~~~~~~
+
+Return True if the string is a lowercase ASCII URL slug: words joined by single hyphens.
+
+.. code-block:: python
+
+    from predicate import is_slug_p
+
+    assert is_slug_p("hello-world")
+    assert not is_slug_p("Hello_World")
 
 is_snake_case_p
 ~~~~~~~~~~~~~~~
@@ -311,6 +431,19 @@ Return True if all cased characters in the string are uppercase and there is at 
 
     assert is_upper_p("HELLO")
     assert not is_upper_p("Hello")
+
+is_url_p
+~~~~~~~~
+
+Return True if the string is a URL with a scheme and a network location. Pass ``schemes`` to accept only those schemes.
+
+.. code-block:: python
+
+    from predicate import is_url_p
+
+    assert is_url_p()("http://example.com")
+    assert not is_url_p()("example.com")
+    assert not is_url_p(["https"])("http://example.com")
 
 starts_with_p
 ~~~~~~~~~~~~~
