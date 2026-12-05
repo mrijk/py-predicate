@@ -60,9 +60,8 @@ from predicate.type_var_predicate import FreeTypeVarPredicate
 from predicate.values_predicate import ValuesPredicate
 from predicate.xor_predicate import XorPredicate
 
-type _Number = int | float
-type _Constraint = tuple[Literal["lo", "hi"], _Number, bool]  # (side, value, exclusive)
-type _Bounds = dict[str, tuple[_Number | None, bool]]
+type _Constraint = tuple[Literal["lo", "hi"], Any, bool]  # (side, value, exclusive)
+type _Bounds = dict[str, tuple[Any, bool]]
 
 
 def from_predicate(predicate: Predicate[Any]) -> SearchStrategy[Any]:
@@ -376,24 +375,20 @@ def _tighten(bounds: _Bounds, constraint: _Constraint) -> _Bounds:
     return bounds | {side: (v, exclusive)} if tighter else bounds
 
 
-def _numeric(constraints: Sequence[_Constraint]) -> SearchStrategy[int] | SearchStrategy[float]:
-    initial: _Bounds = {"lo": (None, False), "hi": (None, False)}
-    bounds = reduce(_tighten, constraints, initial)
+def _numeric(constraints: Sequence[_Constraint]) -> SearchStrategy[Any]:
+    bounds = reduce(_tighten, constraints, {"lo": (None, False), "hi": (None, False)})
     (lo, lo_x), (hi, hi_x) = bounds["lo"], bounds["hi"]
-    match lo, hi:
-        case (int() | None, int() | None):
-            return _integers(lo, lo_x, hi, hi_x)
-        case _:
-            return _floats(lo, lo_x, hi, hi_x)
+    is_int = all(isinstance(bound, int) for bound in (lo, hi) if bound is not None)
+    return _integers(lo, lo_x, hi, hi_x) if is_int else _floats(lo, lo_x, hi, hi_x)
 
 
-def _integers(lo: int | None, lo_x: bool, hi: int | None, hi_x: bool) -> SearchStrategy[int]:
+def _integers(lo: Any, lo_x: bool, hi: Any, hi_x: bool) -> SearchStrategy[Any]:
     lo = None if lo is None else lo + lo_x
     hi = None if hi is None else hi - hi_x
     empty = lo is not None and hi is not None and lo > hi
     return st.nothing() if empty else st.integers(min_value=lo, max_value=hi)
 
 
-def _floats(lo: _Number | None, lo_x: bool, hi: _Number | None, hi_x: bool) -> SearchStrategy[float]:
+def _floats(lo: Any, lo_x: bool, hi: Any, hi_x: bool) -> SearchStrategy[Any]:
     empty = lo is not None and hi is not None and (lo > hi or (lo == hi and (lo_x or hi_x)))
     return st.nothing() if empty else st.floats(lo, hi, exclude_min=lo_x, exclude_max=hi_x, allow_nan=False)
