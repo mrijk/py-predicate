@@ -15,6 +15,7 @@ from typing import Any, Literal
 from hypothesis import given
 from hypothesis import strategies as st
 from hypothesis.strategies import SearchStrategy
+from more_itertools import first
 
 from predicate.all_predicate import AllPredicate
 from predicate.always_false_predicate import AlwaysFalsePredicate
@@ -88,7 +89,7 @@ def from_predicate_false(predicate: Predicate[Any]) -> SearchStrategy[Any]:
 
 def _base(leaves: list[Predicate[Any]]) -> tuple[SearchStrategy[Any], list[Predicate[Any]]]:
     """Return the strategy of the first leaf that has one, and the other leaves to filter on."""
-    if (found := next(_strategies(leaves), None)) is None:
+    if (found := first(_strategies(leaves), None)) is None:
         return _from_leaf(leaves[0]), leaves[1:]  # raises the TypeError that says why there is none
     index, strategy = found
     return strategy, leaves[:index] + leaves[index + 1 :]
@@ -215,7 +216,7 @@ def _from_specialised(predicate: Predicate[Any]) -> SearchStrategy[Any]:
     """Strings, sets, recursion, lengths and keys have dedicated strategies; anything else is generated from its type and filtered."""
     candidates = (from_text, from_set, from_recur, _from_sized, _from_mapping_view)
     strategies = (strategy for from_ in candidates if (strategy := from_(predicate)) is not None)
-    found = next(strategies, None)
+    found = first(strategies, None)
     return found if found is not None else _from_type(predicate).filter(predicate)
 
 
