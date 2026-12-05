@@ -74,7 +74,8 @@ def _sub_multisets[T](v: Counter[T]) -> SearchStrategy[list[T]]:
 def _partitions[T](v: AbstractSet[T]) -> SearchStrategy[list[frozenset[T]]]:
     """Shuffle v and cut it at random places: every cut-up of a permutation is a partition."""
     items = sorted(v, key=repr)
-    cuts = st.lists(st.booleans(), min_size=max(len(items) - 1, 0), max_size=max(len(items) - 1, 0))
+    size = max(len(items) - 1, 0)  # one cut position between each pair of items
+    cuts = st.lists(st.booleans(), min_size=size, max_size=size)
     return st.tuples(st.permutations(items), cuts).map(lambda args: _split(*args))
 
 
