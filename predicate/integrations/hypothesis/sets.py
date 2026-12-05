@@ -3,6 +3,8 @@
 from collections import Counter
 from collections.abc import Sequence
 from collections.abc import Set as AbstractSet
+from itertools import accumulate, groupby
+from operator import itemgetter
 from typing import Any
 
 from hypothesis import strategies as st
@@ -78,10 +80,11 @@ def _partitions[T](v: AbstractSet[T]) -> SearchStrategy[list[frozenset[T]]]:
 
 def _split[T](items: Sequence[T], cuts: Sequence[bool]) -> list[frozenset[T]]:
     """Split items into blocks; a True in cuts starts a new block at the next item."""
-    blocks: list[list[T]] = [list(items[:1])] if items else []
-    for item, cut in zip(items[1:], cuts, strict=True):
-        blocks[-1:] = [blocks[-1], [item]] if cut else [[*blocks[-1], item]]
-    return [frozenset(block) for block in blocks]
+    block_ids = accumulate(cuts, initial=0)  # one id per item (one too many for no items); it increases at every cut
+    return [
+        frozenset(item for _, item in block)
+        for _, block in groupby(zip(block_ids, items, strict=False), key=itemgetter(0))
+    ]
 
 
 def _elements(v: AbstractSet[Any]) -> SearchStrategy[Any]:
