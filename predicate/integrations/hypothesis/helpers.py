@@ -1,11 +1,10 @@
 from collections.abc import Iterable
-from typing import Any
 
 from hypothesis import strategies as st
 from hypothesis.strategies import SearchStrategy
 
 
-def sampled_from(values: Iterable[Any]) -> SearchStrategy[Any]:
+def sampled_from[T](values: Iterable[T]) -> SearchStrategy[T]:
     """Like st.sampled_from, but an empty collection generates nothing instead of raising.
 
     The values are ordered by repr: set order follows the hash, which is randomized per process for strings, and

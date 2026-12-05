@@ -2,14 +2,17 @@ import pytest
 from hypothesis import find, given, settings
 
 from predicate import (
+    equals_set_p,
     in_p,
     intersects_p,
     is_int_p,
+    is_partition_of_p,
     is_real_subset_p,
     is_real_superset_p,
     is_set_of_p,
     is_subset_p,
     is_superset_p,
+    multiset_subset_p,
 )
 from predicate.hypothesis import from_predicate
 from predicate.integrations.hypothesis.helpers import sampled_from
@@ -29,6 +32,14 @@ predicates = {
     "empty superset": is_superset_p(set()),
     "empty real superset": is_real_superset_p(set()),
     "single real subset": is_real_subset_p({1}),
+    "equals_set_p": equals_set_p({1, 2, 3}),
+    "equals empty set": equals_set_p(set()),
+    "multiset_subset_p": multiset_subset_p([1, 1, 2]),
+    "multiset strings": multiset_subset_p("hello"),
+    "empty multiset": multiset_subset_p([]),
+    "is_partition_of_p": is_partition_of_p({1, 2, 3, 4}),
+    "partition of one": is_partition_of_p({1}),
+    "partition of empty": is_partition_of_p(set()),
     "set_of & subset": is_subset_p({1, 2, 3}) & is_set_of_p(is_int_p),
 }
 
@@ -80,6 +91,36 @@ def test_intersecting_sets_vary_beyond_v():
     seen = collect(intersects_p({1, 2, 3}))
     assert all(s & {1, 2, 3} for s in seen)
     assert any(s - {1, 2, 3} for s in seen)
+
+
+def test_equals_set_generates_fresh_equal_sets():
+    seen = collect(equals_set_p({1, 2, 3}))
+    assert seen == {frozenset({1, 2, 3})}
+
+
+def test_sub_multisets_vary_and_respect_counts():
+    @settings(max_examples=200, database=None)
+    @given(from_predicate(multiset_subset_p([1, 1, 2])))
+    def run(x):
+        seen.add(tuple(sorted(x)))
+
+    seen = set()
+    run()
+    assert len(seen) > 4
+    assert all(t.count(1) <= 2 and t.count(2) <= 1 and set(t) <= {1, 2} for t in seen)
+    assert (1, 1, 2) in seen
+    assert () in seen
+
+
+def test_partitions_vary_in_block_count():
+    @settings(max_examples=200, database=None)
+    @given(from_predicate(is_partition_of_p({1, 2, 3, 4})))
+    def run(x):
+        seen.add(len(x))
+
+    seen = set()
+    run()
+    assert seen == {1, 2, 3, 4}
 
 
 def test_sampled_from_is_ordered_for_replay_and_handles_empty():
