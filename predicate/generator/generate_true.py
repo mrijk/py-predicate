@@ -121,11 +121,13 @@ from predicate.generator.helpers import (
     random_complex_numbers,
     random_containers,
     random_counters,
+    random_counters_around,
     random_dates,
     random_datetimes,
     random_decimals,
     random_dicts,
     random_enum_members,
+    random_equal_sets,
     random_event_loops,
     random_exceptions,
     random_first_from_iterables,
@@ -151,6 +153,7 @@ from predicate.generator.helpers import (
     random_named_tuple_instances,
     random_named_tuples,
     random_parameters,
+    random_partitions,
     random_paths,
     random_patterns,
     random_predicates,
@@ -175,6 +178,7 @@ from predicate.generator.helpers import (
     sample_optional_fields,
     satisfying,
     set_from_list,
+    set_operation_candidates,
     unused_name,
     values_or_nothing,
     with_parameters,
@@ -227,12 +231,16 @@ from predicate.regex_predicate import RegexPredicate
 from predicate.repeat_predicate import RepeatPredicate
 from predicate.same_signature_predicate import SameSignaturePredicate, same_signature_p
 from predicate.set_of_predicate import SetOfPredicate
+from predicate.set_operation_predicates import SetOperationPredicate
 from predicate.set_predicates import (
+    EqualsSetPredicate,
     IntersectsPredicate,
+    IsPartitionOfPredicate,
     IsRealSubsetPredicate,
     IsRealSupersetPredicate,
     IsSubsetPredicate,
     IsSupersetPredicate,
+    MultisetSubsetPredicate,
 )
 from predicate.spec.is_valid_spec_predicate import IsValidSpecPredicate
 from predicate.star_predicate import StarPredicate
@@ -637,6 +645,28 @@ def generate_intersects(predicate: IntersectsPredicate[Any]) -> Iterator[Any]:
         return
     elements = list(predicate.v)
     yield from (extra | {random.choice(elements)} for extra in random_sets())
+
+
+@generate_true.register(SetOperationPredicate)
+def generate_set_operation(predicate: SetOperationPredicate[Any]) -> Iterator[Any]:
+    # Seed with inputs derived from what the inner predicate accepts, so e.g. difference_p(v, eq_p({100})) works
+    candidates = set_operation_candidates(predicate.v, generate_true(predicate.predicate))
+    yield from satisfying(candidates, predicate, FILTER_ATTEMPTS)
+
+
+@generate_true.register(EqualsSetPredicate)
+def generate_equals_set(predicate: EqualsSetPredicate[Any]) -> Iterator[Any]:
+    yield from random_equal_sets(predicate.v)
+
+
+@generate_true.register(MultisetSubsetPredicate)
+def generate_multiset_subset(predicate: MultisetSubsetPredicate[Any]) -> Iterator[Any]:
+    yield from satisfying(random_counters_around(predicate.v), predicate, FILTER_ATTEMPTS)
+
+
+@generate_true.register(IsPartitionOfPredicate)
+def generate_is_partition_of(predicate: IsPartitionOfPredicate[Any]) -> Iterator[Any]:
+    yield from (random.choice((list, tuple, set))(partition) for partition in random_partitions(predicate.v))
 
 
 @generate_true.register(CompPredicate)

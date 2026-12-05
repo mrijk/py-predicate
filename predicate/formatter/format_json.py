@@ -53,12 +53,21 @@ from predicate.range_predicate import GeLePredicate, GeLtPredicate, GtLePredicat
 from predicate.reduce_predicate import ReducePredicate
 from predicate.regex_predicate import RegexPredicate
 from predicate.set_of_predicate import SetOfPredicate
+from predicate.set_operation_predicates import (
+    DifferencePredicate,
+    IntersectionPredicate,
+    SymmetricDifferencePredicate,
+    UnionPredicate,
+)
 from predicate.set_predicates import (
+    EqualsSetPredicate,
     IntersectsPredicate,
+    IsPartitionOfPredicate,
     IsRealSubsetPredicate,
     IsRealSupersetPredicate,
     IsSubsetPredicate,
     IsSupersetPredicate,
+    MultisetSubsetPredicate,
 )
 from predicate.struct_predicate import StructPredicate
 from predicate.tee_predicate import TeePredicate
@@ -96,6 +105,10 @@ def _to_value(predicate: Predicate[Any]) -> tuple[str, Any]:
 def _entry(name: str, build: Callable[..., Any]) -> Formatter:
     """Format as (name, build(*match arguments of the predicate))."""
     return lambda predicate: (name, build(*match_arguments(predicate)))
+
+
+def _set_operation(name: str) -> Formatter:
+    return _entry(name, lambda v, predicate: {"v": list(v), "predicate": to_json(predicate)})
 
 
 def _const(name: str, value: Any = None) -> Formatter:
@@ -167,6 +180,13 @@ _FORMATTERS: Final[Mapping[type, Formatter]] = {
     ImpliesPredicate: _unary("implies"),
     InPredicate: _members("in"),
     IntersectsPredicate: _entry("intersects", lambda v: {"v": list(v)}),
+    IntersectionPredicate: _set_operation("intersection"),
+    UnionPredicate: _set_operation("union"),
+    DifferencePredicate: _set_operation("difference"),
+    SymmetricDifferencePredicate: _set_operation("symmetric_difference"),
+    EqualsSetPredicate: _entry("equals_set", lambda v: {"v": list(v)}),
+    IsPartitionOfPredicate: _entry("is_partition_of", lambda v: {"v": list(v)}),
+    MultisetSubsetPredicate: _entry("multiset_subset", lambda v: {"v": list(v.elements())}),
     IsClosePredicate: _entry(
         "is_close", lambda target, rel_tol, abs_tol: {"target": target, "rel_tol": rel_tol, "abs_tol": abs_tol}
     ),

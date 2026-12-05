@@ -44,7 +44,17 @@ from predicate.range_predicate import ge_le_p, ge_lt_p, gt_le_p, gt_lt_p
 from predicate.regex_predicate import regex_p
 from predicate.result import Error, Ok, Result, collect, sequence, unwrap
 from predicate.set_of_predicate import is_set_of_p
-from predicate.set_predicates import intersects_p, is_real_subset_p, is_real_superset_p, is_subset_p, is_superset_p
+from predicate.set_operation_predicates import difference_p, intersection_p, symmetric_difference_p, union_p
+from predicate.set_predicates import (
+    equals_set_p,
+    intersects_p,
+    is_partition_of_p,
+    is_real_subset_p,
+    is_real_superset_p,
+    is_subset_p,
+    is_superset_p,
+    multiset_subset_p,
+)
 from predicate.struct_predicate import is_struct_p
 from predicate.tuple_of_predicate import is_tuple_of_p
 from predicate.unique_predicate import unique_p
@@ -142,6 +152,10 @@ def _set_leaf(build: Callable[[set[Any]], Predicate[Any]]) -> Parser:
     return lambda value: Ok(build(set(value["v"])))
 
 
+def _set_operation(build: Callable[[set[Any], Predicate[Any]], Predicate[Any]]) -> Parser:
+    return lambda value: parse_json(value["predicate"]).map(lambda predicate: build(set(value["v"]), predicate))
+
+
 def _bounds(build: Callable[..., Predicate[Any]]) -> Parser:
     return lambda value: Ok(build(lower=value["lower"], upper=value["upper"]))
 
@@ -183,6 +197,13 @@ _PARSERS: Final[Mapping[str, Parser]] = {
     "has_path": lambda value: _many(value["path"], has_path_p),
     "implies": _unary_of(implies_p),
     "in": _leaf(in_p),
+    "intersection": _set_operation(intersection_p),
+    "union": _set_operation(union_p),
+    "difference": _set_operation(difference_p),
+    "symmetric_difference": _set_operation(symmetric_difference_p),
+    "equals_set": _set_leaf(equals_set_p),
+    "is_partition_of": _set_leaf(is_partition_of_p),
+    "multiset_subset": lambda value: Ok(multiset_subset_p(value["v"])),
     "intersects": _set_leaf(intersects_p),
     "is_close": lambda value: Ok(is_close_p(value["target"], rel_tol=value["rel_tol"], abs_tol=value["abs_tol"])),
     "is_falsy": _const(is_falsy_p),

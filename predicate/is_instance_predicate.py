@@ -1,6 +1,7 @@
 import sys
 from collections import Counter, OrderedDict, defaultdict
 from collections.abc import Callable, Container, Hashable, Iterable, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import PurePath
@@ -114,6 +115,9 @@ is_range_p = is_instance_p(range)
 
 is_set_p = is_instance_p(set)
 """Returns True if the value is a set, otherwise False."""
+
+is_set_like_p: IsInstancePredicate[AbstractSet[Any]] = is_instance_p(AbstractSet)  # type: ignore[type-abstract]
+"""Returns True if the value is a collections.abc.Set (set, frozenset, dict_keys, dict_items, ...), otherwise False."""
 
 is_str_p: IsInstancePredicate[str] = is_instance_p(str)
 """Returns True if the value is a str, otherwise False."""

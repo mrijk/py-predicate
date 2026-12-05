@@ -5,7 +5,7 @@ from typing import Any, Final, override
 
 from more_itertools import ilen
 
-from predicate.eq_predicate import zero_p
+from predicate.eq_predicate import eq_p, zero_p
 from predicate.gt_predicate import pos_p
 from predicate.predicate import Explanation, Predicate
 
@@ -49,3 +49,6 @@ is_empty_p: Final[Predicate[Iterable[Any]]] = has_length_p(zero_p)
 
 is_not_empty_p: Final[Predicate[Iterable[Any]]] = has_length_p(pos_p)
 """Predicate that returns True if the iterable is not empty, otherwise False."""
+
+is_singleton_p: Final[Predicate[Iterable[Any]]] = has_length_p(eq_p(1))
+"""Predicate that returns True if the iterable has exactly one element, otherwise False."""

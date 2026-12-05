@@ -47,7 +47,7 @@ from predicate.keys_predicate import (
     same_keys_as_p,
 )
 from predicate.values_predicate import all_values_p, has_unique_values_p, has_value_p, values_p
-from predicate.has_length_predicate import has_length_p, is_empty_p, is_not_empty_p
+from predicate.has_length_predicate import has_length_p, is_empty_p, is_not_empty_p, is_singleton_p
 from predicate.has_path_predicate import has_path_p
 from predicate.implements_protocol_predicate import implements_protocol_p
 from predicate.implies_predicate import implies_p
@@ -82,6 +82,7 @@ from predicate.is_instance_predicate import (
     is_range_p,
     is_sentinel_p,
     is_sequence_p,
+    is_set_like_p,
     is_set_p,
     is_template_p,
     is_time_p,
@@ -161,12 +162,18 @@ from predicate.frozendict_of_predicate import is_frozendict_of_p
 from predicate.frozenset_of_predicate import is_frozenset_of_p
 from predicate.same_signature_predicate import same_signature_p
 from predicate.set_of_predicate import is_set_of_p
+from predicate.set_operation_predicates import difference_p, intersection_p, symmetric_difference_p, union_p
 from predicate.set_predicates import (
+    equals_set_p,
     intersects_p,
+    is_partition_of_p,
+    is_proper_subset_p,
+    is_proper_superset_p,
     is_real_subset_p,
     is_real_superset_p,
     is_subset_p,
     is_superset_p,
+    multiset_subset_p,
 )
 from predicate.spec.exercise import exercise
 from predicate.spec.instrument import (
@@ -278,6 +285,9 @@ __all__ = [
     "implements_protocol_p",
     "implies_p",
     "in_p",
+    "difference_p",
+    "equals_set_p",
+    "intersection_p",
     "intersects_p",
     "instrument",
     "instrument_class",
@@ -356,6 +366,7 @@ __all__ = [
     "is_normal_p",
     "is_none_p",
     "is_not_empty_p",
+    "is_singleton_p",
     "is_not_none_p",
     "is_numeric_p",
     "is_number_p",
@@ -367,10 +378,13 @@ __all__ = [
     "is_printable_p",
     "is_protocol_p",
     "is_range_p",
+    "is_proper_subset_p",
+    "is_proper_superset_p",
     "is_real_subset_p",
     "is_real_superset_p",
     "is_sequence_p",
     "is_set_of_p",
+    "is_set_like_p",
     "is_set_p",
     "is_subnormal_p",
     "is_template_p",
@@ -386,6 +400,10 @@ __all__ = [
     "is_str_p",
     "is_struct_p",
     "is_subclass_p",
+    "is_partition_of_p",
+    "multiset_subset_p",
+    "symmetric_difference_p",
+    "union_p",
     "is_subset_p",
     "is_superset_p",
     "is_time_p",
