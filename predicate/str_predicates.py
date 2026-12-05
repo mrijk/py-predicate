@@ -1,8 +1,11 @@
 import random
 import re
 import string
-from collections.abc import Callable, Iterator
+from base64 import b64decode, b64encode
+from collections.abc import Callable, Iterable, Iterator
+from datetime import date, datetime, time
 from typing import Any
+from urllib.parse import urlsplit
 
 from predicate import fn_p
 from predicate.predicate import Predicate
@@ -130,3 +133,133 @@ is_kebab_case_p = _str_p(_matches(r"[a-z0-9]+(-[a-z0-9]+)*"), lambda: _words("-"
 
 is_camel_case_p = _str_p(_matches(r"[a-z][a-zA-Z0-9]*"), _camel, lambda: _camel().capitalize())
 """Return True if the string is camelCase (starts lowercase, no separators), False otherwise."""
+
+
+def _parses(parse: Callable[[str], object]) -> Callable[[Any], bool]:
+    def check(value: Any) -> bool:
+        if not isinstance(value, str):
+            return False
+        try:
+            parse(value)
+        except ValueError:
+            return False
+        return True
+
+    return check
+
+
+def _hex(length: int) -> str:
+    return "".join(random.choices("0123456789abcdef", k=length))
+
+
+def _bad() -> str:
+    return _word() + "!"
+
+
+# ponytail: loose on purpose (one "@", a dot in the domain, no whitespace); strict RFC 5322 is not practical
+is_email_p = _str_p(_matches(r"[^@\s]+@[^@\s]+\.[^@\s]+"), lambda: f"{_word()}@{_word()}.{_word()}", _word)
+"""Return True if the string looks like an email address (local@domain.tld), False otherwise."""
+
+
+def _url_schemes(schemes: Iterable[str] | None) -> set[str] | None:
+    if schemes is None:
+        return None
+    allowed = {schemes} if isinstance(schemes, str) else set(schemes)
+    if not allowed:
+        raise ValueError("schemes must not be empty")
+    return {s.lower() for s in allowed}
+
+
+def _is_url(value: Any, allowed: set[str] | None) -> bool:
+    if not isinstance(value, str) or re.search(r"\s", value):
+        return False
+    try:
+        parts = urlsplit(value)
+    except ValueError:
+        return False
+    return bool(parts.scheme and parts.netloc) and (allowed is None or parts.scheme in allowed)
+
+
+def is_url_p(schemes: Iterable[str] | None = None) -> Predicate[str]:
+    """Return True if the string is a URL with a scheme and a network location, optionally limited to schemes."""
+    allowed = _url_schemes(schemes)
+    make = lambda: f"{random.choice(sorted(allowed or ['http']))}://{_word()}.{_word()}/{_word()}"  # noqa: E731
+    return _str_p(lambda x: _is_url(x, allowed), make, _word)
+
+
+is_hex_p = _str_p(_matches(r"[0-9a-fA-F]+"), lambda: _hex(random.randint(1, 16)), _bad)
+"""Return True if the string consists of one or more hexadecimal digits (no 0x prefix), False otherwise."""
+
+is_base64_p = _str_p(
+    _parses(lambda x: b64decode(x, validate=True)),
+    lambda: b64encode(random.randbytes(random.randint(0, 12))).decode(),
+    _bad,
+)
+"""Return True if the string is valid, padded standard base64 (the empty string included), False otherwise."""
+
+
+def _random_date() -> date:
+    return date.fromordinal(random.randint(1, date.max.toordinal()))
+
+
+# ponytail: accepts whatever date.fromisoformat does on this Python (3.11+ also allows 20240131 and week dates)
+is_iso_date_p = _str_p(_parses(date.fromisoformat), lambda: _random_date().isoformat(), _bad)
+"""Return True if the string is accepted by date.fromisoformat, False otherwise."""
+
+# ponytail: like datetime.fromisoformat, a date-only string such as "2024-01-31" is accepted
+is_iso_datetime_p = _str_p(
+    _parses(datetime.fromisoformat),
+    lambda: datetime.combine(_random_date(), time(random.randint(0, 23), random.randint(0, 59))).isoformat(),
+    _bad,
+)
+"""Return True if the string is accepted by datetime.fromisoformat, False otherwise."""
+
+_SEMVER = (
+    r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
+    r"(-((0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(\.(0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?"
+    r"(\+([0-9a-zA-Z-]+(\.[0-9a-zA-Z-]+)*))?"
+)
+
+is_semver_p = _str_p(
+    _matches(_SEMVER),
+    lambda: ".".join(str(random.randint(0, 20)) for _ in range(3)) + random.choice(["", "-rc.1", "+build5"]),
+    lambda: f"{random.randint(0, 9)}.{random.randint(0, 9)}",
+)
+"""Return True if the string is a semantic version as defined by semver.org (no leading "v"), False otherwise."""
+
+is_slug_p = _str_p(_matches(r"[a-z0-9]+(-[a-z0-9]+)*"), lambda: _words("-"), lambda: _words("-").upper())
+"""Return True if the string is a lowercase ASCII URL slug (words joined by single hyphens), False otherwise."""
+
+_LABEL = r"[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+_is_hostname_syntax = _matches(rf"{_LABEL}(\.{_LABEL})*")
+
+is_hostname_p = _str_p(
+    lambda x: len(x) <= 253 and _is_hostname_syntax(x),
+    lambda: ".".join(_word() for _ in range(random.randint(1, 3))),
+    lambda: f"{_word()}_{_word()}",
+)
+"""Return True if the string is a valid RFC 1123 hostname (no trailing dot, at most 253 characters), False otherwise."""
+
+
+def _mac() -> str:
+    return random.choice([":", "-"]).join(_hex(2) for _ in range(6))
+
+
+# ponytail: colon or hyphen separated only (one separator throughout); no Cisco "aabb.ccdd.eeff" form
+is_mac_address_p = _str_p(_matches(r"[0-9a-fA-F]{2}([:-])([0-9a-fA-F]{2}\1){4}[0-9a-fA-F]{2}"), _mac, _bad)
+"""Return True if the string is a MAC address of six hex pairs separated by ':' or '-', False otherwise."""
+
+is_float_str_p = _str_p(_parses(float), lambda: str(random.uniform(-1000, 1000)), _bad)
+"""Return True for strings accepted by float(value), which includes "1e3", "nan" and "inf", False otherwise."""
+
+
+def _encodable(codec: str, extra: str, bad: Callable[[], str]) -> Predicate[str]:
+    # UnicodeEncodeError is a ValueError, so _parses already treats it as "no"
+    return _str_p(_parses(lambda x: x.encode(codec)), lambda: _word() + random.choice(extra), lambda: _word() + bad())
+
+
+is_utf8_encodable_p = _encodable("utf-8", "éß€漢😀", lambda: chr(random.randint(0xD800, 0xDFFF)))
+"""Return True if the string can be encoded as UTF-8 (it has no lone surrogates), False otherwise."""
+
+is_latin1_p = _encodable("latin-1", "éß£", lambda: random.choice("€漢😀"))
+"""Return True if the string can be encoded as Latin-1 (all code points up to U+00FF), False otherwise."""
