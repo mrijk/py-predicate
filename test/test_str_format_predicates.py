@@ -10,10 +10,12 @@ from predicate import (
     is_hostname_p,
     is_iso_date_p,
     is_iso_datetime_p,
+    is_latin1_p,
     is_mac_address_p,
     is_semver_p,
     is_slug_p,
     is_url_p,
+    is_utf8_encodable_p,
 )
 
 CASES = [
@@ -36,6 +38,8 @@ CASES = [
         ["aa:bb-cc:dd:ee:ff", "aa:bb:cc:dd:ee", "gg:bb:cc:dd:ee:ff"],
     ),
     (is_float_str_p, ["1.5", "-5", "1e3", " 2 "], ["", "abc", "1,5"]),
+    (is_utf8_encodable_p, ["", "café", "😀"], ["a\ud800", "\udfff"]),
+    (is_latin1_p, ["", "café", "£"], ["€", "漢", "😀"]),
 ]
 
 
@@ -55,7 +59,9 @@ def test_generate(predicate):
     assert_generated_false(predicate)
 
 
-@pytest.mark.parametrize("predicate", [is_base64_p, is_iso_date_p, is_float_str_p, is_url_p()])
+@pytest.mark.parametrize(
+    "predicate", [is_base64_p, is_iso_date_p, is_float_str_p, is_url_p(), is_utf8_encodable_p, is_latin1_p]
+)
 def test_rejects_non_strings(predicate):
     assert not predicate(5)
     assert not predicate(b"aGk=")

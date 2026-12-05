@@ -251,3 +251,15 @@ is_mac_address_p = _str_p(_matches(r"[0-9a-fA-F]{2}([:-])([0-9a-fA-F]{2}\1){4}[0
 
 is_float_str_p = _str_p(_parses(float), lambda: str(random.uniform(-1000, 1000)), _bad)
 """Return True for strings accepted by float(value), which includes "1e3", "nan" and "inf", False otherwise."""
+
+
+def _encodable(codec: str, extra: str, bad: Callable[[], str]) -> Predicate[str]:
+    # UnicodeEncodeError is a ValueError, so _parses already treats it as "no"
+    return _str_p(_parses(lambda x: x.encode(codec)), lambda: _word() + random.choice(extra), lambda: _word() + bad())
+
+
+is_utf8_encodable_p = _encodable("utf-8", "éß€漢😀", lambda: chr(random.randint(0xD800, 0xDFFF)))
+"""Return True if the string can be encoded as UTF-8 (it has no lone surrogates), False otherwise."""
+
+is_latin1_p = _encodable("latin-1", "éß£", lambda: random.choice("€漢😀"))
+"""Return True if the string can be encoded as Latin-1 (all code points up to U+00FF), False otherwise."""

@@ -280,6 +280,18 @@ Return True if all cased characters in the string are lowercase and there is at 
     assert is_lower_p("hello")
     assert not is_lower_p("Hello")
 
+is_latin1_p
+~~~~~~~~~~~
+
+Return True if the string can be encoded as Latin-1 (all code points up to U+00FF).
+
+.. code-block:: python
+
+    from predicate import is_latin1_p
+
+    assert is_latin1_p("café")
+    assert not is_latin1_p("€")
+
 is_mac_address_p
 ~~~~~~~~~~~~~~~~
 
@@ -458,3 +470,15 @@ Return True if the string starts with the given prefix, otherwise False.
 
     assert starts_with_py("python")
     assert not starts_with_py("java")
+
+is_utf8_encodable_p
+~~~~~~~~~~~~~~~~~~~
+
+Return True if the string can be encoded as UTF-8, which fails only for lone surrogates.
+
+.. code-block:: python
+
+    from predicate import is_utf8_encodable_p
+
+    assert is_utf8_encodable_p("café")
+    assert not is_utf8_encodable_p("a\\ud800")

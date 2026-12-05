@@ -390,6 +390,8 @@ __all__ = [
     "is_template_p",
     "is_space_p",
     "is_blank_p",
+    "is_utf8_encodable_p",
+    "is_latin1_p",
     "is_email_p",
     "is_url_p",
     "is_hex_p",
@@ -471,6 +473,8 @@ __all__ = [
 ]
 
 from predicate.str_predicates import (
+    is_utf8_encodable_p,
+    is_latin1_p,
     ends_with_p,
     is_email_p,
     is_url_p,
