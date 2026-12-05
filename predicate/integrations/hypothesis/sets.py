@@ -44,6 +44,10 @@ def from_set(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
             strategy = _partitions(v)
         case _:
             return None
+    return _satisfying(strategy, predicate)
+
+
+def _satisfying(strategy: SearchStrategy[Any], predicate: Predicate[Any]) -> SearchStrategy[Any]:
     return strategy.filter(predicate)
 
 
@@ -76,7 +80,7 @@ def _split[T](items: Sequence[T], cuts: Sequence[bool]) -> list[frozenset[T]]:
     """Split items into blocks; a True in cuts starts a new block at the next item."""
     blocks: list[list[T]] = [list(items[:1])] if items else []
     for item, cut in zip(items[1:], cuts, strict=True):
-        blocks.append([item]) if cut else blocks[-1].append(item)
+        blocks[-1:] = [blocks[-1], [item]] if cut else [[*blocks[-1], item]]
     return [frozenset(block) for block in blocks]
 
 
