@@ -82,10 +82,8 @@ def _partitions[T](v: AbstractSet[T]) -> SearchStrategy[list[frozenset[T]]]:
 def _split[T](items: Sequence[T], cuts: Sequence[bool]) -> list[frozenset[T]]:
     """Split items into blocks; a True in cuts starts a new block at the next item."""
     block_ids = accumulate(cuts, initial=0)  # one id per item (one too many for no items); it increases at every cut
-    return [
-        frozenset(item for _, item in block)
-        for _, block in groupby(zip(block_ids, items, strict=False), key=itemgetter(0))
-    ]
+    numbered = zip(block_ids, items, strict=False)
+    return [frozenset(item for _, item in block) for _, block in groupby(numbered, key=itemgetter(0))]
 
 
 def _elements(v: AbstractSet[Any]) -> SearchStrategy[Any]:
