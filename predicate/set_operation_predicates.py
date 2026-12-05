@@ -15,7 +15,7 @@ class SetOperationPredicate[T](Predicate[T]):
 
     name: ClassVar[str]
 
-    def apply(self, s: set[Any]) -> set[Any]:
+    def apply(self, s: AbstractSet[Any]) -> AbstractSet[Any]:
         raise NotImplementedError
 
     @override
@@ -50,7 +50,7 @@ class IntersectionPredicate[T](SetOperationPredicate[T]):
 
     name = "intersection_p"
 
-    def apply(self, s: set[Any]) -> set[Any]:
+    def apply(self, s: AbstractSet[Any]) -> AbstractSet[Any]:
         return s & self.v
 
 
@@ -59,7 +59,7 @@ class UnionPredicate[T](SetOperationPredicate[T]):
 
     name = "union_p"
 
-    def apply(self, s: set[Any]) -> set[Any]:
+    def apply(self, s: AbstractSet[Any]) -> AbstractSet[Any]:
         return s | self.v
 
 
@@ -68,7 +68,7 @@ class DifferencePredicate[T](SetOperationPredicate[T]):
 
     name = "difference_p"
 
-    def apply(self, s: set[Any]) -> set[Any]:
+    def apply(self, s: AbstractSet[Any]) -> AbstractSet[Any]:
         return s - self.v
 
 
@@ -77,7 +77,7 @@ class SymmetricDifferencePredicate[T](SetOperationPredicate[T]):
 
     name = "symmetric_difference_p"
 
-    def apply(self, s: set[Any]) -> set[Any]:
+    def apply(self, s: AbstractSet[Any]) -> AbstractSet[Any]:
         return s ^ self.v
 
 

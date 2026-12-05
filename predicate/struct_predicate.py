@@ -63,7 +63,7 @@ def value_failure(key: str, value: Any, predicate: Predicate[Any]) -> Explanatio
 
 
 def is_struct_p(
-    required: dict[str, Predicate[Any]] | None = None, optional: dict[str, Predicate[Any]] | None = None
+    required: Mapping[str, Predicate[Any]] | None = None, optional: Mapping[str, Predicate[Any]] | None = None
 ) -> Predicate[Any]:
     """Return True if value matches the defined struct, otherwise False."""
     return StructPredicate(required=required or {}, optional=optional or {})
