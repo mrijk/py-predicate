@@ -4,6 +4,7 @@ import pytest
 from hypothesis import given, settings
 
 from predicate import (
+    accepts_p,
     all_p,
     always_false_p,
     always_true_p,
@@ -48,6 +49,7 @@ from predicate import (
     recur_p,
 )
 from predicate.integrations.hypothesis import from_predicate, from_predicate_false, given_predicate
+from predicate.type_var_predicate import ConstrainedTypeVarPredicate, FreeTypeVarPredicate
 
 _mutual_up = mutual_recur_p(predicate_n=lambda x: (gt_p(x), _mutual_down))
 _mutual_down = mutual_recur_p(predicate_n=lambda x: (lt_p(x), _mutual_up))
@@ -131,6 +133,10 @@ predicates = [
     all_p(is_none_p | is_int_p),
     ~is_none_p,
     ~is_truthy_p,
+    FreeTypeVarPredicate(),
+    ConstrainedTypeVarPredicate(is_int_p, is_str_p),
+    accepts_p(eq_p(2)),
+    accepts_p(eq_p(2) | eq_p("a")),
 ]
 
 
