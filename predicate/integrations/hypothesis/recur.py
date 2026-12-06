@@ -1,14 +1,14 @@
 """Strategies for recur_p and mutual_recur_p: sequences where each element is constrained by the one before it."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 from hypothesis import strategies as st
 from hypothesis.strategies import SearchStrategy
 
-from predicate.mutual_recur_predicate import MutualRecurPredicate
+from predicate.mutual_recur_predicate import MutualPredicateN, MutualRecurPredicate
 from predicate.predicate import Predicate
-from predicate.recur_predicate import RecurPredicate
+from predicate.recur_predicate import PredicateN, RecurPredicate
 
 # ponytail: chains of 1..5 elements (no empty ones), seeded with an int or str; add seeds if a predicate needs others
 _MAX_LENGTH = 5
@@ -26,19 +26,19 @@ def from_recur(predicate: Predicate[Any]) -> SearchStrategy[list[Any]] | None:
             return None
 
 
-def _recur_step(fn: Callable[..., Any], x: Any) -> tuple[Predicate[Any], Callable[..., Any]]:
+def _recur_step[T](fn: PredicateN[T], x: T) -> tuple[Predicate[T], PredicateN[T]]:
     return fn(x), fn
 
 
-def _mutual_step(fn: Callable[..., Any], x: Any) -> tuple[Predicate[Any], Callable[..., Any]]:
+def _mutual_step[T](fn: MutualPredicateN[T], x: T) -> tuple[Predicate[T], MutualPredicateN[T]]:
     predicate, recur_predicate = fn(x)
     return predicate, recur_predicate.predicate_n
 
 
-def _is_seed(predicate_1: Predicate[Any], predicate_n: Callable[..., Any]) -> Callable[[Any], bool]:
+def _is_seed[T](predicate_1: Predicate[T], predicate_n: Callable[[T], object]) -> Callable[[T], bool]:
     """Return a check that a value satisfies predicate_1 and can start the chain, without raising for its type."""
 
-    def check(x: Any) -> bool:
+    def check(x: T) -> bool:
         try:
             predicate_n(x)
             return bool(predicate_1(x))
@@ -49,14 +49,17 @@ def _is_seed(predicate_1: Predicate[Any], predicate_n: Callable[..., Any]) -> Ca
 
 
 @st.composite
-def _chains(
-    draw: st.DrawFn, predicate_1: Predicate[Any], predicate_n: Callable[..., Any], step: Callable[..., Any]
+def _chains[N: Callable[[Any], object]](
+    draw: st.DrawFn, predicate_1: Predicate[Any], predicate_n: N, step: Callable[[N, Any], tuple[Predicate[Any], N]]
 ) -> list[Any]:
     from predicate.integrations.hypothesis.strategies import from_predicate  # circular import
 
-    chain = [draw(_seeds.filter(_is_seed(predicate_1, predicate_n)))]
-    state = predicate_n
-    for _ in range(draw(st.integers(0, _MAX_LENGTH - 1))):
-        predicate, state = step(state, chain[-1])
-        chain.append(draw(from_predicate(predicate)))
-    return chain
+    def elements() -> Iterator[Any]:
+        value = draw(_seeds.filter(_is_seed(predicate_1, predicate_n)))
+        state = predicate_n
+        yield value
+        for _ in range(draw(st.integers(0, _MAX_LENGTH - 1))):
+            predicate, state = step(state, value)
+            yield (value := draw(from_predicate(predicate)))
+
+    return list(elements())

@@ -8,6 +8,9 @@ from more_itertools import ilen, spy
 from predicate import always_true_p
 from predicate.predicate import Explanation, Predicate
 
+type PredicateN[T] = Callable[[T], Predicate[T]]
+"""Called with an element: returns the predicate that the next element has to satisfy."""
+
 
 @dataclass
 class RecurPredicate[T](Predicate[Iterable[T]]):
@@ -15,7 +18,7 @@ class RecurPredicate[T](Predicate[Iterable[T]]):
 
     empty: bool
     predicate_1: Predicate[T]
-    predicate_n: Callable[[T], Predicate[T]]
+    predicate_n: PredicateN[T]
 
     def __call__(self, iterable: Iterable[T]) -> bool:
         head, _ = spy(iterable, 2)
@@ -62,7 +65,7 @@ class RecurPredicate[T](Predicate[Iterable[T]]):
 
 
 def recur_p[T](
-    predicate_n: Callable[[T], Predicate[T]],
+    predicate_n: PredicateN[T],
     empty: bool = True,
     predicate_1: Predicate[T] = always_true_p,
 ) -> Predicate[Iterable[T]]:
