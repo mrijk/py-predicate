@@ -229,6 +229,7 @@ from predicate.recur_predicate import RecurPredicate
 from predicate.reduce_predicate import ReducePredicate
 from predicate.regex_predicate import RegexPredicate
 from predicate.repeat_predicate import RepeatPredicate
+from predicate.result import Error, Ok, Result
 from predicate.same_signature_predicate import SameSignaturePredicate, same_signature_p
 from predicate.set_of_predicate import SetOfPredicate
 from predicate.set_operation_predicates import SetOperationPredicate
@@ -1115,22 +1116,22 @@ def _init_params(klass: Any) -> list[Parameter] | None:
 def _random_constructed(klass: type, candidates: Sequence[tuple[type, list[Parameter]]]) -> Iterator[Any]:
     errors: list[str] = []
     while len(errors) < _MAX_CONSTRUCT_ATTEMPTS:
-        value, error = _try_construct(*random.choice(candidates))
-        if error:
-            errors.append(error)
-        else:
-            errors.clear()
-            yield value
+        match _try_construct(*random.choice(candidates)):
+            case Ok(value):
+                errors.clear()
+                yield value
+            case Error(error):
+                errors.append(error)
     most_common = max(set(errors), key=errors.count)
     what = "its constructor keeps" if [c for c, _ in candidates] == [klass] else "its subclasses keep"
     raise ValueError(f"No generator found for {klass}: {what} raising ({most_common})")
 
 
-def _try_construct(klass: type, params: Sequence[Parameter]) -> tuple[Any, str | None]:
+def _try_construct(klass: type, params: Sequence[Parameter]) -> Result[Any, str]:
     try:
-        return _construct(klass, params), None
+        return Ok(_construct(klass, params))
     except Exception as e:  # noqa: BLE001  any constructor error just rejects this candidate
-        return None, f"{type(e).__name__}: {e}"
+        return Error(f"{type(e).__name__}: {e}")
 
 
 def _construct(klass: type, params: Sequence[Parameter]) -> Any:
@@ -1478,7 +1479,7 @@ def generate_repeat(repeat_predicate: RepeatPredicate[Any], *, predicates: Seque
 
     if predicates:
         iter_first = generate_true(list_of_predicate, length_p=length_p)
-        iter_rest: Iterator[Any] = generate_true(MatchPredicate(predicates=predicates))
+        iter_rest = generate_true(MatchPredicate(predicates=predicates))
         for first, rest in zip(iter_first, iter_rest, strict=False):
             yield list(first) + list(rest)
     else:
