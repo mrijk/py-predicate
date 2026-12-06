@@ -57,6 +57,7 @@ from predicate.generator.helpers import (
     random_non_hashables,
     random_non_partitions,
     random_predicates,
+    random_predicates_like,
     random_sets,
     random_sets_around,
     random_strings,
@@ -78,6 +79,7 @@ from predicate.has_length_predicate import HasLengthPredicate
 from predicate.has_path_predicate import HasPathPredicate
 from predicate.implements_protocol_predicate import ImplementsProtocolPredicate, protocol_members
 from predicate.implies import Implies
+from predicate.implies_predicate import ImpliesPredicate
 from predicate.in_predicate import InPredicate
 from predicate.is_async_predicate import IsAsyncPredicate
 from predicate.is_callable_predicate import IsCallablePredicate
@@ -923,6 +925,12 @@ def _subclasses(klass: type) -> set[Any]:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", DeprecationWarning)
         return set(type.__subclasses__(klass))  # klass.__subclasses__() is unbound for type itself
+
+
+@generate_false.register(ImpliesPredicate)
+def generate_implies_p(predicate: ImpliesPredicate[Any]) -> Iterator[Any]:
+    # ponytail: implies is sound but incomplete, so these are predicates it can't prove to imply the other one
+    yield from satisfying(random_predicates_like(predicate.predicate), lambda p: not predicate(p), FILTER_ATTEMPTS)
 
 
 @generate_false.register(IsSamePredicate)

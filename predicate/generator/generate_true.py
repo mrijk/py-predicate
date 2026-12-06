@@ -157,6 +157,7 @@ from predicate.generator.helpers import (
     random_paths,
     random_patterns,
     random_predicates,
+    random_predicates_like,
     random_ranges,
     random_sets,
     random_signatures,
@@ -189,6 +190,7 @@ from predicate.has_length_predicate import HasLengthPredicate
 from predicate.has_path_predicate import HasPathPredicate
 from predicate.implements_protocol_predicate import ImplementsProtocolPredicate, protocol_members
 from predicate.implies import Implies
+from predicate.implies_predicate import ImpliesPredicate
 from predicate.in_predicate import InPredicate
 from predicate.is_async_predicate import IsAsyncPredicate
 from predicate.is_callable_predicate import IsCallablePredicate
@@ -866,6 +868,20 @@ def generate_or(predicate: OrPredicate[Any]) -> Iterator[Any]:
 def generate_implies(predicate: Implies[Any]) -> Iterator[Any]:
     # p => q is ~p | q
     yield from generate_true(~predicate.left | predicate.right)
+
+
+@generate_true.register(ImpliesPredicate)
+def generate_implies_p(predicate: ImpliesPredicate[Any]) -> Iterator[Any]:
+    other = predicate.predicate
+    # An 'and' implies each of its parts, false implies everything; the filter keeps the result honest
+    implying = random_first_from_iterables(
+        repeat(other),
+        repeat(always_false_p),
+        (other & p for p in random_predicates_like(other)),
+        (p & other for p in random_predicates_like(other)),
+        satisfying(random_predicates_like(other), predicate, FILTER_ATTEMPTS),
+    )
+    yield from satisfying(implying, predicate, FILTER_ATTEMPTS)
 
 
 @generate_true.register(ReducePredicate)

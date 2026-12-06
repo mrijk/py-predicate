@@ -25,7 +25,7 @@ from operator import or_
 from pathlib import PurePath
 from random import choices
 from time import gmtime, struct_time
-from typing import Annotated, Any, Final, ForwardRef, Literal, Protocol, runtime_checkable
+from typing import Annotated, Any, Final, ForwardRef, Literal, Protocol, get_args, runtime_checkable
 from uuid import UUID, uuid4
 
 from more_itertools import first, interleave, random_permutation, repeatfunc, roundrobin, take, unique_everseen
@@ -256,6 +256,16 @@ def random_predicates(*, max_depth: int = 10, klass: PredicateKlass = int) -> It
     iterables = [generate_predicate(subclass, max_depth=max_depth, klass=klass) for subclass in subclasses]
 
     yield from random_first_from_iterables(*iterables)
+
+
+def random_predicates_like(predicate: Predicate[Any], *, max_depth: int = 3) -> Iterator[Predicate[Any]]:
+    """Return random predicates over the values the predicate applies to; int if that class is unknown or unsupported."""
+    try:
+        klass = predicate.klass
+    except NotImplementedError:
+        klass = int
+    klass = klass[0] if isinstance(klass, tuple) and len(klass) == 1 else klass
+    return random_predicates(max_depth=max_depth, klass=klass if klass in get_args(PredicateKlass.__value__) else int)
 
 
 default_length_p: Final = ge_le_p(lower=0, upper=10)

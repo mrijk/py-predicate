@@ -14,6 +14,7 @@ from predicate import (
     fn_p,
     ge_p,
     gt_p,
+    implies_p,
     in_p,
     is_async_p,
     is_dict_of_p,
@@ -238,3 +239,9 @@ def test_from_predicate_false_does_not_satisfy_predicate(predicate):
         assert not predicate(x)
 
     check()
+
+
+@settings(max_examples=20)
+@given_predicate(implies_p(ge_p(5)))
+def test_given_predicate_implies_p(p):
+    assert implies_p(ge_p(5))(p)
