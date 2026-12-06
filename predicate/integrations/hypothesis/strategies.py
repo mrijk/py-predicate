@@ -56,6 +56,7 @@ from predicate.predicate import Predicate
 from predicate.range_predicate import GeLePredicate, GeLtPredicate, GtLePredicate, GtLtPredicate
 from predicate.set_of_predicate import SetOfPredicate
 from predicate.tuple_of_predicate import TupleOfPredicate
+from predicate.type_var_predicate import FreeTypeVarPredicate
 from predicate.values_predicate import ValuesPredicate
 from predicate.xor_predicate import XorPredicate
 
@@ -127,6 +128,7 @@ def _falsy() -> SearchStrategy[Any]:
 # Parameterless predicates: a base strategy; the predicate itself is applied as a filter on top
 _BASE: dict[type, Callable[[], SearchStrategy[Any]]] = {
     AlwaysTruePredicate: _anything,
+    FreeTypeVarPredicate: _anything,  # the lookup is by exact type, so this subclass of AlwaysTruePredicate needs its own
     AlwaysFalsePredicate: st.nothing,
     IsNonePredicate: st.none,
     IsNotNonePredicate: _anything,
