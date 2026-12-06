@@ -1,6 +1,6 @@
-from collections.abc import AsyncIterator, Callable, Iterator
+from collections.abc import AsyncIterator, Iterator
 from inspect import Parameter
-from typing import Any, TypeVar, get_origin
+from typing import Any, Protocol, TypeVar, get_origin
 
 from predicate import always_true_p, is_instance_p
 from predicate.predicate import Predicate
@@ -15,11 +15,17 @@ from predicate.spec.exercise_helpers import (
     resolved_signature,
     run_exercise,
 )
-from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
+from predicate.spec.spec import ExerciseItem, InvalidSpecError, Spec, SpecResult
 
 
-def _get_spec_from_class_annotation(f: Callable[..., Any]) -> SpecResult:
-    sig = resolved_signature(f.__call__)  # type: ignore
+class CallableObject(Protocol):
+    """An object with a __call__ method, whose signature is the one that gets exercised."""
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any: ...
+
+
+def _get_spec_from_class_annotation(f: CallableObject) -> SpecResult:
+    sig = resolved_signature(f.__call__)
 
     if sig.return_annotation == sig.empty:
         return Error(no_spec_error(type(f).__name__, "missing return annotation"))
@@ -31,9 +37,7 @@ def _get_spec_from_class_annotation(f: Callable[..., Any]) -> SpecResult:
     return args.and_then(lambda a: Ok({"args": a, "ret": get_return_predicate(sig)}))
 
 
-def _get_param_predicate(
-    f: Callable[..., Any], key: str, parameter: Parameter
-) -> Result[Predicate[Any], InvalidSpecError]:
+def _get_param_predicate(f: CallableObject, key: str, parameter: Parameter) -> Result[Predicate[Any], InvalidSpecError]:
     annotation = parameter.annotation
     name = type(f).__name__
 
@@ -52,19 +56,17 @@ def _get_param_predicate(
         return Ok(exercise_param_predicate(parameter))
 
 
-def _resolve_class_spec(f: Callable[..., Any], spec: Spec | None) -> SpecResult:
+def _resolve_class_spec(f: CallableObject, spec: Spec | None) -> SpecResult:
     if not spec:
         return _get_spec_from_class_annotation(f)
     return check_signature_against_spec(f, spec)
 
 
-def exercise_class(
-    f: Callable[..., Any], spec: Spec | None, n: int
-) -> Result[Iterator[tuple[Any, ...]], InvalidSpecError]:
-    return _resolve_class_spec(f, spec).and_then(lambda s: Ok(run_exercise(f, f.__call__, s, n)))  # type: ignore[operator]
+def exercise_class(f: CallableObject, spec: Spec | None, n: int) -> Result[Iterator[ExerciseItem], InvalidSpecError]:
+    return _resolve_class_spec(f, spec).and_then(lambda s: Ok(run_exercise(f, f.__call__, s, n)))
 
 
 def async_exercise_class(
-    f: Callable[..., Any], spec: Spec | None, n: int
-) -> Result[AsyncIterator[tuple[Any, ...]], InvalidSpecError]:
-    return _resolve_class_spec(f, spec).and_then(lambda s: Ok(async_run_exercise(f, f.__call__, s, n)))  # type: ignore[operator]
+    f: CallableObject, spec: Spec | None, n: int
+) -> Result[AsyncIterator[ExerciseItem], InvalidSpecError]:
+    return _resolve_class_spec(f, spec).and_then(lambda s: Ok(async_run_exercise(f, f.__call__, s, n)))

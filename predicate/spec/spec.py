@@ -32,5 +32,7 @@ Spec = TypedDict(
 )
 
 type SpecResult = Result[Spec, InvalidSpecError]
+type ExerciseItem = tuple[tuple[Any, ...], Any]
+"""What exercise yields per call: the generated arguments and the result (or the expected exception)."""
 
 EMPTY_SPEC: Spec = {"args": {}}

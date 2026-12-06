@@ -64,7 +64,14 @@ from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect, unwrap
 from predicate.set_of_predicate import is_set_of_p
 from predicate.spec.annotated_constraints import constraint_predicates
-from predicate.spec.spec import InvalidSpecError, Spec, SpecResult, SpecViolationError, UnresolvedAnnotationWarning
+from predicate.spec.spec import (
+    ExerciseItem,
+    InvalidSpecError,
+    Spec,
+    SpecResult,
+    SpecViolationError,
+    UnresolvedAnnotationWarning,
+)
 from predicate.spec.type_checking import (
     imported_namespace,
     imported_namespace_for_module,
@@ -872,7 +879,7 @@ def verified_result(
     return items
 
 
-def run_exercise(f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int) -> Iterator[tuple[Any, ...]]:
+def run_exercise(f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int) -> Iterator[ExerciseItem]:
     """Call f with n generated inputs and check each result; target is what carries f's signature."""
     return_p, values = generate_values(spec, n)
     sig = resolved_signature(target)
@@ -893,7 +900,7 @@ def run_exercise(f: Callable[..., Any], target: Callable[..., Any], spec: Spec, 
 
 async def async_run_exercise(
     f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int
-) -> AsyncIterator[tuple[Any, ...]]:
+) -> AsyncIterator[ExerciseItem]:
     """Call f like run_exercise does, for an async f."""
     return_p, values = generate_values(spec, n)
     sig = resolved_signature(target)

@@ -16,7 +16,7 @@ from predicate.spec.exercise_helpers import (
     resolved_signature,
     run_exercise,
 )
-from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
+from predicate.spec.spec import ExerciseItem, InvalidSpecError, Spec, SpecResult
 
 
 def _annotatable_parameters(parameters: Mapping[str, Parameter]) -> Iterator[tuple[str, Parameter]]:
@@ -51,11 +51,11 @@ def _resolve_function_spec(f: Callable[..., Any], spec: Spec | None) -> SpecResu
 
 def exercise_function(
     f: Callable[..., Any], spec: Spec | None, n: int
-) -> Result[Iterator[tuple[Any, ...]], InvalidSpecError]:
+) -> Result[Iterator[ExerciseItem], InvalidSpecError]:
     return _resolve_function_spec(f, spec).and_then(lambda s: Ok(run_exercise(f, f, s, n)))
 
 
 def async_exercise_function(
     f: Callable[..., Any], spec: Spec | None, n: int
-) -> Result[AsyncIterator[tuple[Any, ...]], InvalidSpecError]:
+) -> Result[AsyncIterator[ExerciseItem], InvalidSpecError]:
     return _resolve_function_spec(f, spec).and_then(lambda s: Ok(async_run_exercise(f, f, s, n)))
