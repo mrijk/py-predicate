@@ -11,8 +11,6 @@ from predicate.spec.instrument_function import (
     OnError,
     default_on_error,
     instrument_function,
-    # noqa: F401
-    # noqa: F401
 )
 from predicate.spec.spec import EMPTY_SPEC, Spec
 
