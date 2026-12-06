@@ -26,14 +26,11 @@ class IsValidSpecPredicate(Predicate[Spec]):
             case _:
                 return None
 
-    def _name(self) -> str:
-        from predicate.spec.exercise_helpers import callable_name
-
-        return callable_name(self.function)
-
     @override
     def __repr__(self) -> str:
-        return f"is_valid_spec_p({self._name()})"
+        from predicate.spec.exercise_helpers import callable_name
+
+        return f"is_valid_spec_p({callable_name(self.function)})"
 
     @override
     def _explain(self, x: Spec, *args: Any, **kwargs: Any) -> Explanation:
