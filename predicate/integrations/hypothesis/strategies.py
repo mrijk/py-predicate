@@ -116,12 +116,12 @@ def _leaves(predicate: Predicate[Any]) -> list[Predicate[Any]]:
             return [predicate]
 
 
-def _anything() -> SearchStrategy[Any]:
+def _anything() -> SearchStrategy[object]:
     # NotImplemented is excluded: bool(NotImplemented) is deprecated, and a TypeError from Python 3.14
     return st.from_type(object).filter(lambda x: x is not NotImplemented)
 
 
-def _falsy() -> SearchStrategy[Any]:
+def _falsy() -> SearchStrategy[object]:
     empties = (st.none(), st.just(0), st.just(0.0), st.just(False), st.just(""), st.just(b""), st.just(()))
     return st.one_of(*empties, st.builds(list), st.builds(dict), st.builds(set))
 
@@ -223,7 +223,7 @@ def _from_specialised(predicate: Predicate[Any]) -> SearchStrategy[Any]:
 # ponytail: longer lengths aren't generated, raise it if a has_length_p needs them
 _MAX_LENGTH = 100
 
-_scalars: SearchStrategy[Any] = st.integers() | st.text() | st.none()
+_scalars: SearchStrategy[int | str | None] = st.integers() | st.text() | st.none()
 
 
 def _from_sized(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
@@ -253,16 +253,16 @@ def _from_mapping_view(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
             return None
 
 
-def _dicts_with_keys(keys: Any) -> SearchStrategy[dict[Any, Any]]:
+def _dicts_with_keys(keys: Any) -> SearchStrategy[dict[Hashable, int | str | None]]:
     usable = isinstance(keys, Iterable) and all(isinstance(key, Hashable) for key in keys)
     return st.fixed_dictionaries(dict.fromkeys(keys, _scalars)) if usable else st.nothing()
 
 
-def _dicts_with_values(values: Any) -> SearchStrategy[dict[Any, Any]]:
+def _dicts_with_values(values: Any) -> SearchStrategy[dict[int, Any]]:
     return st.just(dict(enumerate(values))) if isinstance(values, Iterable) else st.nothing()
 
 
-def _dict_of_pairs(items: Any) -> dict[Any, Any]:
+def _dict_of_pairs(items: Any) -> dict[Hashable, Any]:
     # Elements that aren't (key, value) pairs are dropped; the filter on the predicate rejects what that breaks
     pairs = items if isinstance(items, Iterable) else ()
     return {e[0]: e[1] for e in pairs if isinstance(e, tuple) and len(e) == 2 and isinstance(e[0], Hashable)}
@@ -280,7 +280,7 @@ def _from_count(inner: Predicate[Any], length_p: Predicate[int]) -> SearchStrate
     return st.tuples(matching, fillers).flatmap(lambda parts: st.permutations([*parts[0], *parts[1]]))
 
 
-def _dicts_with_key(key: Any) -> SearchStrategy[dict[Any, Any]]:
+def _dicts_with_key(key: Any) -> SearchStrategy[dict[Any, int | str | None]]:
     # The other keys have the type of key: key_p is applied to every key, and may raise for another type
     others = st.dictionaries(st.from_type(type(key)), _scalars)
     return st.builds(_with_key, others, st.just(key), _scalars)
