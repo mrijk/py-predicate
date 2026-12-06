@@ -10,13 +10,13 @@ from hypothesis import given
 from hypothesis import strategies as st
 from hypothesis.strategies import SearchStrategy
 
+from predicate.helpers import callable_name
 from predicate.integrations.hypothesis.strategies import from_predicate
 from predicate.is_async_predicate import is_async_p
 from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.exercise_function import get_spec_from_function_annotation
 from predicate.spec.exercise_helpers import (
     call_args,
-    callable_name,
     check_exception,
     check_signature_against_spec,
     resolved_signature,

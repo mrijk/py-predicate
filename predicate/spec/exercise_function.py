@@ -2,12 +2,12 @@ from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from inspect import Parameter
 from typing import Any
 
+from predicate.helpers import callable_name
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect
 from predicate.spec.exercise_helpers import (
     async_run_exercise,
     bind_shared_type_vars,
-    callable_name,
     check_signature_against_spec,
     exercise_param_predicate,
     get_return_predicate,

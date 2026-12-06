@@ -184,13 +184,6 @@ def _empty() -> None: ...
 _empty_code = _empty.__code__
 
 
-def callable_name(f: Callable[..., Any]) -> str:
-    """Return a name for any callable, e.g. for a partial or an instance of a class with __call__ (#362)."""
-    if isinstance(f, partial):
-        return callable_name(f.func)
-    return getattr(f, "__name__", type(f).__name__)
-
-
 def is_context_manager_function(f: Any) -> bool:
     # contextlib doesn't mark the function, but __wrapped__ is the (async) generator function it decorated. Other
     # decorators (singledispatch, functools.wraps) set __wrapped__ too, so also require the wrapper to come from contextlib

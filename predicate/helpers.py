@@ -1,10 +1,18 @@
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from functools import partial
 from itertools import filterfalse
 from typing import Any
 
 from more_itertools import first
 
 from predicate.predicate import Predicate
+
+
+def callable_name(f: Callable[..., Any]) -> str:
+    """Return a name for any callable, e.g. for a partial or an instance of a class with __call__ (#362)."""
+    if isinstance(f, partial):
+        return callable_name(f.func)
+    return getattr(f, "__name__", type(f).__name__)
 
 
 def all_true[T](iterable: Iterable[T], predicate: Predicate[T]) -> bool:

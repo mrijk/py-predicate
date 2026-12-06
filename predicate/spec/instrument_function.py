@@ -9,12 +9,12 @@ from typing import Any, TypeAlias, get_args
 from more_itertools import first, first_true, only
 
 from predicate.explain import explain
+from predicate.helpers import callable_name
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result
 from predicate.result import unwrap as unwrap_result
 from predicate.spec.exercise_helpers import (
     annotation_to_predicate,
-    callable_name,
     check_ret_name,
     get_return_predicate,
     is_context_manager_function,
