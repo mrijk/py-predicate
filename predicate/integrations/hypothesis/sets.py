@@ -49,7 +49,7 @@ def from_set(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
     return _satisfying(strategy, predicate)
 
 
-def _satisfying(strategy: SearchStrategy[Any], predicate: Predicate[Any]) -> SearchStrategy[Any]:
+def _satisfying[T](strategy: SearchStrategy[T], predicate: Predicate[Any]) -> SearchStrategy[T]:
     return strategy.filter(predicate)
 
 

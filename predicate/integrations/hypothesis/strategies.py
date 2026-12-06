@@ -286,7 +286,7 @@ def _dicts_with_key(key: Any) -> SearchStrategy[dict[Any, Any]]:
     return st.builds(_with_key, others, st.just(key), _scalars)
 
 
-def _with_key(extra: Mapping[Any, Any], key: Any, value: Any) -> dict[Any, Any]:
+def _with_key[K, V](extra: Mapping[K, V], key: K, value: V) -> dict[K, V]:
     return {**extra, key: value}
 
 

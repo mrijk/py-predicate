@@ -1,5 +1,6 @@
 """Strategies for string methods, substrings, prefixes, suffixes and regular expressions."""
 
+from collections.abc import Callable
 from typing import Any
 
 from hypothesis import strategies as st
@@ -45,7 +46,7 @@ def from_text(predicate: Predicate[Any]) -> SearchStrategy[str] | None:
     return None if strategy is None else strategy.filter(predicate)
 
 
-def _from_fn(fn: Any) -> SearchStrategy[str] | None:
+def _from_fn(fn: Callable[..., object]) -> SearchStrategy[str] | None:
     name = getattr(fn, "__name__", None)
     if name in _STR_METHODS and fn is getattr(str, name):
         return _STR_METHODS[name]
@@ -56,7 +57,7 @@ def _from_fn(fn: Any) -> SearchStrategy[str] | None:
     return None
 
 
-def _closed_over_str(fn: Any, owner: str) -> str | None:
+def _closed_over_str(fn: Callable[..., object], owner: str) -> str | None:
     """Return the str that the lambda inside owner (starts_with_p or ends_with_p) closes over, otherwise None.
 
     ponytail: this reads a closure cell, because those predicates are plain fn_p lambdas that hold no data. If
