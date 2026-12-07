@@ -143,14 +143,23 @@ def test_cli_progress_only_on_tty(monkeypatch, tmp_path, tty, expected):
     assert ("exercised 1/1" in result.output) is expected
 
 
-def test_exercise_ignores_import_time_side_effects(tmp_path):
+@pytest.mark.parametrize("allow, status", [(False, "blocked"), (True, "ok")])
+def test_exercise_import_time_side_effects(tmp_path, allow, status):
     (tmp_path / "mod.py").write_text(
         "import subprocess\nsubprocess.run(['true'])\n\ndef add(x: int) -> int:\n    return x\n"
     )
 
-    modules = analyze(tmp_path / "mod.py", exercise=True, calls=2, timeout=5, runs=1)
+    modules = analyze(tmp_path / "mod.py", exercise=True, calls=2, timeout=5, runs=1, allow_import_side_effects=allow)
 
-    assert modules[0]["functions"][0]["exercise"]["status"] == "ok"
+    assert modules[0]["functions"][0]["exercise"]["status"] == status
+
+
+def test_cli_allow_import_side_effects_needs_exercise(tmp_path):
+    (tmp_path / "mod.py").write_text("def add(x: int) -> int:\n    return x\n")
+
+    result = CliRunner().invoke(app, [str(tmp_path / "mod.py"), "--allow-import-side-effects"])
+
+    assert result.exit_code != 0
 
 
 def test_cli_exercise(tmp_path):

@@ -50,6 +50,13 @@ def purity(
             "--exclude", help=f"Glob of files to skip, repeatable. Always skipped: {', '.join(DEFAULT_EXCLUDE)}"
         ),
     ] = None,
+    allow_import_side_effects: Annotated[
+        bool,
+        typer.Option(
+            "--allow-import-side-effects",
+            help="With --exercise: guard only the calls, not the import (for modules that spawn, write or bind on import)",
+        ),
+    ] = False,
     min_pure: Annotated[
         float | None, typer.Option(min=0, max=100, help="Exit with 1 when less than this percentage is pure")
     ] = None,
@@ -61,14 +68,22 @@ def purity(
     ] = None,
 ) -> None:
     """Report pure and impure public functions. Note: this imports (executes) the analyzed modules."""
-    if (failed or min_exercisable is not None) and not exercise:
-        raise typer.BadParameter("--failed and --min-exercisable need --exercise")
+    if (failed or min_exercisable is not None or allow_import_side_effects) and not exercise:
+        raise typer.BadParameter("--failed, --min-exercisable and --allow-import-side-effects need --exercise")
     if exercise:
         typer.echo(WARNING, err=True)
     patterns = [*DEFAULT_EXCLUDE, *(exclude or [])]
     progress = _progress if exercise and _stderr_is_tty() else None  # keep piped and CI output clean
     modules = analyze(
-        path, exercise=exercise, calls=calls, timeout=timeout, jobs=jobs, runs=runs, exclude=patterns, progress=progress
+        path,
+        exercise=exercise,
+        calls=calls,
+        timeout=timeout,
+        jobs=jobs,
+        runs=runs,
+        exclude=patterns,
+        progress=progress,
+        allow_import_side_effects=allow_import_side_effects,
     )
     shown = failed_only(modules) if failed else modules
     _output(modules, shown, exercise, as_json, snapshot)

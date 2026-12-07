@@ -125,16 +125,24 @@ def _exercise(fn: Callable[..., Any], calls: int) -> dict[str, Any]:
     return {"status": "ok", "calls": count}
 
 
-def _worker(file: str, name: str, calls: int) -> None:
-    sys.dont_write_bytecode = True
-    real_stdout = sys.stdout
+def _load(file: str, name: str) -> Callable[..., Any]:
     from predicate.coverage.purity import load_module
 
+    return getattr(load_module(Path(file)), name)  # type: ignore[no-any-return]
+
+
+def _worker(file: str, name: str, calls: int, allow_import_side_effects: bool) -> None:
+    sys.dont_write_bytecode = True
+    real_stdout = sys.stdout
     violations: list[str] = []
     sys.stdout = sys.stderr = io.StringIO()  # whatever the function prints must not corrupt the result
     try:
-        fn = getattr(load_module(Path(file)), name)  # before the hook: import-time side effects are not the function's
-        violations = _install_audit_hook()
+        if allow_import_side_effects:  # import first: only the exercised calls are guarded
+            fn = _load(file, name)
+            violations = _install_audit_hook()
+        else:
+            violations = _install_audit_hook()
+            fn = _load(file, name)
         result = _exercise(fn, calls)
     except BaseException as e:  # noqa: BLE001 - anything the function under test raises is a finding
         result = {"status": "failed", "detail": f"{type(e).__name__}: {e}"[:_RESULT_LIMIT]}
@@ -143,14 +151,19 @@ def _worker(file: str, name: str, calls: int) -> None:
     print(json.dumps(result), file=real_stdout)
 
 
-def exercise_sandboxed(file: Path, name: str, calls: int = 10, timeout: float = 10.0) -> dict[str, Any]:
+def exercise_sandboxed(
+    file: Path, name: str, calls: int = 10, timeout: float = 10.0, allow_import_side_effects: bool = False
+) -> dict[str, Any]:
     """Exercise file's function `name` with `calls` generated inputs. Returns a dict with status and detail/calls.
+
+    The import of the module is guarded too, unless allow_import_side_effects: then only the calls are.
 
     Status is one of: ok, failed, mutates-args (changed an argument), blocked (tried a forbidden side effect), not-exercisable, timeout or crashed.
     """
     with tempfile.TemporaryDirectory() as cwd:
         env = {"PATH": os.environ.get("PATH", ""), "HOME": cwd, "LANG": "C.UTF-8"}
         command = [sys.executable, "-I", "-m", "predicate.coverage.sandbox", str(file.resolve()), name, str(calls)]
+        command.append(str(int(allow_import_side_effects)))
         try:
             process = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout)  # noqa: S603
         except subprocess.TimeoutExpired:
@@ -163,4 +176,4 @@ def exercise_sandboxed(file: Path, name: str, calls: int = 10, timeout: float = 
 
 
 if __name__ == "__main__":
-    _worker(sys.argv[1], sys.argv[2], int(sys.argv[3]))
+    _worker(sys.argv[1], sys.argv[2], int(sys.argv[3]), bool(int(sys.argv[4])))
