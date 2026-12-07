@@ -20,7 +20,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -106,13 +106,11 @@ async def _consume_async(results: Any) -> int:
     return len([item async for item in results])
 
 
-def _exercise(file: str, name: str, calls: int) -> dict[str, Any]:
-    from predicate.coverage.purity import load_module
+def _exercise(fn: Callable[..., Any], calls: int) -> dict[str, Any]:
     from predicate.result import Error, Ok
     from predicate.spec.exercise import exercise
     from predicate.spec.exercise_function import get_spec_from_function_annotation
 
-    fn = getattr(load_module(Path(file)), name)
     match get_spec_from_function_annotation(fn):
         case Error(error):
             return {"status": "not-exercisable", "detail": str(error)}
@@ -130,10 +128,14 @@ def _exercise(file: str, name: str, calls: int) -> dict[str, Any]:
 def _worker(file: str, name: str, calls: int) -> None:
     sys.dont_write_bytecode = True
     real_stdout = sys.stdout
-    violations = _install_audit_hook()
+    from predicate.coverage.purity import load_module
+
+    violations: list[str] = []
     sys.stdout = sys.stderr = io.StringIO()  # whatever the function prints must not corrupt the result
     try:
-        result = _exercise(file, name, calls)
+        fn = getattr(load_module(Path(file)), name)  # before the hook: import-time side effects are not the function's
+        violations = _install_audit_hook()
+        result = _exercise(fn, calls)
     except BaseException as e:  # noqa: BLE001 - anything the function under test raises is a finding
         result = {"status": "failed", "detail": f"{type(e).__name__}: {e}"[:_RESULT_LIMIT]}
     if violations:  # also when the function swallowed the SandboxViolation
