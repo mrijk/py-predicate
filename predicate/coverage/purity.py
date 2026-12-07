@@ -114,13 +114,15 @@ def _analyze_file(file: Path) -> ModuleInfo:
     return ModuleInfo(path=str(file), file_name=file.name, functions=sorted(functions, key=lambda f: f["line"]))
 
 
-def _exercise_repeated(file: Path, name: str, calls: int, timeout: float, runs: int) -> ExerciseResult:
+def _exercise_repeated(
+    file: Path, name: str, calls: int, timeout: float, runs: int, allow_import_side_effects: bool
+) -> ExerciseResult:
     """Exercise a function `runs` times with fresh random inputs; differing statuses make the result flaky."""
     # not-exercisable is decided by the signature, repeating can't change it
     results = list(
         takewhile_inclusive(
             lambda r: r["status"] != "not-exercisable",
-            (exercise_sandboxed(file, name, calls, timeout) for _ in range(runs)),
+            (exercise_sandboxed(file, name, calls, timeout, allow_import_side_effects) for _ in range(runs)),
         )
     )
     statuses = Counter(r["status"] for r in results)
@@ -140,11 +142,14 @@ def analyze(
     runs: int = 5,
     exclude: tuple[str, ...] | list[str] = DEFAULT_EXCLUDE,
     progress: Callable[[int, int], None] | None = None,
+    allow_import_side_effects: bool = False,
 ) -> list[ModuleInfo]:
     """Report the purity of all public module-level functions found under path. Imports (executes) the modules.
 
     Files matching an exclude glob are skipped, unless path is that single file. With exercise=True each function is also exercised `runs` times in a sandboxed subprocess, see
-    predicate.coverage.sandbox. `progress(done, total)` is called after each exercised function.
+    predicate.coverage.sandbox. `progress(done, total)` is called after each exercised function. By default the
+    sandbox also guards the import of the module in the subprocess; allow_import_side_effects=True guards only the
+    exercised calls.
     """
     files = [path] if path.is_file() else [f for f in sorted(path.rglob("*.py")) if not _excluded(f, exclude)]
     modules = [_analyze_file(file) for file in files]
@@ -152,7 +157,8 @@ def analyze(
         targets = [(Path(m["path"]), f) for m in modules for f in m["functions"]]
         with ThreadPoolExecutor(max_workers=jobs) as executor:
             futures = {
-                executor.submit(_exercise_repeated, path, f["name"], calls, timeout, runs): f for path, f in targets
+                executor.submit(_exercise_repeated, path, f["name"], calls, timeout, runs, allow_import_side_effects): f
+                for path, f in targets
             }
             for done, future in enumerate(as_completed(futures), start=1):
                 futures[future]["exercise"] = future.result()
