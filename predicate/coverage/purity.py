@@ -2,8 +2,8 @@ import importlib.util
 import inspect
 import sys
 from collections import Counter
-from collections.abc import Iterator, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Callable, Iterator, Sequence
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from fnmatch import fnmatch
 from pathlib import Path
 from types import ModuleType
@@ -139,20 +139,25 @@ def analyze(
     jobs: Annotated[int, ge_p(1)] = 4,
     runs: int = 5,
     exclude: tuple[str, ...] | list[str] = DEFAULT_EXCLUDE,
+    progress: Callable[[int, int], None] | None = None,
 ) -> list[ModuleInfo]:
     """Report the purity of all public module-level functions found under path. Imports (executes) the modules.
 
     Files matching an exclude glob are skipped, unless path is that single file. With exercise=True each function is also exercised `runs` times in a sandboxed subprocess, see
-    predicate.coverage.sandbox.
+    predicate.coverage.sandbox. `progress(done, total)` is called after each exercised function.
     """
     files = [path] if path.is_file() else [f for f in sorted(path.rglob("*.py")) if not _excluded(f, exclude)]
     modules = [_analyze_file(file) for file in files]
     if exercise:
         targets = [(Path(m["path"]), f) for m in modules for f in m["functions"]]
         with ThreadPoolExecutor(max_workers=jobs) as executor:
-            results = executor.map(lambda t: _exercise_repeated(t[0], t[1]["name"], calls, timeout, runs), targets)
-            for (_, function), result in zip(targets, results, strict=True):
-                function["exercise"] = result
+            futures = {
+                executor.submit(_exercise_repeated, path, f["name"], calls, timeout, runs): f for path, f in targets
+            }
+            for done, future in enumerate(as_completed(futures), start=1):
+                futures[future]["exercise"] = future.result()
+                if progress:
+                    progress(done, len(futures))
     return modules
 
 
