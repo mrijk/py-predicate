@@ -1,4 +1,5 @@
 import json
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated, Any
@@ -65,10 +66,21 @@ def purity(
     if exercise:
         typer.echo(WARNING, err=True)
     patterns = [*DEFAULT_EXCLUDE, *(exclude or [])]
-    modules = analyze(path, exercise=exercise, calls=calls, timeout=timeout, jobs=jobs, runs=runs, exclude=patterns)
+    progress = _progress if exercise and _stderr_is_tty() else None  # keep piped and CI output clean
+    modules = analyze(
+        path, exercise=exercise, calls=calls, timeout=timeout, jobs=jobs, runs=runs, exclude=patterns, progress=progress
+    )
     shown = failed_only(modules) if failed else modules
     _output(modules, shown, exercise, as_json, snapshot)
     _exit_on_failed_gates(_gate_failures(modules, min_pure, min_exercisable))
+
+
+def _stderr_is_tty() -> bool:
+    return sys.stderr.isatty()
+
+
+def _progress(done: int, total: int) -> None:
+    typer.echo(f"\rexercised {done}/{total}", nl=done == total, err=True)
 
 
 def _output(

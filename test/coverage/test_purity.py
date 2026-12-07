@@ -122,6 +122,27 @@ def test_exercise_sandboxed(tmp_path):
     assert summarize_exercise(modules)["blocked"] == 3
 
 
+def test_exercise_reports_progress(tmp_path):
+    (tmp_path / "mod.py").write_text(EXERCISE_SOURCE.split("def wrong_return")[0])
+    calls = []
+
+    analyze(
+        tmp_path / "mod.py", exercise=True, calls=2, runs=1, progress=lambda done, total: calls.append((done, total))
+    )
+
+    assert calls == [(1, 1)]
+
+
+@pytest.mark.parametrize("tty, expected", [(True, True), (False, False)])
+def test_cli_progress_only_on_tty(monkeypatch, tmp_path, tty, expected):
+    (tmp_path / "mod.py").write_text(EXERCISE_SOURCE.split("def wrong_return")[0])
+    monkeypatch.setattr("predicate.coverage.__main__._stderr_is_tty", lambda: tty)
+
+    result = CliRunner().invoke(app, [str(tmp_path / "mod.py"), "--exercise", "-n", "2", "--runs", "1"])
+
+    assert ("exercised 1/1" in result.output) is expected
+
+
 def test_cli_exercise(tmp_path):
     (tmp_path / "mod.py").write_text(EXERCISE_SOURCE.split("def hangs")[0])
 
