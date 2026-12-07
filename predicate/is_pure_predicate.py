@@ -105,7 +105,7 @@ def _resolve(fn: FunctionType, dotted: str) -> Any:
     scope = vars(builtins) | fn.__globals__ | dict(getclosurevars(fn).nonlocals)
     try:
         return reduce(getattr, attrs, scope[name])
-    except (KeyError, AttributeError):  # locals, parameters, dynamic attributes: unknown, not impure
+    except Exception:  # locals, parameters, dynamic attributes: unknown, not impure
         return None
 
 
