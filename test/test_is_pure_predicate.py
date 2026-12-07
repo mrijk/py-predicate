@@ -34,6 +34,18 @@ def uses_open(path):
     return open(path).read()
 
 
+class Lazy:
+    def __getattr__(self, name):
+        raise RuntimeWarning("not configured")
+
+
+lazy = Lazy()
+
+
+def uses_lazy_attribute(x):
+    return lazy.missing(x)
+
+
 def uses_os(x):
     return os.getcwd() + x
 
@@ -221,3 +233,7 @@ def test_raise_in_nested_function_does_not_count():
 
 def test_function_calling_one_without_result_is_pure():
     assert is_pure_p(builds_with_helper)
+
+
+def test_attribute_access_that_raises_is_not_impure():
+    assert is_pure_p(uses_lazy_attribute)
