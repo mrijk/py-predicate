@@ -2,6 +2,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, override
 
+from predicate.helpers import callable_name
 from predicate.predicate import Explanation, Predicate
 from predicate.result import Error
 from predicate.spec.spec import Spec
@@ -26,14 +27,9 @@ class IsValidSpecPredicate(Predicate[Spec]):
             case _:
                 return None
 
-    def _name(self) -> str:
-        from predicate.spec.exercise_helpers import callable_name
-
-        return callable_name(self.function)
-
     @override
     def __repr__(self) -> str:
-        return f"is_valid_spec_p({self._name()})"
+        return f"is_valid_spec_p({callable_name(self.function)})"
 
     @override
     def _explain(self, x: Spec, *args: Any, **kwargs: Any) -> Explanation:

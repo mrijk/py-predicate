@@ -2,12 +2,12 @@ from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from inspect import Parameter
 from typing import Any
 
+from predicate.helpers import callable_name
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect
 from predicate.spec.exercise_helpers import (
     async_run_exercise,
     bind_shared_type_vars,
-    callable_name,
     check_signature_against_spec,
     exercise_param_predicate,
     get_return_predicate,
@@ -16,7 +16,7 @@ from predicate.spec.exercise_helpers import (
     resolved_signature,
     run_exercise,
 )
-from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
+from predicate.spec.spec import ExerciseItem, InvalidSpecError, Spec, SpecResult
 
 
 def _annotatable_parameters(parameters: Mapping[str, Parameter]) -> Iterator[tuple[str, Parameter]]:
@@ -51,11 +51,11 @@ def _resolve_function_spec(f: Callable[..., Any], spec: Spec | None) -> SpecResu
 
 def exercise_function(
     f: Callable[..., Any], spec: Spec | None, n: int
-) -> Result[Iterator[tuple[Any, ...]], InvalidSpecError]:
+) -> Result[Iterator[ExerciseItem], InvalidSpecError]:
     return _resolve_function_spec(f, spec).and_then(lambda s: Ok(run_exercise(f, f, s, n)))
 
 
 def async_exercise_function(
     f: Callable[..., Any], spec: Spec | None, n: int
-) -> Result[AsyncIterator[tuple[Any, ...]], InvalidSpecError]:
+) -> Result[AsyncIterator[ExerciseItem], InvalidSpecError]:
     return _resolve_function_spec(f, spec).and_then(lambda s: Ok(async_run_exercise(f, f, s, n)))

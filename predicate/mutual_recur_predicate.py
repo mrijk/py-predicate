@@ -8,6 +8,9 @@ from more_itertools import spy
 from predicate import always_true_p
 from predicate.predicate import Explanation, Predicate
 
+type MutualPredicateN[T] = Callable[[T], tuple[Any, ...]]
+"""Called with an element: returns the predicate for the next element and the recursive predicate to continue with."""
+
 
 @dataclass
 class MutualRecurPredicate[T](Predicate[T]):
@@ -15,7 +18,7 @@ class MutualRecurPredicate[T](Predicate[T]):
 
     empty: bool
     predicate_1: Predicate[T]
-    predicate_n: Callable[[T], tuple[Any, ...]]
+    predicate_n: MutualPredicateN[T]
 
     def __call__(self, iterable: Iterable[T]) -> bool:
         head, _ = spy(iterable, 2)
@@ -59,7 +62,7 @@ class MutualRecurPredicate[T](Predicate[T]):
 
 
 def mutual_recur_p[T](
-    predicate_n: Callable[[T], tuple[Any, ...]],
+    predicate_n: MutualPredicateN[T],
     empty: bool = True,
     predicate_1: Predicate[T] = always_true_p,
 ) -> Predicate[T]:

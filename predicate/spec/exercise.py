@@ -8,12 +8,12 @@ from predicate.is_async_predicate import is_async_p
 from predicate.result import unwrap
 from predicate.spec.exercise_class import async_exercise_class, exercise_class
 from predicate.spec.exercise_function import async_exercise_function, exercise_function
-from predicate.spec.spec import Spec
+from predicate.spec.spec import ExerciseItem, Spec
 
 
 def exercise(
     f: Callable[..., Any], spec: Spec | None = None, n: int = 10
-) -> Iterator[tuple[Any, ...]] | AsyncIterator[tuple[Any, ...]]:
+) -> Iterator[ExerciseItem] | AsyncIterator[ExerciseItem]:
     # A partial carries the signature of the function it wraps, so it's exercised like one (#362)
     is_func = isinstance(f, FunctionType | partial)
     target = f if is_func else f.__call__  # type: ignore[operator]

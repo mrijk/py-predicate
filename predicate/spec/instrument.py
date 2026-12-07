@@ -7,13 +7,7 @@ from typing import Any
 from more_itertools import consume, side_effect
 
 from predicate.spec.instrument_class import instrument_class
-from predicate.spec.instrument_function import (
-    OnError,
-    default_on_error,
-    instrument_function,
-    # noqa: F401
-    # noqa: F401
-)
+from predicate.spec.instrument_function import OnError, default_on_error, instrument_function
 from predicate.spec.spec import EMPTY_SPEC, Spec
 
 

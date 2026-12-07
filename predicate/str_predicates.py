@@ -3,6 +3,7 @@ import re
 import string
 from base64 import b64decode, b64encode
 from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Set as AbstractSet
 from datetime import date, datetime, time
 from typing import Any
 from urllib.parse import urlsplit
@@ -170,7 +171,7 @@ def _url_schemes(schemes: Iterable[str] | None) -> set[str] | None:
     return {s.lower() for s in allowed}
 
 
-def _is_url(value: Any, allowed: set[str] | None) -> bool:
+def _is_url(value: Any, allowed: AbstractSet[str] | None) -> bool:
     if not isinstance(value, str) or re.search(r"\s", value):
         return False
     try:

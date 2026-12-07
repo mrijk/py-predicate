@@ -20,6 +20,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -58,13 +59,17 @@ def _violation(event: str, args: tuple[Any, ...]) -> str | None:
     return f"{event} {args[:2]}"[:_RESULT_LIMIT] if _is_blocked(event, args) else None
 
 
-def _install_audit_hook(violations: list[str]) -> None:
+def _install_audit_hook() -> list[str]:
+    """Install the hook; the returned list is filled with a reason for every violation it blocks."""
+    violations: list[str] = []
+
     def hook(event: str, args: tuple[Any, ...]) -> None:
         if reason := _violation(event, args):
             violations.append(reason)
             raise SandboxViolation(reason)
 
     sys.addaudithook(hook)
+    return violations
 
 
 def _same(before: Any, after: Any) -> bool:
@@ -90,7 +95,7 @@ def _with_mutation_check(spec: Spec) -> tuple[Spec, list[str]]:
     """
     mutated: list[str] = []
 
-    def unchanged(old: dict[str, Any] | None = None, **current: Any) -> bool:  # no arguments: no snapshot, no old
+    def unchanged(old: Mapping[str, Any] | None = None, **current: Any) -> bool:  # no arguments: no snapshot, no old
         mutated.extend(k for k, v in (old or {}).items() if not _same(v, current[k]))
         return True
 
@@ -125,8 +130,7 @@ def _exercise(file: str, name: str, calls: int) -> dict[str, Any]:
 def _worker(file: str, name: str, calls: int) -> None:
     sys.dont_write_bytecode = True
     real_stdout = sys.stdout
-    violations: list[str] = []
-    _install_audit_hook(violations)
+    violations = _install_audit_hook()
     sys.stdout = sys.stderr = io.StringIO()  # whatever the function prints must not corrupt the result
     try:
         result = _exercise(file, name, calls)

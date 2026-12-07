@@ -9,12 +9,12 @@ from typing import Any, TypeAlias, get_args
 from more_itertools import first, first_true, only
 
 from predicate.explain import explain
+from predicate.helpers import callable_name
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result
 from predicate.result import unwrap as unwrap_result
 from predicate.spec.exercise_helpers import (
     annotation_to_predicate,
-    callable_name,
     check_ret_name,
     get_return_predicate,
     is_context_manager_function,
@@ -142,10 +142,10 @@ def _check_exception(spec: Spec, func_name: str, exc: Exception) -> str | None:
 
 
 def _check_fn_constraints(
-    spec: Spec, func_name: str, arguments: dict[str, Any], result: Any, old: dict[str, Any]
+    spec: Spec, func_name: str, arguments: Mapping[str, Any], result: Any, old: Mapping[str, Any]
 ) -> Iterator[str]:
     if fn := spec.get("fn"):
-        kwargs = arguments | {ret_name(spec): result}
+        kwargs = {**arguments, ret_name(spec): result}
 
         if spec.get("snapshot"):
             kwargs["old"] = old
@@ -156,10 +156,10 @@ def _check_fn_constraints(
 
 
 def _check_fn_p_constraints(
-    spec: Spec, func_name: str, arguments: dict[str, Any], result: Any, old: dict[str, Any]
+    spec: Spec, func_name: str, arguments: Mapping[str, Any], result: Any, old: Mapping[str, Any]
 ) -> Iterator[str]:
     if fn_p := spec.get("fn_p"):
-        kwargs = arguments
+        kwargs = dict(arguments)  # a copy: arguments belongs to the caller
 
         if spec.get("snapshot"):
             kwargs["old"] = old
@@ -170,7 +170,7 @@ def _check_fn_p_constraints(
 
 
 def _check_constraints(
-    spec: Spec, func_name: str, arguments: dict[str, Any], result: Any, old: dict[str, Any]
+    spec: Spec, func_name: str, arguments: Mapping[str, Any], result: Any, old: Mapping[str, Any]
 ) -> Iterator[str]:
     yield from _check_fn_constraints(spec, func_name, arguments, result, old)
     yield from _check_fn_p_constraints(spec, func_name, arguments, result, old)

@@ -64,7 +64,14 @@ from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect, unwrap
 from predicate.set_of_predicate import is_set_of_p
 from predicate.spec.annotated_constraints import constraint_predicates
-from predicate.spec.spec import InvalidSpecError, Spec, SpecResult, SpecViolationError, UnresolvedAnnotationWarning
+from predicate.spec.spec import (
+    ExerciseItem,
+    InvalidSpecError,
+    Spec,
+    SpecResult,
+    SpecViolationError,
+    UnresolvedAnnotationWarning,
+)
 from predicate.spec.type_checking import (
     imported_namespace,
     imported_namespace_for_module,
@@ -175,13 +182,6 @@ def _empty() -> None: ...
 
 
 _empty_code = _empty.__code__
-
-
-def callable_name(f: Callable[..., Any]) -> str:
-    """Return a name for any callable, e.g. for a partial or an instance of a class with __call__ (#362)."""
-    if isinstance(f, partial):
-        return callable_name(f.func)
-    return getattr(f, "__name__", type(f).__name__)
 
 
 def is_context_manager_function(f: Any) -> bool:
@@ -791,10 +791,10 @@ def _violation(message: Any) -> Result[None, SpecViolationError]:
 def verify_result(
     spec: Spec,
     return_p: Predicate[Any],
-    value: dict[str, Any],
+    value: Mapping[str, Any],
     result: Any,
     sig: Signature | None = None,
-    old: dict[str, Any] | None = None,
+    old: Mapping[str, Any] | None = None,
 ) -> Result[None, SpecViolationError]:
     if not return_p(result):
         return _violation(explain(return_p, result))
@@ -806,11 +806,11 @@ def verify_result(
 
     # Merged rather than spread into the call: a parameter named like the return value or old would be a duplicate
     # keyword. check_signature_against_spec rejects such a spec, so with a checked spec the merge changes nothing
-    if (fn := spec.get("fn")) and not fn(**(value | {ret_name(spec): result} | extra)):
+    if (fn := spec.get("fn")) and not fn(**{**value, ret_name(spec): result, **extra}):
         return _violation(f"fn constraint failed for inputs {value} -> {result}")
 
     if fn_p := spec.get("fn_p"):
-        fn_p_result = fn_p(**(value | extra))
+        fn_p_result = fn_p(**{**value, **extra})
         if not fn_p_result(result):
             return _violation(explain(fn_p_result, result))
     return Ok(None)
@@ -858,11 +858,11 @@ def verified_result(
     spec: Spec,
     return_p: Predicate[Any],
     item_p: Predicate[Any] | None,
-    value: dict[str, Any],
+    value: Mapping[str, Any],
     sig: Signature,
-    old: dict[str, Any],
+    old: Mapping[str, Any],
     result: Any,
-    items: list[Any] | None,
+    items: Sequence[Any] | None,
 ) -> Any:
     """Check an exercised call's result (or the items of a generator's) against the spec, and return what to yield."""
     unwrap(verify_result(spec, return_p, value, result, sig, old))
@@ -872,7 +872,7 @@ def verified_result(
     return items
 
 
-def run_exercise(f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int) -> Iterator[tuple[Any, ...]]:
+def run_exercise(f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int) -> Iterator[ExerciseItem]:
     """Call f with n generated inputs and check each result; target is what carries f's signature."""
     return_p, values = generate_values(spec, n)
     sig = resolved_signature(target)
@@ -893,7 +893,7 @@ def run_exercise(f: Callable[..., Any], target: Callable[..., Any], spec: Spec, 
 
 async def async_run_exercise(
     f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int
-) -> AsyncIterator[tuple[Any, ...]]:
+) -> AsyncIterator[ExerciseItem]:
     """Call f like run_exercise does, for an async f."""
     return_p, values = generate_values(spec, n)
     sig = resolved_signature(target)

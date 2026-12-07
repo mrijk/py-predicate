@@ -288,10 +288,8 @@ def generate_has_length(predicate: HasLengthPredicate[Any], *, value_p: Predicat
 def generate_unique(predicate: UniquePredicate[Any], *, value_p: Predicate[Any] = is_int_p) -> Iterator[Any]:
     from predicate import generate_true
 
-    for value in generate_true(value_p):
-        pair = [value, value]
-        if not predicate(pair):
-            yield pair
+    pairs = ([value, value] for value in generate_true(value_p))
+    yield from (pair for pair in pairs if not predicate(pair))
 
 
 @generate_false.register(HasPathPredicate)
