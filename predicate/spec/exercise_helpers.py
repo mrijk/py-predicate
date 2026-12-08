@@ -971,3 +971,28 @@ def is_skipped_param(parameter: Parameter) -> bool:
 
 def no_spec_error(name: str, missing: str) -> InvalidSpecError:
     return InvalidSpecError(f"Cannot derive spec for '{name}': {missing}; pass a Spec or annotate it")
+
+
+def _annotated_predicate(
+    name: str, key: str, parameter: Parameter, make: Callable[[Parameter], Predicate[Any]]
+) -> Result[Predicate[Any], InvalidSpecError]:
+    if parameter.annotation == parameter.empty:
+        return Error(no_spec_error(name, f"parameter '{key}' has no annotation"))
+    return Ok(make(parameter))
+
+
+def spec_from_signature(
+    sig: Signature, name: str, param_predicate: Callable[[Parameter], Predicate[Any]]
+) -> SpecResult:
+    """Derive a spec from the annotations of sig; name is what an error calls the function or object."""
+    if sig.return_annotation == sig.empty:
+        return Error(no_spec_error(name, "missing return annotation"))
+
+    parameters = bind_shared_type_vars({k: p for k, p in sig.parameters.items() if not is_skipped_param(p)})
+    args = collect({k: _annotated_predicate(name, k, p, param_predicate) for k, p in parameters.items()})
+    return args.and_then(lambda a: Ok({"args": a, "ret": get_return_predicate(sig)}))
+
+
+def resolve_spec(f: Callable[..., Any], spec: Spec | None, derive: Callable[[], SpecResult]) -> SpecResult:
+    """Return the spec checked against f's signature, or the one derived from its annotations if there is none."""
+    return check_signature_against_spec(f, spec) if spec else derive()
