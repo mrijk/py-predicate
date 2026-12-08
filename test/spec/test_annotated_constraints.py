@@ -8,7 +8,7 @@ import pytest
 from more_itertools import take
 
 from predicate import exercise, ge_lt_p, ge_p, generate_true
-from predicate.spec.exercise_helpers import annotation_to_predicate
+from predicate.spec.annotation_predicates import annotation_to_predicate
 from predicate.spec.instrument import instrument
 
 _amsterdam = zoneinfo.ZoneInfo("Europe/Amsterdam")

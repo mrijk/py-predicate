@@ -44,15 +44,11 @@ from predicate import (
     is_struct_p,
 )
 from predicate.predicate import Predicate
-from predicate.spec.exercise_helpers import (
-    annotation_to_predicate,
-    bind_shared_type_vars,
-    capture_old,
-    generate_values,
-    take_async,
-)
+from predicate.spec.annotation_predicates import annotation_to_predicate
+from predicate.spec.exercise_runner import capture_old, generate_values, take_async
 from predicate.spec.instrument import instrument
 from predicate.spec.spec import SpecViolationError
+from predicate.spec.type_vars import bind_shared_type_vars
 from spec.test_functions.typed_dicts_postponed import Options
 
 
@@ -136,7 +132,7 @@ def test_annotation_to_predicate_never(annotation):
 
 def test_get_return_spec_uses_annotation():
     from predicate.result import unwrap
-    from predicate.spec.exercise_helpers import get_return_spec
+    from predicate.spec.spec_checking import get_return_spec
 
     def f() -> list[int]:
         return [1]
@@ -766,8 +762,8 @@ def test_derived_spec_for_kwargs_is_a_constrained_annotation():
     from predicate.result import unwrap
     from predicate.spec.exercise import exercise
     from predicate.spec.exercise_function import get_spec_from_function_annotation
-    from predicate.spec.exercise_helpers import check_signature_against_spec
     from predicate.spec.spec import InvalidSpecError
+    from predicate.spec.spec_checking import check_signature_against_spec
 
     def f(x: int, **kwargs: Any) -> int:
         return x
@@ -783,7 +779,7 @@ def test_derived_spec_for_kwargs_is_a_constrained_annotation():
 
 def test_verify_result_with_arguments_named_like_the_return_value_or_old():
     from predicate import always_true_p
-    from predicate.spec.exercise_helpers import verify_result
+    from predicate.spec.exercise_runner import verify_result
 
     seen = []
 

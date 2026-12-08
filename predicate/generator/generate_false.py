@@ -571,7 +571,8 @@ def generate_same_signature(predicate: SameSignaturePredicate[Any]) -> Iterator[
 @generate_false.register(IsValidSpecPredicate)
 def generate_is_valid_spec(predicate: IsValidSpecPredicate) -> Iterator[Any]:
     from predicate import generate_true
-    from predicate.spec.exercise_helpers import param_predicate, resolved_signature
+    from predicate.spec.annotation_predicates import param_predicate
+    from predicate.spec.signatures import resolved_signature
 
     sig = resolved_signature(predicate.function)
     valid: Spec = first(generate_true(predicate))

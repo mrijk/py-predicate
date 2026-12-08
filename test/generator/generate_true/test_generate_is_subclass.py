@@ -8,7 +8,7 @@ from more_itertools import take
 from generator.generate_true.helpers import assert_generated_true
 from predicate import generate_true, is_subclass_p
 from predicate.predicate import Predicate
-from predicate.spec.exercise_helpers import annotation_to_predicate
+from predicate.spec.annotation_predicates import annotation_to_predicate
 
 
 @pytest.mark.parametrize(

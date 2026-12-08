@@ -19,7 +19,7 @@ class IsValidSpecPredicate(Predicate[Spec]):
         return self._failure(spec) is None
 
     def _failure(self, spec: Spec) -> str | None:
-        from predicate.spec.exercise_helpers import check_signature_against_spec
+        from predicate.spec.spec_checking import check_signature_against_spec
 
         match check_signature_against_spec(self.function, spec):
             case Error(error):

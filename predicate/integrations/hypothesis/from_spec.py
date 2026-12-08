@@ -15,15 +15,10 @@ from predicate.integrations.hypothesis.strategies import from_predicate
 from predicate.is_async_predicate import is_async_p
 from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.exercise_function import get_spec_from_function_annotation
-from predicate.spec.exercise_helpers import (
-    call_args,
-    check_exception,
-    check_signature_against_spec,
-    resolved_signature,
-    verify_result,
-    yield_predicate,
-)
+from predicate.spec.exercise_runner import call_args, check_exception, verify_result, yield_predicate
+from predicate.spec.signatures import resolved_signature
 from predicate.spec.spec import Spec, SpecResult
+from predicate.spec.spec_checking import check_signature_against_spec
 
 
 def from_spec(f: Callable[..., Any], spec: Spec | None = None) -> SearchStrategy[dict[str, Any]]:

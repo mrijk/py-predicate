@@ -13,17 +13,12 @@ from predicate.helpers import callable_name
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result
 from predicate.result import unwrap as unwrap_result
-from predicate.spec.exercise_helpers import (
-    annotation_to_predicate,
-    check_ret_name,
-    get_return_predicate,
-    is_context_manager_function,
-    param_predicate,
-    ret_name,
-    type_var_failure,
-)
-from predicate.spec.exercise_helpers import resolved_signature as resolve_signature
+from predicate.spec.annotation_predicates import annotation_to_predicate, get_return_predicate, param_predicate
+from predicate.spec.signatures import is_context_manager_function
+from predicate.spec.signatures import resolved_signature as resolve_signature
 from predicate.spec.spec import InvalidSpecError, Spec, SpecResult, SpecViolationError
+from predicate.spec.spec_checking import check_ret_name, ret_name
+from predicate.spec.type_vars import type_var_failure
 
 
 class BeforeContext(NamedTuple):

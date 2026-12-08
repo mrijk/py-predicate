@@ -6,15 +6,11 @@ from typing import Any, Protocol, TypeVar, get_origin
 from predicate import always_true_p, is_instance_p
 from predicate.predicate import Predicate
 from predicate.result import Ok, Result
-from predicate.spec.exercise_helpers import (
-    async_run_exercise,
-    exercise_param_predicate,
-    resolve_spec,
-    resolved_signature,
-    run_exercise,
-    spec_from_signature,
-)
+from predicate.spec.annotation_predicates import exercise_param_predicate
+from predicate.spec.exercise_runner import async_run_exercise, run_exercise
+from predicate.spec.signatures import resolved_signature
 from predicate.spec.spec import ExerciseItem, InvalidSpecError, Spec, SpecResult
+from predicate.spec.spec_checking import resolve_spec, spec_from_signature
 
 
 class CallableObject(Protocol):

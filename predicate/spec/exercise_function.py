@@ -4,15 +4,11 @@ from typing import Any
 
 from predicate.helpers import callable_name
 from predicate.result import Ok, Result
-from predicate.spec.exercise_helpers import (
-    async_run_exercise,
-    exercise_param_predicate,
-    resolve_spec,
-    resolved_signature,
-    run_exercise,
-    spec_from_signature,
-)
+from predicate.spec.annotation_predicates import exercise_param_predicate
+from predicate.spec.exercise_runner import async_run_exercise, run_exercise
+from predicate.spec.signatures import resolved_signature
 from predicate.spec.spec import ExerciseItem, InvalidSpecError, Spec, SpecResult
+from predicate.spec.spec_checking import resolve_spec, spec_from_signature
 
 
 def get_spec_from_function_annotation(f: Callable[..., Any]) -> SpecResult:
