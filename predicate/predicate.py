@@ -31,7 +31,7 @@ class Predicate[T](ABC):
     @overload
     def __and__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __and__(self, other: Any) -> "Predicate[T]":
+    def __and__(self, other: "Predicate[T] | Callable[[T], bool]") -> "Predicate[T]":
         """Return the 'and' predicate."""
         from predicate.and_predicate import AndPredicate
 
@@ -46,7 +46,7 @@ class Predicate[T](ABC):
     @overload
     def __rand__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __rand__(self, other: Any) -> "Predicate[T]":
+    def __rand__(self, other: "Predicate[T] | Callable[[T], bool]") -> "Predicate[T]":
         """Return the 'rand' predicate."""
         from predicate.and_predicate import AndPredicate
 
@@ -61,7 +61,7 @@ class Predicate[T](ABC):
     @overload
     def __or__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __or__(self, other: Any) -> "Predicate[T]":
+    def __or__(self, other: "Predicate[T] | Callable[[T], bool]") -> "Predicate[T]":
         """Return the 'or' predicate."""
         from predicate.or_predicate import OrPredicate
 
@@ -76,7 +76,7 @@ class Predicate[T](ABC):
     @overload
     def __ror__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __ror__(self, other: Any) -> "Predicate[T]":
+    def __ror__(self, other: "Predicate[T] | Callable[[T], bool]") -> "Predicate[T]":
         """Return the 'ror' predicate."""
         from predicate.or_predicate import OrPredicate
 
@@ -91,7 +91,7 @@ class Predicate[T](ABC):
     @overload
     def __xor__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __xor__(self, other: Any) -> "Predicate[T]":
+    def __xor__(self, other: "Predicate[T] | Callable[[T], bool]") -> "Predicate[T]":
         """Return the 'xor' predicate."""
         from predicate.xor_predicate import XorPredicate
 
@@ -106,7 +106,7 @@ class Predicate[T](ABC):
     @overload
     def __rxor__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __rxor__(self, other: Any) -> "Predicate[T]":
+    def __rxor__(self, other: "Predicate[T] | Callable[[T], bool]") -> "Predicate[T]":
         """Return the 'rxor' predicate."""
         from predicate.xor_predicate import XorPredicate
 
@@ -142,11 +142,11 @@ class Predicate[T](ABC):
         raise NotImplementedError
 
     @final
-    def explain(self, x: Any, *args: Any, **kwargs: Any) -> Explanation:
+    def explain(self, x: T, *args: Any, **kwargs: Any) -> Explanation:
         """Return the result and, when false, the details of the failure."""
         return self._explain(x, *args, **kwargs)
 
-    def _explain(self, x: Any, *args: Any, **kwargs: Any) -> Explanation:
+    def _explain(self, x: T, *args: Any, **kwargs: Any) -> Explanation:
         """Build a complete explanation; override when evaluation must happen only once."""
         if self(x, *args, **kwargs):
             return {"result": True}
@@ -166,7 +166,7 @@ class Predicate[T](ABC):
         yield 1 if self(item) else 0
 
 
-def _as_predicate(candidate: Any) -> Predicate[Any]:
+def _as_predicate(candidate: object) -> Predicate[Any]:
     match candidate:
         case Predicate():
             return resolve_predicate(candidate)
