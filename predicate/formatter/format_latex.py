@@ -56,7 +56,7 @@ from predicate.set_predicates import (
 from predicate.xor_predicate import XorPredicate
 
 
-def set_to_latex_set(v: Iterable[Any]) -> str:
+def set_to_latex_set(v: Iterable[object]) -> str:
     return f"\\{{{join_as_str(v)}\\}}"
 
 
@@ -103,7 +103,7 @@ def _apply_to_result(symbol: str) -> Formatter:
 
 
 def _in_set(symbol: str) -> Formatter:
-    def format_in(parameter: str, v: Any) -> LatexResult:
+    def format_in(parameter: str, v: object) -> LatexResult:
         if isinstance(v, Iterable):
             return Ok(f"{parameter} {symbol} {set_to_latex_set(v)}")
         return Error(ValueError(f"{symbol} needs an iterable, got {v!r}"))
@@ -135,7 +135,7 @@ def _instance_of(parameter: str, klasses: Iterable[type]) -> LatexResult:
     return Ok(f"{parameter} \\in {' \\cup '.join(_text(klass.__name__) for klass in klasses)}")
 
 
-def _reduce(_parameter: str, fn: Callable[..., Any], initial: Any) -> LatexResult:
+def _reduce(_parameter: str, fn: Callable[..., Any], initial: object) -> LatexResult:
     return Ok(rf"\text{{reduce}}({fn_name(fn)}, {initial!r})")
 
 

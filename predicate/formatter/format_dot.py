@@ -158,7 +158,7 @@ def render(dot: Digraph, predicate: Predicate[Any], node_nr: Iterator[int]) -> R
     return renderer.to_value(predicate).map(lambda _: _render_lazy_references(dot, renderer.node_predicate_mapping))
 
 
-def _label(label: Label, args: Sequence[Any]) -> str:
+def _label(label: Label, args: Sequence[object]) -> str:
     return label if isinstance(label, str) else label(*args)
 
 

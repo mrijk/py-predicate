@@ -280,7 +280,7 @@ _MAX_PREDICATE_DEPTH: Final = 5
 _named_tuple_class_p: Final[Predicate[Any]] = fn_p(is_named_tuple_class, generate_true_fn=random_named_tuple_classes)
 
 
-def _is_typed_dict_class(klass: Any) -> bool:
+def _is_typed_dict_class(klass: object) -> bool:
     # typing.is_typeddict doesn't recognize typing_extensions.TypedDict classes before Python 3.14
     return isinstance(klass, type) and issubclass(klass, dict) and hasattr(klass, "__required_keys__")
 
@@ -288,7 +288,7 @@ def _is_typed_dict_class(klass: Any) -> bool:
 _typed_dict_class_p: Final[Predicate[Any]] = fn_p(_is_typed_dict_class, generate_true_fn=random_typed_dict_classes)
 
 
-def _is_typing_special(klass: Any, name: str) -> bool:
+def _is_typing_special(klass: object, name: str) -> bool:
     # typing.TypedDict and typing_extensions.TypedDict are different objects
     return getattr(klass, "__name__", None) == name and getattr(klass, "__module__", None) in (
         "typing",
@@ -586,7 +586,7 @@ def _check_parameter(
 _SHARED_TYPE_VAR_CHOICES: Final = (int, str, float)
 
 
-def _type_vars(annotation: Any) -> Iterator[TypeVar]:
+def _type_vars(annotation: object) -> Iterator[TypeVar]:
     if isinstance(annotation, TypeVar):
         yield annotation
     yield from (p for p in getattr(annotation, "__parameters__", ()) if isinstance(p, TypeVar))
@@ -703,7 +703,7 @@ def generate_values(spec: Spec, n: Annotated[int, ge_p(0)]) -> tuple[Any, ...]:
     return return_p, values
 
 
-def _has_type_var(annotation: Any) -> bool:
+def _has_type_var(annotation: object) -> bool:
     return isinstance(annotation, TypeVar) or any(_has_type_var(arg) for arg in get_args(annotation))
 
 
@@ -784,7 +784,7 @@ def capture_old(spec: Spec, value: Mapping[str, Any]) -> dict[str, Any]:
     return {name: capture(value[name]) for name, capture in spec.get("snapshot", {}).items() if name in value}
 
 
-def _violation(message: Any) -> Result[None, SpecViolationError]:
+def _violation(message: object) -> Result[None, SpecViolationError]:
     return Error(SpecViolationError(f"Not conform spec: {message}"))
 
 

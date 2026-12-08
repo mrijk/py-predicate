@@ -12,7 +12,7 @@ import string
 import sys
 import types
 from collections import Counter, namedtuple
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Iterable, Iterator, Mapping, Sequence
 from collections.abc import Set as AbstractSet
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
@@ -295,7 +295,7 @@ _MAX_SEED_SIZE: Final = 1000
 _SEED_ATTEMPTS: Final = 100
 
 
-def _as_sets(value: Any) -> list[set[Any]]:
+def _as_sets(value: object) -> list[set[Any]]:
     # Only finite, reasonably small collections: set() on an iterator or range(10**12) would never return
     if not isinstance(value, Collection) or len(value) > _MAX_SEED_SIZE:
         return []
@@ -380,7 +380,7 @@ def random_containers() -> Iterator[list[Any] | dict[Any, Any]]:
     yield from cycle(([], {}))
 
 
-def random_hashables() -> Iterator[Any]:
+def random_hashables() -> Iterator[Hashable]:
     yield from interleave(
         random_bools(), random_ints(), random_strings(), random_floats(), random_datetimes(), random_uuids()
     )
