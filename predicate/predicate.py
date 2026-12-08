@@ -6,7 +6,7 @@ from decimal import Decimal
 from fractions import Fraction
 from functools import partial
 from ipaddress import IPv4Address, IPv6Address
-from typing import Any, ClassVar, Protocol, cast, final, overload
+from typing import Any, ClassVar, Protocol, cast, final, overload, runtime_checkable
 from uuid import UUID
 
 from more_itertools import spy
@@ -26,12 +26,12 @@ class Predicate[T](ABC):
         raise NotImplementedError
 
     @overload
-    def __and__(self, other: "Predicate[Any]") -> "Predicate[Any]": ...
+    def __and__(self, other: "Predicate[T]") -> "Predicate[T]": ...
 
     @overload
-    def __and__(self, other: Callable[[T], bool]) -> "Predicate[Any]": ...
+    def __and__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __and__(self, other: Any) -> "Predicate[Any]":
+    def __and__(self, other: Any) -> "Predicate[T]":
         """Return the 'and' predicate."""
         from predicate.and_predicate import AndPredicate
 
@@ -41,12 +41,12 @@ class Predicate[T](ABC):
         return AndPredicate(left=left, right=right)
 
     @overload
-    def __rand__(self, other: "Predicate[Any]") -> "Predicate[Any]": ...
+    def __rand__(self, other: "Predicate[T]") -> "Predicate[T]": ...
 
     @overload
-    def __rand__(self, other: Callable[[T], bool]) -> "Predicate[Any]": ...
+    def __rand__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __rand__(self, other: Any) -> "Predicate[Any]":
+    def __rand__(self, other: Any) -> "Predicate[T]":
         """Return the 'rand' predicate."""
         from predicate.and_predicate import AndPredicate
 
@@ -56,12 +56,12 @@ class Predicate[T](ABC):
         return AndPredicate(left=left, right=right)
 
     @overload
-    def __or__(self, other: "Predicate[Any]") -> "Predicate[Any]": ...
+    def __or__(self, other: "Predicate[T]") -> "Predicate[T]": ...
 
     @overload
-    def __or__(self, other: Callable[[T], bool]) -> "Predicate[Any]": ...
+    def __or__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __or__(self, other: Any) -> "Predicate[Any]":
+    def __or__(self, other: Any) -> "Predicate[T]":
         """Return the 'or' predicate."""
         from predicate.or_predicate import OrPredicate
 
@@ -71,12 +71,12 @@ class Predicate[T](ABC):
         return OrPredicate(left=left, right=right)
 
     @overload
-    def __ror__(self, other: "Predicate[Any]") -> "Predicate[Any]": ...
+    def __ror__(self, other: "Predicate[T]") -> "Predicate[T]": ...
 
     @overload
-    def __ror__(self, other: Callable[[T], bool]) -> "Predicate[Any]": ...
+    def __ror__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __ror__(self, other: Any) -> "Predicate[Any]":
+    def __ror__(self, other: Any) -> "Predicate[T]":
         """Return the 'ror' predicate."""
         from predicate.or_predicate import OrPredicate
 
@@ -86,12 +86,12 @@ class Predicate[T](ABC):
         return OrPredicate(left=left, right=right)
 
     @overload
-    def __xor__(self, other: "Predicate[Any]") -> "Predicate[Any]": ...
+    def __xor__(self, other: "Predicate[T]") -> "Predicate[T]": ...
 
     @overload
-    def __xor__(self, other: Callable[[T], bool]) -> "Predicate[Any]": ...
+    def __xor__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __xor__(self, other: Any) -> "Predicate[Any]":
+    def __xor__(self, other: Any) -> "Predicate[T]":
         """Return the 'xor' predicate."""
         from predicate.xor_predicate import XorPredicate
 
@@ -101,12 +101,12 @@ class Predicate[T](ABC):
         return XorPredicate(left=left, right=right)
 
     @overload
-    def __rxor__(self, other: "Predicate[Any]") -> "Predicate[Any]": ...
+    def __rxor__(self, other: "Predicate[T]") -> "Predicate[T]": ...
 
     @overload
-    def __rxor__(self, other: Callable[[T], bool]) -> "Predicate[Any]": ...
+    def __rxor__(self, other: Callable[[T], bool]) -> "Predicate[T]": ...
 
-    def __rxor__(self, other: Any) -> "Predicate[Any]":
+    def __rxor__(self, other: Any) -> "Predicate[T]":
         """Return the 'rxor' predicate."""
         from predicate.xor_predicate import XorPredicate
 
@@ -115,7 +115,7 @@ class Predicate[T](ABC):
 
         return XorPredicate(left=left, right=right)
 
-    def __invert__(self) -> "Predicate[Any]":
+    def __invert__(self) -> "Predicate[T]":
         """Return the 'negated' predicate."""
         from predicate.not_predicate import NotPredicate
 
@@ -196,6 +196,7 @@ def resolve_predicate[T](predicate: Predicate[T]) -> Predicate[T]:
 type ConstrainedT[T: (int, str, float, datetime, date, Decimal, Fraction, UUID, IPv4Address, IPv6Address)] = T
 
 
+@runtime_checkable
 class SupportsComparison(Protocol):
     """A type that supports the ordering operators <, <=, > and >=."""
 

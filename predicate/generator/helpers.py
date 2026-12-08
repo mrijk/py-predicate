@@ -339,7 +339,7 @@ def random_counters_around[T](v: Counter[T]) -> Iterator[Counter[T | int]]:
 
     def counter() -> Counter[T | int]:
         slack = random.choice((0, 0, 1))
-        counts = Counter({element: random.randint(0, n + slack) for element, n in v.items()})
+        counts = Counter({element: random.randint(0, max(n, 0) + slack) for element, n in v.items()})
         return counts + Counter({random.choice(range(-5, 5)): 1} if slack else {})
 
     yield from repeatfunc(counter)
