@@ -280,12 +280,12 @@ def random_sets(length_p: Predicate[Any] = default_length_p, value_p: Predicate[
     yield from (result for _, result in satisfying(candidates, lambda c: len(c[1]) == c[0], FILTER_ATTEMPTS))
 
 
-def _random_subset(v: AbstractSet[Any]) -> set[Any]:
+def _random_subset[T](v: AbstractSet[T]) -> set[T]:
     chance = random.random()
     return {element for element in v if random.random() < chance}
 
 
-def random_sets_around(v: AbstractSet[Any]) -> Iterator[set[Any]]:
+def random_sets_around[T](v: AbstractSet[T]) -> Iterator[set[T | int]]:
     """Random sets built from a subset of v and elements outside v, so they overlap v in every possible way."""
     subsets = chain((set(), set(v)), repeatfunc(_random_subset, None, v))
     yield from (subset | (extra - v) for subset, extra in zip(subsets, random_sets(), strict=False))
@@ -305,7 +305,7 @@ def _as_sets(value: object) -> list[set[Any]]:
         return []
 
 
-def set_operation_candidates(v: AbstractSet[Any], results: Iterator[Any]) -> Iterator[set[Any]]:
+def set_operation_candidates[T](v: AbstractSet[T], results: Iterator[object]) -> Iterator[set[T | int]]:
     """Candidate inputs for a set operation with v, given values (results) wanted from that operation.
 
     For each wanted result r, one of r, r | v, r - v and r ^ v is an input that gives r back for union,
@@ -318,11 +318,11 @@ def set_operation_candidates(v: AbstractSet[Any], results: Iterator[Any]) -> Ite
     yield from roundrobin(random_sets_around(v), seeds)
 
 
-def random_equal_sets(v: AbstractSet[Any]) -> Iterator[Any]:
+def random_equal_sets[T](v: AbstractSet[T]) -> Iterator[Collection[T]]:
     """Generate collections that equal v as a set: set, frozenset, list or tuple, shuffled and with duplicates."""
     elements = list(v)
 
-    def collection() -> Any:
+    def collection() -> Collection[T]:
         duplicates = random.choices(elements, k=random.randint(0, 2)) if elements else []
         return random.choice((set, frozenset, list, tuple))([*random_permutation(elements), *duplicates])
 
@@ -330,10 +330,10 @@ def random_equal_sets(v: AbstractSet[Any]) -> Iterator[Any]:
     yield from repeatfunc(collection)
 
 
-def random_counters_around(v: Counter[Any]) -> Iterator[Counter[Any]]:
+def random_counters_around[T](v: Counter[T]) -> Iterator[Counter[T | int]]:
     """Random counters close to v: counts up to those of v, sometimes more, and sometimes an extra element."""
 
-    def counter() -> Counter[Any]:
+    def counter() -> Counter[T | int]:
         slack = random.choice((0, 0, 1))
         counts = Counter({element: random.randint(0, n + slack) for element, n in v.items()})
         return counts + Counter({random.choice(range(-5, 5)): 1} if slack else {})
@@ -341,11 +341,11 @@ def random_counters_around(v: Counter[Any]) -> Iterator[Counter[Any]]:
     yield from repeatfunc(counter)
 
 
-def random_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]:
+def random_partitions[T](v: AbstractSet[T]) -> Iterator[list[frozenset[T]]]:
     """Random partitions of v: non-empty, disjoint blocks whose union is v."""
 
-    def partition() -> list[frozenset[Any]]:
-        blocks: list[set[Any]] = [set() for _ in range(random.randint(1, max(len(v), 1)))]
+    def partition() -> list[frozenset[T]]:
+        blocks: list[set[T]] = [set() for _ in range(random.randint(1, max(len(v), 1)))]
         for element in v:
             random.choice(blocks).add(element)
         return [frozenset(block) for block in blocks if block]
@@ -353,11 +353,11 @@ def random_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]:
     yield from repeatfunc(partition)
 
 
-def random_non_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]:
+def random_non_partitions[T](v: AbstractSet[T]) -> Iterator[list[frozenset[T | int]]]:
     """Generate near-partitions of v: with an empty block, a repeated block, a missing element or an extra element."""
     foreign = first(element for element in count() if element not in v)
 
-    def spoil(partition: Sequence[frozenset[Any]]) -> list[frozenset[Any]]:
+    def spoil(partition: Sequence[frozenset[T | int]]) -> list[frozenset[T | int]]:
         spoiled = [[*partition, frozenset()], [*partition, frozenset({foreign})]]
         spoiled += [[*partition, partition[0]], [*partition[1:]]] if partition else []
         return random.choice(spoiled)
