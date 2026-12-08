@@ -39,7 +39,7 @@ from typing import (
     get_type_hints,
 )
 
-from more_itertools import first, map_reduce, take
+from more_itertools import first, first_true, map_reduce, take
 
 from predicate import all_p, always_false_p, always_true_p, generate_true, is_instance_p
 from predicate.dict_of_predicate import is_dict_of_p
@@ -403,12 +403,8 @@ def _unwrap_alias(annotation: Any) -> Any:
             return annotation
 
 
-def annotation_to_predicate(annotation: Any) -> Predicate[Any]:  # noqa: C901 # complexipy: ignore
-    annotation = _unwrap_alias(annotation)
-    if get_origin(annotation) is Annotated:
-        # The type plus its annotated-types constraints, e.g. Annotated[int, Gt(0)] -> is_int_p & gt_p(0) (#384)
-        constraints = [predicate for item in annotation.__metadata__ for predicate in constraint_predicates(item)]
-        return reduce(and_, constraints, annotation_to_predicate(annotation.__origin__))
+def _simple_predicate(annotation: Any) -> Predicate[Any] | None:
+    """Return the predicate for an annotation that is a single, non-generic type, e.g. None, Any, float or a TypeVar."""
     if annotation is None or annotation is types.NoneType:
         return is_none_p
     if _is_typed_dict_class(annotation):
@@ -426,57 +422,75 @@ def annotation_to_predicate(annotation: Any) -> Predicate[Any]:  # noqa: C901 # 
         return is_instance_p(float, int)  # PEP 484 numeric tower: int is acceptable for float
     if annotation is complex:
         return is_instance_p(complex, float, int)
-    if (io_predicate := _io_predicate(annotation)) is not None:
-        return io_predicate
-    origin = get_origin(annotation)
-    if origin is Predicate and get_args(annotation) == (Any,):
-        return is_predicate_of_p(
-            Any, _MAX_PREDICATE_DEPTH
-        )  # generates predicates that can be applied to a value of any type
+    return _io_predicate(annotation)
+
+
+def _special_form_predicate(annotation: Any) -> Predicate[Any] | None:
+    """Return the predicate for Predicate[Any], TypeGuard/TypeIs, unions, Literal and type[X]."""
+    origin, args = get_origin(annotation), get_args(annotation)
+    if origin is Predicate and args == (Any,):
+        # generates predicates that can be applied to a value of any type
+        return is_predicate_of_p(Any, _MAX_PREDICATE_DEPTH)
     if origin in _type_narrowing_origins:
         return always_true_p  # TypeGuard/TypeIs is bool at runtime
     if origin in _union_origins:
-        return reduce(or_p, [annotation_to_predicate(t) for t in get_args(annotation)])
+        return reduce(or_p, [annotation_to_predicate(t) for t in args])
     if origin is Literal:
-        return in_p(get_args(annotation))
-    if origin is type and (args := get_args(annotation)):
+        return in_p(args)
+    if origin is type and args:
         # A subclass of X; for a TypeVar its bound or constraints (binding T to other arguments is #258)
         return is_instance_p(type) & type_arg_predicate(args[0])
-    if origin is list:
-        (item_type,) = get_args(annotation)
-        return is_list_of_p(annotation_to_predicate(item_type))
-    if origin is set:
-        (item_type,) = get_args(annotation)
-        return is_set_of_p(annotation_to_predicate(item_type))
-    if origin is frozenset:
-        (item_type,) = get_args(annotation)
-        return is_frozenset_of_p(annotation_to_predicate(item_type))
+    return None
+
+
+def _dict_of_p(key_type: Any, value_type: Any) -> Predicate[Any]:
+    # is_dict_of_p rejects {}, but dict[K, V] includes the empty dict
+    return is_empty_p | is_dict_of_p((annotation_to_predicate(key_type), annotation_to_predicate(value_type)))
+
+
+_ITEM_CONTAINERS: Mapping[Any, Callable[[Predicate[Any]], Predicate[Any]]] = {
+    list: is_list_of_p,
+    set: is_set_of_p,
+    frozenset: is_frozenset_of_p,
+}
+
+
+def _collection_predicate(annotation: Any) -> Predicate[Any] | None:
+    """Return the predicate for a generic collection: list, set, dict, abstract collections, tuple and the like."""
+    origin, args = get_origin(annotation), get_args(annotation)
+    if origin in _ITEM_CONTAINERS:
+        (item_type,) = args
+        return _ITEM_CONTAINERS[origin](annotation_to_predicate(item_type))
     if origin is dict:
-        key_type, value_type = get_args(annotation)
-        # is_dict_of_p rejects {}, but dict[K, V] includes the empty dict
-        return is_dict_p & (
-            is_empty_p | is_dict_of_p((annotation_to_predicate(key_type), annotation_to_predicate(value_type)))
-        )
+        return is_dict_p & _dict_of_p(*args)
     if origin in _item_collection_origins:
-        (item_type,) = get_args(annotation)
+        (item_type,) = args
         return is_instance_p(annotation) & all_p(annotation_to_predicate(item_type))
     if origin in _mapping_origins:
-        key_type, value_type = get_args(annotation)
-        return is_instance_p(annotation) & (
-            is_empty_p | is_dict_of_p((annotation_to_predicate(key_type), annotation_to_predicate(value_type)))
-        )
+        return is_instance_p(annotation) & _dict_of_p(*args)
     if sys.version_info >= (3, 15) and origin is frozendict:  # noqa: F821
-        key_type, value_type = get_args(annotation)
+        key_type, value_type = args
         return is_frozendict_of_p((annotation_to_predicate(key_type), annotation_to_predicate(value_type)))
     if origin is tuple:
-        match get_args(annotation):
+        match args:
             case () if annotation is not Tuple:  # tuple[()]; bare typing.Tuple also has no args
                 return is_tuple_p & is_empty_p
             case (item_type, types.EllipsisType()):
                 return is_tuple_p & all_p(annotation_to_predicate(item_type))
-            case (_, *_) as item_types:
-                return is_tuple_of_p(*[annotation_to_predicate(t) for t in item_types])
-    return is_instance_p(annotation)
+            case (_, *_):
+                return is_tuple_of_p(*[annotation_to_predicate(t) for t in args])
+    return None
+
+
+def annotation_to_predicate(annotation: Any) -> Predicate[Any]:
+    resolved = _unwrap_alias(annotation)
+    if get_origin(resolved) is Annotated:
+        # The type plus its annotated-types constraints, e.g. Annotated[int, Gt(0)] -> is_int_p & gt_p(0) (#384)
+        constraints = [predicate for item in resolved.__metadata__ for predicate in constraint_predicates(item)]
+        return reduce(and_, constraints, annotation_to_predicate(resolved.__origin__))
+    stages = (_simple_predicate, _special_form_predicate, _collection_predicate)
+    found = first_true((stage(resolved) for stage in stages), pred=lambda predicate: predicate is not None)
+    return found if found is not None else is_instance_p(resolved)
 
 
 def get_return_predicate(sig: Signature) -> Predicate[Any]:
