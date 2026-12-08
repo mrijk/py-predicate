@@ -1,5 +1,5 @@
 import ast
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from types import FunctionType
 from typing import Any, Final
@@ -41,7 +41,7 @@ def _is_self_call(call: ast.Call, fn: object, target: FunctionType, scope: Mappi
 _NO_SOURCE: Final[tuple[ast.Module, list[ast.Call]]] = (ast.Module(body=[], type_ignores=[]), [])
 
 
-def _self_calls(fn: Any) -> tuple[ast.Module, list[ast.Call]]:
+def _self_calls(fn: Callable[..., Any]) -> tuple[ast.Module, list[ast.Call]]:
     """Return the parsed source of fn and the calls in it to fn itself."""
     target = function(fn)
     tree = parse(target) if target else None
@@ -78,7 +78,7 @@ def _reachable(fns: Iterable[FunctionType], seen: frozenset[FunctionType] = froz
     return _reachable(new, seen | new) if new else seen
 
 
-def _is_mutually_recursive(fn: Any) -> bool:
+def _is_mutually_recursive(fn: Callable[..., Any]) -> bool:
     # ponytail: only callees resolvable by name; calls through self or on other objects are not followed
     target = function(fn)
     others = frozenset(callee for callee in _callees(target) if callee is not target) if target else frozenset()
@@ -125,11 +125,11 @@ def _tail_calls(tree: ast.Module) -> set[ast.expr]:
     return {call for value in tail for call in _tail_expressions(value) if isinstance(call, ast.Call)}
 
 
-def _is_recursive(fn: Any) -> bool:
+def _is_recursive(fn: Callable[..., Any]) -> bool:
     return bool(_self_calls(fn)[1])
 
 
-def _is_tail_recursive(fn: Any) -> bool:
+def _is_tail_recursive(fn: Callable[..., Any]) -> bool:
     tree, calls = _self_calls(fn)
     return bool(calls) and set(calls) <= _tail_calls(tree)
 

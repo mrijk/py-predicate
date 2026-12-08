@@ -41,7 +41,7 @@ def frames(frame: FrameType | None) -> Iterator[FrameType]:
 def find_in_locals(items: Iterable[tuple[str, Any]], predicate: Predicate[Any]) -> Predicate[Any] | None:
     """Return the first local predicate (other than `predicate` itself) that contains `predicate`."""
 
-    def is_other_predicate(key: str, value: Any) -> bool:
+    def is_other_predicate(key: str, value: object) -> bool:
         return isinstance(value, Predicate) and value is not predicate and key != "self"
 
     other_predicates = (value for key, value in items if is_other_predicate(key, value))

@@ -171,7 +171,7 @@ def _url_schemes(schemes: Iterable[str] | None) -> set[str] | None:
     return {s.lower() for s in allowed}
 
 
-def _is_url(value: Any, allowed: AbstractSet[str] | None) -> bool:
+def _is_url(value: object, allowed: AbstractSet[str] | None) -> bool:
     if not isinstance(value, str) or re.search(r"\s", value):
         return False
     try:

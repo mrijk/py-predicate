@@ -41,7 +41,7 @@ def holds_at(predicate: Predicate[Any], value: Any) -> bool | None:
         return None
 
 
-def members_of(values: Any) -> Iterable[Any] | None:
+def members_of(values: object) -> Iterable[Any] | None:
     """Return values if `x in values` is a membership test, otherwise None.
 
     A str or bytes is not one: `x in "ab"` is a substring test, which is also true for "ab" and "".

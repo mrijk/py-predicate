@@ -1,6 +1,5 @@
 from fnmatch import fnmatch
 from inspect import isfunction
-from typing import Any
 
 from predicate.spec.instrument_function import OnError, default_on_error, instrument_function, is_instrumented
 from predicate.spec.spec import Spec
@@ -8,7 +7,7 @@ from predicate.spec.spec import Spec
 _EMPTY_SPEC: Spec = {"args": {}}
 
 
-def _get_descriptor(member: Any) -> type | None:
+def _get_descriptor(member: object) -> type | None:
     return type(member) if isinstance(member, (staticmethod, classmethod)) else None
 
 
