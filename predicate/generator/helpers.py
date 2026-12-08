@@ -58,7 +58,7 @@ def random_first_from_iterables(*iterables: Iterable[Any]) -> Iterator[Any]:
             remaining.remove(chosen_iterable)
 
 
-def set_from_list(value: Sequence[Any], order: bool = False) -> Iterator[set[Any]]:
+def set_from_list[T](value: Sequence[T], order: bool = False) -> Iterator[set[T]]:
     length = len(value)
     try:
         if len(result := set(value)) == length:
@@ -146,7 +146,7 @@ class NoValuesFoundError(ValueError):
     """No value was found that satisfies the predicate, e.g. for a predicate that is never true."""
 
 
-def values_or_nothing(values: Iterator[Any]) -> Iterator[Any]:
+def values_or_nothing[T](values: Iterator[T]) -> Iterator[T]:
     """Return the values, or no values at all when the predicate they are generated for has none."""
     try:
         yield from values
@@ -177,7 +177,7 @@ def random_lengths(length_p: Predicate[int]) -> Iterator[int]:
     )
 
 
-def _is_length(n: Any) -> bool:
+def _is_length(n: object) -> bool:
     return isinstance(n, int) and not isinstance(n, bool) and n >= 0
 
 
@@ -968,7 +968,7 @@ def random_fractions() -> Iterator[Fraction]:
 BASIC_TYPES: Final = (int, str, float, bool, bytes, complex, list, tuple, dict, set, frozenset, type(None))
 
 
-def accepts_candidate_types(predicate: Predicate[Any]) -> list[type]:
+def accepts_candidate_types(predicate: Predicate[Any]) -> Iterator[type]:
     """Return the types to try for accepts_p: the predicate's own class, if it has one, and the basic types."""
     klass: Any  # a tuple too, for e.g. issubclass_p((int, str))
     try:
@@ -977,4 +977,4 @@ def accepts_candidate_types(predicate: Predicate[Any]) -> list[type]:
         klass = ()
     klasses = klass if isinstance(klass, tuple) else (klass,)
     own = (k for k in klasses if isinstance(k, type) and k not in (Any, type(Any)))
-    return list(dict.fromkeys([*own, *BASIC_TYPES]))
+    return iter(dict.fromkeys([*own, *BASIC_TYPES]))

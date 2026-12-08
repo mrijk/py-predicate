@@ -17,7 +17,7 @@ class Ok[T]:
         """Transform the value."""
         return Ok(f(self.value))
 
-    def map_error(self, f: Callable[[Any], Any]) -> "Ok[T]":
+    def map_error[E, F](self, f: Callable[[E], F]) -> "Ok[T]":
         """Pass the value through."""
         return self
 

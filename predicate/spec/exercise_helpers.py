@@ -184,7 +184,7 @@ def _empty() -> None: ...
 _empty_code = _empty.__code__
 
 
-def is_context_manager_function(f: Any) -> bool:
+def is_context_manager_function(f: object) -> bool:
     # contextlib doesn't mark the function, but __wrapped__ is the (async) generator function it decorated. Other
     # decorators (singledispatch, functools.wraps) set __wrapped__ too, so also require the wrapper to come from contextlib
     wrapped = getattr(f, "__wrapped__", None)

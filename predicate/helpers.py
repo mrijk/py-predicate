@@ -38,7 +38,7 @@ def key_value_pairs_repr(
     return ", ".join(f"({from_key(k)}, {v!r})" for k, v in pairs)
 
 
-def join_as_str(v: Iterable[Any]) -> str:
+def join_as_str(v: Iterable[object]) -> str:
     return ", ".join(str(item) for item in v)
 
 

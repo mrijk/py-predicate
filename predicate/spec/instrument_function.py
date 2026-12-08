@@ -126,7 +126,7 @@ def _check_type_vars(sig: Signature, func_name: str, arguments: Mapping[str, Any
     return None
 
 
-def _format_expected_exceptions(expected: type | tuple[Any, ...]) -> str:
+def _format_expected_exceptions(expected: type[BaseException] | tuple[type[BaseException], ...]) -> str:
     if isinstance(expected, tuple):
         return ", ".join(e.__name__ for e in expected)
     return expected.__name__

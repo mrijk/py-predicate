@@ -115,7 +115,7 @@ def _is_iterable_class(klass: type) -> bool:
     return isinstance(klass, type) and issubclass(klass, Iterable)
 
 
-def generate_all_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_all_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     if not max_depth or not _is_iterable_class(klass):
         return
 
@@ -126,7 +126,7 @@ def generate_all_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[A
     yield from (AllPredicate(predicate) for predicate in predicates)
 
 
-def generate_any_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_any_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     if not max_depth or not _is_iterable_class(klass):
         return
 
@@ -137,7 +137,7 @@ def generate_any_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[A
     yield from (AnyPredicate(predicate) for predicate in predicates)
 
 
-def generate_set_of_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_set_of_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     if not max_depth:
         return
 
@@ -148,56 +148,56 @@ def generate_set_of_predicates(max_depth: int, klass: PredicateKlass) -> Iterato
     yield from (SetOfPredicate(predicate) for predicate in predicates)
 
 
-def generate_and_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_and_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     if not max_depth:
         return
 
     yield from (left & right for left, right in generate_random_predicate_pairs(max_depth=max_depth, klass=klass))
 
 
-def generate_eq_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_eq_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_values_of_type
 
     yield from (EqPredicate(value) for value in random_values_of_type(klass))
 
 
-def generate_ge_le_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_ge_le_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_constrained_pairs_of_type
 
     yield from (GeLePredicate(lower=lower, upper=upper) for lower, upper in random_constrained_pairs_of_type(klass))
 
 
-def generate_ge_lt_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_ge_lt_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_constrained_pairs_of_type
 
     yield from (GeLtPredicate(lower=lower, upper=upper) for lower, upper in random_constrained_pairs_of_type(klass))
 
 
-def generate_gt_le_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_gt_le_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_constrained_pairs_of_type
 
     yield from (GtLePredicate(lower=lower, upper=upper) for lower, upper in random_constrained_pairs_of_type(klass))
 
 
-def generate_gt_lt_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_gt_lt_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_constrained_pairs_of_type
 
     yield from (GtLtPredicate(lower=lower, upper=upper) for lower, upper in random_constrained_pairs_of_type(klass))
 
 
-def generate_ge_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_ge_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_constrained_values_of_type
 
     yield from (GePredicate(value) for value in random_constrained_values_of_type(klass))
 
 
-def generate_gt_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_gt_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_constrained_values_of_type
 
     yield from (GtPredicate(value) for value in random_constrained_values_of_type(klass))
 
 
-def generate_in_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_in_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import non_empty_length_p, random_iterables
 
     # At least one member: an empty set has no type, so its false values would be of any type, not klass
@@ -207,7 +207,7 @@ def generate_in_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[An
     )
 
 
-def generate_not_in_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_not_in_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate import is_instance_p
     from predicate.generator.helpers import non_empty_length_p, random_iterables
 
@@ -218,25 +218,25 @@ def generate_not_in_predicates(max_depth: int, klass: PredicateKlass) -> Iterato
     )
 
 
-def generate_le_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_le_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_constrained_values_of_type
 
     yield from (LePredicate(value) for value in random_constrained_values_of_type(klass))
 
 
-def generate_lt_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_lt_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_constrained_values_of_type
 
     yield from (LtPredicate(value) for value in random_constrained_values_of_type(klass))
 
 
-def generate_ne_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_ne_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     from predicate.generator.helpers import random_values_of_type
 
     yield from (NePredicate(value) for value in random_values_of_type(klass))
 
 
-def generate_not_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_not_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     if not max_depth:
         return
 
@@ -246,14 +246,14 @@ def generate_not_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[A
     yield from (~predicate for predicate in predicates)
 
 
-def generate_or_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_or_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     if not max_depth:
         return
 
     yield from (left | right for left, right in generate_random_predicate_pairs(max_depth=max_depth, klass=klass))
 
 
-def generate_xor_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_xor_predicates(max_depth: int, klass: PredicateKlass) -> Iterator[Predicate[Any]]:
     if not max_depth:
         return
 

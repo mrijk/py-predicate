@@ -25,7 +25,7 @@ _BOUNDS: dict[type, str] = {
 }
 
 
-def _jsonable(value: Any) -> bool:
+def _jsonable(value: object) -> bool:
     try:
         to_jsonable_python(value)
     except Exception:  # noqa: BLE001
