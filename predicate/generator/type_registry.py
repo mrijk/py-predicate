@@ -28,7 +28,7 @@ from functools import cache
 from inspect import Parameter, Signature
 from time import struct_time
 from types import CodeType, FrameType, ModuleType
-from typing import Any, ForwardRef
+from typing import Any, ForwardRef, TypeVar
 from uuid import UUID
 
 from predicate.generator.helpers import (
@@ -77,6 +77,7 @@ from predicate.generator.helpers import (
     random_timedeltas,
     random_times,
     random_tuples,
+    random_type_vars,
     random_tzinfos,
     random_uuids,
 )
@@ -105,6 +106,7 @@ def get_type_registry() -> dict[Any, Callable[[], Iterator[Any]]]:
         FrameType: random_frames,
         ModuleType: random_modules,
         Signature: random_signatures,
+        TypeVar: random_type_vars,
         bool: random_bools,
         complex: random_complex_numbers,
         bytearray: random_bytearrays,
