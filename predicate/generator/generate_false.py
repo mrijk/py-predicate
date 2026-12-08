@@ -761,6 +761,9 @@ def bool_array_from_int(n: int) -> Iterable[bool]:
         yield True
 
 
+_DRY = object()
+
+
 @generate_false.register(TupleOfPredicate)
 def generate_tuple_of_p(tuple_of_predicate: TupleOfPredicate[Any]) -> Iterator[Any]:
     from predicate import generate_true
@@ -779,7 +782,12 @@ def generate_tuple_of_p(tuple_of_predicate: TupleOfPredicate[Any]) -> Iterator[A
     while True:
         n = random.randint(1, max_number)
         values = take(length, (bool_array_from_int(n)))
-        yield tuple(next(generator[value]) for generator, value in zip(generators, values, strict=False))
+        items = [next(generator[value], _DRY) for generator, value in zip(generators, values, strict=False)]
+        if any(
+            item is _DRY for item in items
+        ):  # a sub-generator ran dry: end the stream instead of leaking StopIteration
+            return
+        yield tuple(items)
 
 
 @generate_false.register(SetOfPredicate)
