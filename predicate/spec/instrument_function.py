@@ -1,6 +1,6 @@
 import os
 import sys
-from collections.abc import Callable, Container, Iterator, Mapping
+from collections.abc import AsyncIterable, AsyncIterator, Callable, Container, Iterator, Mapping
 from contextlib import suppress
 from functools import cache, wraps
 from inspect import Signature, isasyncgenfunction, isgeneratorfunction, signature, unwrap
@@ -187,13 +187,15 @@ def _check_item(item_p: Predicate[Any], item: Any, func_name: str, on_error: OnE
         on_error(f"Yield predicate for function {func_name} failed. Reason: {reason}")
 
 
-def _checked_items(items: Iterator[Any], item_p: Predicate[Any], func_name: str, on_error: OnError) -> Iterator[Any]:
+def _checked_items[T](items: Iterator[T], item_p: Predicate[Any], func_name: str, on_error: OnError) -> Iterator[T]:
     for item in items:
         _check_item(item_p, item, func_name, on_error)
         yield item
 
 
-async def _checked_async_items(items: Any, item_p: Predicate[Any], func_name: str, on_error: OnError) -> Any:
+async def _checked_async_items[T](
+    items: AsyncIterable[T], item_p: Predicate[Any], func_name: str, on_error: OnError
+) -> AsyncIterator[T]:
     async for item in items:
         _check_item(item_p, item, func_name, on_error)
         yield item

@@ -1,6 +1,6 @@
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Self
 
 from more_itertools import first
 
@@ -17,7 +17,7 @@ class Ok[T]:
         """Transform the value."""
         return Ok(f(self.value))
 
-    def map_error[E, F](self, f: Callable[[E], F]) -> "Ok[T]":
+    def map_error[E, F](self, f: Callable[[E], F]) -> Self:
         """Pass the value through."""
         return self
 
@@ -32,7 +32,7 @@ class Error[E]:
 
     error: E
 
-    def map(self, f: Callable[[Any], Any]) -> "Error[E]":
+    def map(self, f: Callable[[Any], object]) -> Self:
         """Pass the error through."""
         return self
 

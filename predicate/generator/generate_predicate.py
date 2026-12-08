@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime
 from itertools import repeat
 from typing import Annotated, Any, Literal
@@ -97,11 +97,13 @@ _constant_predicate_instances: list[Predicate[Any]] = [
 ]
 
 
-def _constant_predicates(predicate: Predicate[Any]) -> Any:
+def _constant_predicates(predicate: Predicate[Any]) -> Callable[[int, PredicateKlass], Iterator[Predicate[Any]]]:
     return lambda max_depth, klass: repeat(predicate)
 
 
-def generate_random_predicate_pairs(max_depth: int, klass: PredicateKlass) -> Iterator[Any]:
+def generate_random_predicate_pairs(
+    max_depth: int, klass: PredicateKlass
+) -> Iterator[tuple[Predicate[Any], Predicate[Any]]]:
     from predicate.generator.helpers import random_predicates
 
     left_predicates = random_predicates(max_depth=max_depth - 1, klass=klass)

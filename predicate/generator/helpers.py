@@ -12,7 +12,7 @@ import string
 import sys
 import types
 from collections import Counter, namedtuple
-from collections.abc import Callable, Collection, Hashable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Iterable, Iterator, Mapping, Sequence, Sized
 from collections.abc import Set as AbstractSet
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
@@ -386,7 +386,7 @@ def random_hashables() -> Iterator[Hashable]:
     )
 
 
-def random_non_hashables() -> Iterator[Any]:
+def random_non_hashables() -> Iterator[Collection[Any]]:
     yield from interleave(random_lists(), random_dicts())
 
 
@@ -602,7 +602,7 @@ def sample_optional_fields(generators: Mapping[str, Iterator[Any]]) -> dict[str,
     return {key: value for key, value in values.items() if value is not _MISSING}
 
 
-def satisfying(values: Iterator[Any], predicate: Callable[[Any], bool], attempts: int) -> Iterator[Any]:
+def satisfying[T](values: Iterator[T], predicate: Callable[[T], bool], attempts: int) -> Iterator[T]:
     """Return the values that satisfy the predicate; stops after attempts misses in a row, so it can't hang.
 
     E.g. is_tuple_p & is_empty_p: random tuples are only rarely empty.
@@ -794,7 +794,7 @@ def random_supports(protocol: type) -> Iterator[Any]:
     yield from satisfying(candidates, lambda value: isinstance(value, protocol), FILTER_ATTEMPTS)
 
 
-def random_sized() -> Iterator[Any]:
+def random_sized() -> Iterator[Sized]:
     yield from interleave(random_strings(), random_lists(), random_dicts(), random_sets(), random_tuples())
 
 

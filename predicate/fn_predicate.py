@@ -17,11 +17,11 @@ is_odd_p: Final[Predicate[int]] = fn_p(
 )
 
 
-def generate_nan() -> Iterator[Any]:
+def generate_nan() -> Iterator[float]:
     yield from repeat(math.nan)
 
 
-def generate_inf() -> Iterator[Any]:
+def generate_inf() -> Iterator[float]:
     while True:
         yield -math.inf
         yield math.inf
@@ -50,12 +50,12 @@ else:
         return math.isfinite(x) and 0 < abs(x) < sys.float_info.min
 
 
-def generate_subnormal() -> Iterator[Any]:
+def generate_subnormal() -> Iterator[float]:
     while True:
         yield random.choice([-1, 1]) * random.uniform(5e-324, sys.float_info.min / 2)
 
 
-def generate_non_normal() -> Iterator[Any]:
+def generate_non_normal() -> Iterator[float]:
     while True:
         yield 0.0
         yield math.inf
