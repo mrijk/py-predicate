@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, NotRequired, TypedDict
 
 from predicate.predicate import Predicate
@@ -20,14 +20,14 @@ class UnresolvedAnnotationWarning(UserWarning):
 Spec = TypedDict(
     "Spec",
     {
-        "args": dict[str, Predicate[Any]],
+        "args": Mapping[str, Predicate[Any]],
         "ret": NotRequired[Predicate[Any]],
         "ret_name": NotRequired[str],
         "pre": NotRequired[Callable[..., bool]],
         "fn": NotRequired[Callable[..., bool]],
         "fn_p": NotRequired[Callable[..., Predicate[Any]]],
         "raises": NotRequired[type[Exception] | tuple[type[Exception], ...]],
-        "snapshot": NotRequired[dict[str, Callable[[Any], Any]]],
+        "snapshot": NotRequired[Mapping[str, Callable[[Any], Any]]],
     },
 )
 

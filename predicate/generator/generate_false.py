@@ -2,7 +2,7 @@ import math
 import random
 import sys
 import warnings
-from collections.abc import Hashable, Iterable, Iterator, Sequence
+from collections.abc import Hashable, Iterable, Iterator, Mapping, Sequence
 from datetime import datetime, timedelta
 from functools import singledispatch
 from inspect import Parameter, getmembers, isfunction, signature
@@ -577,15 +577,15 @@ def generate_is_valid_spec(predicate: IsValidSpecPredicate) -> Iterator[Any]:
     valid: Spec = first(generate_true(predicate))
     args = valid["args"]
 
-    def with_args(new_args: dict[str, Predicate[Any]]) -> Spec:
+    def with_args(new_args: Mapping[str, Predicate[Any]]) -> Spec:
         return {**valid, "args": new_args}
 
     params = sig.parameters.values()
     candidates: list[Spec] = [
-        with_args(args | {unused_name(sig): always_true_p}),  # parameter not in the signature
+        with_args({**args, unused_name(sig): always_true_p}),  # parameter not in the signature
         *(with_args({k: v for k, v in args.items() if k != p.name}) for p in params),  # parameter left out
         {"args": args},  # no ret, as `valid` has one
-        *(with_args(args | {p.name: ~param_predicate(p)}) for p in params),  # not implied by the annotation
+        *(with_args({**args, p.name: ~param_predicate(p)}) for p in params),  # not implied by the annotation
     ]
     # Not every mutation is invalid, e.g. an annotated parameter may be left out
     yield from cycle([c for c in candidates if not predicate(c)])

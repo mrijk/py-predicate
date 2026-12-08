@@ -12,7 +12,7 @@ from contextlib import AbstractAsyncContextManager, AbstractContextManager
 from functools import partial, reduce
 from inspect import Parameter, Signature, isasyncgenfunction, isgeneratorfunction, isroutine, signature
 from itertools import islice, product, repeat, takewhile
-from operator import and_
+from operator import and_, itemgetter
 from typing import (
     IO,
     Annotated,
@@ -39,7 +39,7 @@ from typing import (
     get_type_hints,
 )
 
-from more_itertools import first, take
+from more_itertools import first, map_reduce, take
 
 from predicate import all_p, always_false_p, always_true_p, generate_true, is_instance_p
 from predicate.dict_of_predicate import is_dict_of_p
@@ -119,7 +119,7 @@ def _forward_refs(hint: Any) -> Iterator[ForwardRef]:
         yield from _forward_refs(arg)
 
 
-def _type_hints(owner: Callable[..., Any], localns: Mapping[str, Any]) -> dict[str, Any]:
+def _type_hints(owner: Callable[..., Any], localns: Mapping[str, Any]) -> Mapping[str, Any]:
     if sys.version_info >= (3, 14):  # pragma: no cover
         from annotationlib import Format
 
@@ -132,21 +132,21 @@ def _type_hints(owner: Callable[..., Any], localns: Mapping[str, Any]) -> dict[s
     return get_type_hints(owner, localns=localns, include_extras=True)  # pragma: no cover
 
 
-def _hints_or_any(owner: Callable[..., Any], localns: Mapping[str, Any]) -> dict[str, Any]:
+def _hint_or_any(owner: Callable[..., Any], name: str, raw: Any, localns: Mapping[str, Any]) -> Mapping[str, Any]:
+    probe = types.FunctionType(_empty_code, dict(getattr(inspect.unwrap(owner), "__globals__", {})), name)
+    probe.__annotations__ = {name: raw}  # a function with just this one annotation
+    probe.__module__ = owner.__module__
+    try:
+        return _type_hints(probe, localns)
+    except (NameError, TypeError, AttributeError) as e:
+        _warn_unresolved(owner, name, e)
+        return {name: Any}
+
+
+def _hints_or_any(owner: Callable[..., Any], localns: Mapping[str, Any]) -> Mapping[str, Any]:
     """Resolve each annotation on its own; one that can't be evaluated at runtime becomes Any, with a warning (#292)."""
-    annotations = _raw_annotations(owner)
-    hints: dict[str, Any] = {}
-    for name in annotations:
-        probe = types.FunctionType(_empty_code, {}, name)  # a function with just this one annotation
-        probe.__annotations__ = {name: annotations[name]}
-        probe.__module__ = owner.__module__
-        probe.__globals__.update(getattr(inspect.unwrap(owner), "__globals__", {}))
-        try:
-            hints |= _type_hints(probe, localns)
-        except (NameError, TypeError, AttributeError) as e:
-            hints[name] = Any
-            _warn_unresolved(owner, name, e)
-    return hints
+    resolved = (_hint_or_any(owner, name, raw, localns) for name, raw in _raw_annotations(owner).items())
+    return {name: hint for hints in resolved for name, hint in hints.items()}
 
 
 def _warn_unresolved(owner: Callable[..., Any], name: str, error: Exception) -> None:
@@ -339,7 +339,7 @@ def _typed_dict_keys(klass: type, hints: Mapping[str, Any]) -> tuple[set[str], s
     return set(hints) - optional, optional
 
 
-def class_hints(klass: type, include_extras: bool = False) -> dict[str, Any]:
+def class_hints(klass: type, include_extras: bool = False) -> Mapping[str, Any]:
     """Return the field annotations of a TypedDict or NamedTuple; ones that can't be evaluated become Any (#292)."""
     localns = type_checking_namespace(klass)
     try:
@@ -493,14 +493,14 @@ def check_ret_name(sig: Signature, spec: Spec) -> Result[None, InvalidSpecError]
 
 
 def _check_parameters_in_signature(
-    parameters: dict[str, Predicate[Any]], sig: Signature
-) -> Result[dict[str, Predicate[Any]], InvalidSpecError]:
+    parameters: Mapping[str, Predicate[Any]], sig: Signature
+) -> Result[Mapping[str, Predicate[Any]], InvalidSpecError]:
     if (key := first((key for key in parameters if key not in sig.parameters), None)) is not None:
         return Error(InvalidSpecError(f"Parameter '{key}' not in function signature"))
     return Ok(parameters)
 
 
-def _validate_args(f: Callable[..., Any], spec: Spec) -> Result[dict[str, Predicate[Any]], InvalidSpecError]:
+def _validate_args(f: Callable[..., Any], spec: Spec) -> Result[Mapping[str, Predicate[Any]], InvalidSpecError]:
     # Copy, so filling in annotation predicates doesn't change the caller's spec
     parameters = dict(spec["args"])
     sig = resolved_signature(f)
@@ -526,11 +526,11 @@ def check_signature_against_spec(f: Callable[..., Any], spec: Spec) -> SpecResul
     return _validate_args(f, spec).and_then(check_parameters).and_then(with_return_spec)
 
 
-def _with_return_spec(f: Callable[..., Any], spec: Spec, args: dict[str, Predicate[Any]]) -> SpecResult:
+def _with_return_spec(f: Callable[..., Any], spec: Spec, args: Mapping[str, Predicate[Any]]) -> SpecResult:
     return get_return_spec(f, spec).and_then(partial(_with_args, args))
 
 
-def _with_args(args: dict[str, Predicate[Any]], spec: Spec) -> SpecResult:
+def _with_args(args: Mapping[str, Predicate[Any]], spec: Spec) -> SpecResult:
     return Ok({**spec, "args": args})
 
 
@@ -565,7 +565,7 @@ def _narrows_annotation(spec_p: Predicate[Any], parameter: Parameter) -> bool:
 
 def _check_parameters(
     sig: Signature, parameters: Mapping[str, Predicate[Any]]
-) -> Result[dict[str, Predicate[Any]], InvalidSpecError]:
+) -> Result[Mapping[str, Predicate[Any]], InvalidSpecError]:
     return collect({key: _check_parameter(key, parameter, parameters) for key, parameter in sig.parameters.items()})
 
 
@@ -596,7 +596,7 @@ def _is_free(type_var: TypeVar) -> bool:
     return not type_var.__constraints__ and type_var.__bound__ is None
 
 
-def _substitute(annotation: Any, bindings: collections.abc.Mapping[TypeVar, type]) -> Any:
+def _substitute(annotation: Any, bindings: Mapping[TypeVar, type]) -> Any:
     if isinstance(annotation, TypeVar):
         return bindings.get(annotation, annotation)
     if parameters := getattr(annotation, "__parameters__", ()):
@@ -607,7 +607,7 @@ def _substitute(annotation: Any, bindings: collections.abc.Mapping[TypeVar, type
     return annotation
 
 
-def bind_shared_type_vars(parameters: collections.abc.Mapping[str, Parameter]) -> dict[str, Parameter]:
+def bind_shared_type_vars(parameters: Mapping[str, Parameter]) -> Mapping[str, Parameter]:
     """Replace each free TypeVar that more than one parameter uses by one concrete type, chosen per call.
 
     Generating the parameters independently would pair e.g. a mixed list for Iterable[T] with a predicate for Predicate[T]
@@ -759,21 +759,19 @@ def type_var_failure(sig: Signature, arguments: Mapping[str, Any], result: Any) 
     return f"{result!r} doesn't match the type variables bound by the arguments ({names})"
 
 
-def _get_values(argument: Any, param: Parameter) -> list[Any]:
-    return argument if param.kind == Parameter.VAR_POSITIONAL else [argument]
+def _get_values(argument: Any, param: Parameter) -> Sequence[Any]:
+    return argument if param.kind == Parameter.VAR_POSITIONAL else (argument,)
 
 
-def _get_bound_arguments(sig: Signature, arguments: Mapping[str, Any]) -> dict[TypeVar, set[type]]:
-    bound: dict[TypeVar, set[type]] = {}
-    bound_arguments = (
-        (param, _get_values(arguments[name], param)) for name, param in sig.parameters.items() if name in arguments
+def _get_bound_arguments(sig: Signature, arguments: Mapping[str, Any]) -> Mapping[TypeVar, frozenset[type]]:
+    param_values = (
+        (param, value)
+        for name, param in sig.parameters.items()
+        if name in arguments
+        for value in _get_values(arguments[name], param)
     )
-
-    for param, values in bound_arguments:
-        for type_var, klass in (bound for v in values for bound in _bound_types(param.annotation, v)):
-            bound.setdefault(type_var, set()).add(klass)
-
-    return bound
+    bound = (pair for param, value in param_values for pair in _bound_types(param.annotation, value))
+    return map_reduce(bound, keyfunc=itemgetter(0), valuefunc=itemgetter(1), reducefunc=frozenset)
 
 
 def capture_old(spec: Spec, value: Mapping[str, Any]) -> dict[str, Any]:
@@ -832,7 +830,7 @@ def yield_predicate(f: Callable[..., Any]) -> Predicate[Any] | None:
     return annotation_to_predicate(args[0]) if args else always_true_p
 
 
-async def take_async[T](values: AsyncIterable[T], n: Annotated[int, ge_p(0)]) -> list[T]:
+async def take_async[T](values: AsyncIterable[T], n: Annotated[int, ge_p(0)]) -> Sequence[T]:
     """Return the first n items of an async iterable, like take()."""
     items: list[T] = []
     iterator = aiter(values)

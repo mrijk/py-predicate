@@ -4,7 +4,7 @@ from collections.abc import AsyncIterable, AsyncIterator, Callable, Container, I
 from contextlib import suppress
 from functools import cache, wraps
 from inspect import Signature, isasyncgenfunction, isgeneratorfunction, signature, unwrap
-from typing import Any, TypeAlias, get_args
+from typing import Any, NamedTuple, get_args
 
 from more_itertools import first, first_true, only
 
@@ -25,7 +25,12 @@ from predicate.spec.exercise_helpers import (
 from predicate.spec.exercise_helpers import resolved_signature as resolve_signature
 from predicate.spec.spec import InvalidSpecError, Spec, SpecResult, SpecViolationError
 
-BeforeContext: TypeAlias = tuple[dict[str, Any], dict[str, Any]]
+
+class BeforeContext(NamedTuple):
+    """What is known before a call: its bound arguments and the snapshots (spec's "snapshot") taken of them."""
+
+    arguments: Mapping[str, Any]
+    old: Mapping[str, Any]
 
 
 def _enabled_from_environment(value: str | None) -> bool:
@@ -63,7 +68,7 @@ def _annotated_predicates(sig: Signature, known: Container[str]) -> Iterator[tup
 
 
 def _enriched(sig: Signature, spec: Spec) -> Spec:
-    enriched: Spec = {**spec, "args": spec["args"] | dict(_annotated_predicates(sig, spec["args"]))}
+    enriched: Spec = {**spec, "args": {**spec["args"], **dict(_annotated_predicates(sig, spec["args"]))}}
 
     if not enriched.get("ret") and sig.return_annotation is not sig.empty:
         enriched["ret"] = get_return_predicate(sig)
@@ -265,7 +270,7 @@ def instrument_function(
     resolved_spec = cache(lambda: unwrap_result(enrich_spec(func, spec)))
     typed_signature = cache(lambda: resolve_signature(func))
 
-    def _before(args: tuple[Any, ...], kwargs: Mapping[str, Any]) -> tuple[dict[Any, Any], dict[Any, Any]]:
+    def _before(args: tuple[Any, ...], kwargs: Mapping[str, Any]) -> BeforeContext:
         bound = resolved_signature().bind(*args, **kwargs)
         bound.apply_defaults()
 
@@ -275,12 +280,12 @@ def instrument_function(
 
         old = {name: capture(arguments[name]) for name, capture in resolved_spec().get("snapshot", {}).items()}
 
-        return arguments, old
+        return BeforeContext(arguments, old)
 
     def _on_exception(exc: Exception) -> None:
         _report(on_error, _check_exception(resolved_spec(), func_name, exc))
 
-    def _after(context: tuple[dict[str, Any], dict[str, Any]], result: Any) -> Any:
+    def _after(context: BeforeContext, result: Any) -> Any:
         arguments, old = context
 
         _report(on_error, _check_return_value(resolved_spec(), func_name, result))
