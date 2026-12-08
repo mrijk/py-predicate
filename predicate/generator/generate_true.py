@@ -1382,9 +1382,9 @@ def generate_frozendict_of_p(frozendict_of_predicate: FrozenDictOfPredicate, **k
 
 
 @generate_true.register(ListOfPredicate)
-def generate_list_of_p(
-    list_of_predicate: ListOfPredicate[Any], *, length_p: Predicate[Any] = default_length_p
-) -> Iterator[Any]:
+def generate_list_of_p[T](
+    list_of_predicate: ListOfPredicate[T], *, length_p: Predicate[int] = default_length_p
+) -> Iterator[list[T]]:
     predicate = list_of_predicate.predicate
 
     for length in random_lengths(length_p):
@@ -1415,9 +1415,9 @@ if sys.version_info.minor > 12:
 
 
 @generate_true.register(SetOfPredicate)
-def generate_set_of_p(
-    set_of_predicate: SetOfPredicate[Any], *, length_p: Predicate[Any] = default_length_p
-) -> Iterator[Any]:
+def generate_set_of_p[T](
+    set_of_predicate: SetOfPredicate[T], *, length_p: Predicate[int] = default_length_p
+) -> Iterator[set[T]]:
     predicate = set_of_predicate.predicate
 
     lists = (take(length, generate_true(predicate)) for length in random_lengths(length_p))
@@ -1427,10 +1427,10 @@ def generate_set_of_p(
 
 
 @generate_true.register(FrozenSetOfPredicate)
-def generate_frozenset_of_p(
-    frozenset_of_predicate: FrozenSetOfPredicate[Any], *, length_p: Predicate[Any] = default_length_p
-) -> Iterator[Any]:
-    set_of_predicate: SetOfPredicate[Any] = SetOfPredicate[Any](frozenset_of_predicate.predicate)
+def generate_frozenset_of_p[T](
+    frozenset_of_predicate: FrozenSetOfPredicate[T], *, length_p: Predicate[int] = default_length_p
+) -> Iterator[frozenset[T]]:
+    set_of_predicate: SetOfPredicate[T] = SetOfPredicate(frozenset_of_predicate.predicate)
     yield from (frozenset(s) for s in generate_set_of_p(set_of_predicate, length_p=length_p))
 
 

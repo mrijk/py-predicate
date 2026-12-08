@@ -1,6 +1,7 @@
 import ast
 import asyncio
 import atexit
+import cmath
 import io
 import ipaddress
 import keyword
@@ -55,7 +56,7 @@ def random_first_from_iterables(*iterables: Iterable[Any]) -> Iterator[Any]:
         try:
             yield next(iter(chosen_iterable))
         except StopIteration:
-            remaining.remove(chosen_iterable)
+            remaining = [it for it in remaining if it is not chosen_iterable]
 
 
 def set_from_list[T](value: Sequence[T]) -> Iterator[set[T]]:
@@ -71,10 +72,7 @@ def random_complex_numbers(radius: float = 1e6) -> Iterator[complex]:
     valid_amplitudes = random_floats(lower=0.0, upper=radius)
     valid_angles = random_floats(lower=0.0, upper=2 * math.pi)
 
-    def to_complex(amplitude: float, angle: float) -> complex:
-        return complex(real=amplitude * math.cos(angle), imag=amplitude * math.sin(angle))
-
-    yield from (to_complex(amplitude, angle) for amplitude, angle in zip(valid_amplitudes, valid_angles, strict=False))
+    yield from (cmath.rect(amplitude, angle) for amplitude, angle in zip(valid_amplitudes, valid_angles, strict=False))
 
 
 def random_callables() -> Iterator[Callable[..., Any]]:
