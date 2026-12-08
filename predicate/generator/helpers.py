@@ -58,13 +58,13 @@ def random_first_from_iterables(*iterables: Iterable[Any]) -> Iterator[Any]:
             remaining.remove(chosen_iterable)
 
 
-def set_from_list[T](value: Sequence[T], order: bool = False) -> Iterator[set[T]]:
-    length = len(value)
+def set_from_list[T](value: Sequence[T]) -> Iterator[set[T]]:
     try:
-        if len(result := set(value)) == length:
-            yield result if order else set(random_permutation(result))
-    except TypeError:
-        pass
+        result = set(value)
+    except TypeError:  # unhashable elements
+        return
+    if len(result) == len(value):
+        yield set(random_permutation(result))
 
 
 def random_complex_numbers(radius: float = 1e6) -> Iterator[complex]:

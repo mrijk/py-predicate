@@ -1416,14 +1416,14 @@ if sys.version_info.minor > 12:
 
 @generate_true.register(SetOfPredicate)
 def generate_set_of_p(
-    set_of_predicate: SetOfPredicate[Any], *, length_p: Predicate[Any] = default_length_p, order: bool = False
+    set_of_predicate: SetOfPredicate[Any], *, length_p: Predicate[Any] = default_length_p
 ) -> Iterator[Any]:
     predicate = set_of_predicate.predicate
 
     lists = (take(length, generate_true(predicate)) for length in random_lengths(length_p))
     # Bounded: a predicate without that many distinct values (e.g. 3 bools) ends the stream instead of searching forever
     for values in satisfying(lists, lambda values: any(True for _ in set_from_list(values)), FILTER_ATTEMPTS):
-        yield from set_from_list(values, order)
+        yield from set_from_list(values)
 
 
 @generate_true.register(FrozenSetOfPredicate)
