@@ -41,7 +41,7 @@ from predicate.ne_predicate import NePredicate
 from predicate.not_in_predicate import not_in_p
 from predicate.not_predicate import NotPredicate
 from predicate.or_predicate import OrPredicate
-from predicate.predicate import Predicate
+from predicate.predicate import Predicate, SupportsComparison
 from predicate.range_predicate import ge_le_p
 from predicate.regex_predicate import regex_p
 from predicate.xor_predicate import XorPredicate
@@ -105,7 +105,7 @@ def random_lambdas(nr_of_parameters_p: Predicate[Any] = default_nr_of_parameters
 default_size_p: Final = ge_le_p(lower=0, upper=5)
 
 
-def random_signatures(nr_of_parameters_p: Predicate[Any] = default_size_p) -> Iterator[Signature]:
+def random_signatures(nr_of_parameters_p: Predicate[int] = default_size_p) -> Iterator[Signature]:
     value_p = regex_p("[a-z]{2,3}") & _name_p
     valid_parameter_lists = random_lists(length_p=nr_of_parameters_p, value_p=value_p)
 
@@ -132,11 +132,11 @@ def random_parameters() -> Iterator[Parameter]:
         )
 
 
-def random_functions(nr_of_parameters_p: Predicate[Any] = default_size_p) -> Iterator[Callable[..., Any]]:
+def random_functions(nr_of_parameters_p: Predicate[int] = default_size_p) -> Iterator[Callable[..., Any]]:
     yield from (function_with_signature(sig) for sig in random_signatures(nr_of_parameters_p))
 
 
-def random_callable_objects(nr_of_parameters_p: Predicate[Any] = default_size_p) -> Iterator[Callable[..., Any]]:
+def random_callable_objects(nr_of_parameters_p: Predicate[int] = default_size_p) -> Iterator[Callable[..., Any]]:
     yield from (callable_object_with_signature(sig) for sig in random_signatures(nr_of_parameters_p))
 
 
@@ -183,7 +183,10 @@ _KEY_ATTEMPTS: Final = 100
 
 
 def random_dicts(
-    key_p: Predicate[Any] = is_str_p, value_p: Predicate[Any] = is_int_p, size_p: Predicate[Any] = default_size_p
+    *,
+    key_p: Predicate[Any] = is_str_p,
+    value_p: Predicate[Any] = is_int_p,
+    size_p: Predicate[int] = default_size_p,
 ) -> Iterator[dict[Any, Any]]:
     from predicate import generate_true
 
@@ -203,7 +206,10 @@ def random_counters() -> Iterator[Counter[Any]]:
 if sys.version_info >= (3, 15):
 
     def random_frozendicts(
-        key_p: Predicate[Any] = is_str_p, value_p: Predicate[Any] = is_int_p, size_p: Predicate[Any] = default_size_p
+        *,
+        key_p: Predicate[Any] = is_str_p,
+        value_p: Predicate[Any] = is_int_p,
+        size_p: Predicate[int] = default_size_p,
     ) -> Iterator[frozendict[Any, Any]]:  # noqa: F821
         yield from (
             frozendict(random_dict)  # noqa: F821
@@ -270,7 +276,7 @@ default_length_p: Final = ge_le_p(lower=0, upper=10)
 non_empty_length_p: Final = ge_le_p(lower=1, upper=10)
 
 
-def random_sets(length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p) -> Iterator[set[Any]]:
+def random_sets(length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p) -> Iterator[set[Any]]:
     from predicate import generate_true
 
     # ponytail: stops when value_p can't give that many distinct values (e.g. 3 bools), so it can't hang
@@ -364,7 +370,7 @@ def random_non_partitions[T](v: AbstractSet[T]) -> Iterator[list[frozenset[T | i
 
 
 def random_frozensets(
-    length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p
+    length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p
 ) -> Iterator[frozenset[Any]]:
     yield from (frozenset(random_set) for random_set in random_sets(length_p=length_p, value_p=value_p))
 
@@ -388,7 +394,7 @@ def random_non_hashables() -> Iterator[Collection[Any]]:
     yield from interleave(random_lists(), random_dicts())
 
 
-def random_strings(length_p: Predicate[Any] = default_length_p) -> Iterator[str]:
+def random_strings(length_p: Predicate[int] = default_length_p) -> Iterator[str]:
     population = string.ascii_letters + string.digits
     yield from ("".join(choices(population, k=length)) for length in random_lengths(length_p))
 
@@ -457,7 +463,7 @@ def random_ints(lower: int = -sys.maxsize, upper: int = sys.maxsize, **_kwargs: 
 
 
 def random_iterables(
-    length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p
+    length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p
 ) -> Iterator[Iterable[Any]]:
     # A list or a tuple of each length, so the empty one comes once instead of once per kind; an empty one can be any
     # empty iterable, so e.g. is_dict_p & is_empty_p and is_str_p & is_empty_p still find values
@@ -470,7 +476,7 @@ def random_iterables(
 
 
 def random_lists(
-    length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p
+    length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p
 ) -> Iterator[list[Any]]:
     from predicate import generate_true
 
@@ -478,7 +484,7 @@ def random_lists(
 
 
 def random_tuples(
-    length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p
+    length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p
 ) -> Iterator[tuple[Any, ...]]:
     yield from (tuple(random_list) for random_list in random_lists(length_p=length_p, value_p=value_p))
 
@@ -565,7 +571,7 @@ def random_values_of_type(klass: ValueKlass) -> Iterator[Any]:
         raise ValueError(f"No generator found for {klass}")
 
 
-def random_constrained_values_of_type(klass: type) -> Iterator[Any]:
+def random_constrained_values_of_type[T: SupportsComparison](klass: type[T]) -> Iterator[T]:
     type_registry: dict[type, Callable[[], Iterator[Any]]] = {
         int: random_ints,
         float: random_floats,
@@ -579,8 +585,8 @@ def random_constrained_values_of_type(klass: type) -> Iterator[Any]:
         # raise ValueError(f"No generator found for {klass}")
 
 
-def random_constrained_pairs_of_type(klass: type) -> Iterator[tuple[Any, Any]]:
-    def ordered_tuple(x: Any, y: Any) -> tuple[Any, Any]:
+def random_constrained_pairs_of_type[T: SupportsComparison](klass: type[T]) -> Iterator[tuple[T, T]]:
+    def ordered_tuple(x: T, y: T) -> tuple[T, T]:
         return (x, y) if x <= y else (y, x)
 
     values_1 = random_constrained_values_of_type(klass)
@@ -752,7 +758,7 @@ def random_enum_members(klass: type[Enum]) -> Iterator[Enum]:
         yield from repeatfunc(random.choice, None, members)
 
 
-def random_bytes(length_p: Predicate[Any] = default_length_p) -> Iterator[bytes]:
+def random_bytes(length_p: Predicate[int] = default_length_p) -> Iterator[bytes]:
     yield from map(random.randbytes, random_lengths(length_p))
 
 

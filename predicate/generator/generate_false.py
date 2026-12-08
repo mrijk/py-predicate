@@ -158,7 +158,7 @@ def generate_accepts(predicate: AcceptsPredicate[Any]) -> Iterator[Any]:
 
 @generate_false.register(AllPredicate)
 def generate_all_p(
-    all_predicate: AllPredicate[Any], *, length_p: Predicate[Any] = default_at_least_one_length_p
+    all_predicate: AllPredicate[Any], *, length_p: Predicate[int] = default_at_least_one_length_p
 ) -> Iterator[Any]:
     predicate = all_predicate.predicate
 
@@ -178,7 +178,7 @@ def generate_all_nodes(predicate: AllNodesPredicate[Any], **kwargs: Any) -> Iter
 
 
 @generate_false.register(AnyPredicate)
-def generate_any_p(any_predicate: AnyPredicate[Any], length_p: Predicate[Any] = default_size_p) -> Iterator[Any]:
+def generate_any_p(any_predicate: AnyPredicate[Any], length_p: Predicate[int] = default_size_p) -> Iterator[Any]:
     predicate = any_predicate.predicate
 
     # Lengths >= 0 only, e.g. for length_p=le_p(0), with the empty iterable once and first (#388)
@@ -189,7 +189,7 @@ def generate_any_p(any_predicate: AnyPredicate[Any], length_p: Predicate[Any] = 
 
 
 @generate_false.register(AndPredicate)
-def generate_and(predicate: AndPredicate[Any]) -> Iterator[Any]:
+def generate_and[T](predicate: AndPredicate[T]) -> Iterator[T]:
     if optimize(predicate) != always_true_p:
         yield from random_first_from_iterables(generate_false(predicate.left), generate_false(predicate.right))
 
@@ -469,7 +469,7 @@ def generate_contains(predicate: ContainsPredicate) -> Iterator[str]:
 
 
 @generate_false.register(InPredicate)
-def generate_in(predicate: InPredicate[Any]) -> Iterator[Any]:
+def generate_in[T](predicate: InPredicate[T]) -> Iterator[T]:
     from predicate import generate_true
 
     yield from generate_true(NotInPredicate(v=predicate.v))
@@ -513,7 +513,7 @@ def generate_lt(predicate: LtPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_false.register(NePredicate)
-def generate_ne(predicate: NePredicate[Any]) -> Iterator[Any]:
+def generate_ne[T](predicate: NePredicate[T]) -> Iterator[T]:
     yield from repeat(predicate.v)
 
 
@@ -592,14 +592,14 @@ def generate_is_valid_spec(predicate: IsValidSpecPredicate) -> Iterator[Any]:
 
 
 @generate_false.register(NotPredicate)
-def generate_not(predicate: NotPredicate[Any]) -> Iterator[Any]:
+def generate_not[T](predicate: NotPredicate[T]) -> Iterator[T]:
     from predicate import generate_true
 
     yield from generate_true(predicate.predicate)
 
 
 @generate_false.register(NotInPredicate)
-def generate_not_in(predicate: NotInPredicate[Any]) -> Iterator[Any]:
+def generate_not_in[T](predicate: NotInPredicate[T]) -> Iterator[T]:
     from predicate import generate_true
 
     yield from generate_true(InPredicate(v=predicate.v))
@@ -654,7 +654,7 @@ def _attempt_n(producer: Predicate[Any], condition: Predicate[Any], n: int = 100
 
 
 @generate_false.register(Implies)
-def generate_implies(predicate: Implies[Any]) -> Iterator[Any]:
+def generate_implies[T](predicate: Implies[T]) -> Iterator[T]:
     from predicate import generate_true
 
     # p => q is false when p holds and q doesn't, i.e. when p & ~q holds
@@ -669,7 +669,7 @@ def generate_compiled(predicate: CompiledPredicate[Any], **kwargs: Any) -> Itera
 
 
 @generate_false.register(OrPredicate)
-def generate_or(predicate: OrPredicate[Any]) -> Iterator[Any]:
+def generate_or[T](predicate: OrPredicate[T]) -> Iterator[T]:
     if optimize(predicate) == always_true_p:
         return
 
@@ -741,7 +741,7 @@ def generate_frozendict_of_p(frozendict_of_predicate: FrozenDictOfPredicate) -> 
 
 @generate_false.register(ListOfPredicate)
 def generate_list_of_p(
-    list_of_predicate: ListOfPredicate[Any], *, length_p: Predicate[Any] = default_at_least_one_length_p
+    list_of_predicate: ListOfPredicate[Any], *, length_p: Predicate[int] = default_at_least_one_length_p
 ) -> Iterator[Any]:
     predicate = list_of_predicate.predicate
 
@@ -792,7 +792,7 @@ def generate_tuple_of_p(tuple_of_predicate: TupleOfPredicate[Any]) -> Iterator[A
 
 @generate_false.register(SetOfPredicate)
 def generate_set_of_p(
-    set_of_predicate: SetOfPredicate[Any], *, length_p: Predicate[Any] = default_at_least_one_length_p
+    set_of_predicate: SetOfPredicate[Any], *, length_p: Predicate[int] = default_at_least_one_length_p
 ) -> Iterator[Any]:
     predicate = set_of_predicate.predicate
 
@@ -804,14 +804,14 @@ def generate_set_of_p(
 
 @generate_false.register(FrozenSetOfPredicate)
 def generate_frozenset_of_p(
-    frozenset_of_predicate: FrozenSetOfPredicate[Any], *, length_p: Predicate[Any] = default_at_least_one_length_p
+    frozenset_of_predicate: FrozenSetOfPredicate[Any], *, length_p: Predicate[int] = default_at_least_one_length_p
 ) -> Iterator[Any]:
     set_of_predicate: SetOfPredicate[Any] = SetOfPredicate[Any](frozenset_of_predicate.predicate)
     yield from (frozenset(s) for s in generate_set_of_p(set_of_predicate, length_p=length_p))
 
 
 @generate_false.register(XorPredicate)
-def generate_xor(predicate: XorPredicate[Any]) -> Iterator[Any]:
+def generate_xor[T](predicate: XorPredicate[T]) -> Iterator[T]:
     if optimize(predicate) == always_true_p:
         yield from []
     else:
@@ -829,7 +829,7 @@ def generate_xor(predicate: XorPredicate[Any]) -> Iterator[Any]:
 
 
 def _generate_at_least_one_false(
-    predicate: Predicate[Any], *, length_p: Predicate[Any] = default_at_least_one_length_p
+    predicate: Predicate[Any], *, length_p: Predicate[int] = default_at_least_one_length_p
 ) -> tuple[Any]:
     from predicate import generate_true
 
@@ -1044,7 +1044,7 @@ def generate_is_partial(predicate: IsPartialPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_false.register(RecurPredicate)
-def generate_recur(predicate: RecurPredicate[Any], *, length_p: Predicate[Any] = default_length_p) -> Iterator[Any]:
+def generate_recur(predicate: RecurPredicate[Any], *, length_p: Predicate[int] = default_length_p) -> Iterator[Any]:
     from predicate import generate_true
     from predicate.generator.generate_true import recur_values
 

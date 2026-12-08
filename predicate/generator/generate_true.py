@@ -185,7 +185,7 @@ def generate_accepts(predicate: AcceptsPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(AllPredicate)
-def generate_all_p(all_predicate: AllPredicate[Any], *, length_p: Predicate[Any] = default_length_p) -> Iterator[Any]:
+def generate_all_p(all_predicate: AllPredicate[Any], *, length_p: Predicate[int] = default_length_p) -> Iterator[Any]:
     predicate = all_predicate.predicate
 
     for max_length in random_lengths(length_p):
@@ -223,7 +223,7 @@ default_any_length_p: Final = ge_le_p(lower=1, upper=10)
 
 @generate_true.register(AnyPredicate)
 def generate_any_p(
-    any_predicate: AnyPredicate[Any], *, length_p: Predicate[Any] = default_any_length_p
+    any_predicate: AnyPredicate[Any], *, length_p: Predicate[int] = default_any_length_p
 ) -> Iterator[Any]:
     predicate = any_predicate.predicate
 
@@ -668,7 +668,7 @@ def generate_implements_protocol(predicate: ImplementsProtocolPredicate[Any]) ->
 
 
 @generate_true.register(RecurPredicate)
-def generate_recur(predicate: RecurPredicate[Any], *, length_p: Predicate[Any] = default_length_p) -> Iterator[Any]:
+def generate_recur(predicate: RecurPredicate[Any], *, length_p: Predicate[int] = default_length_p) -> Iterator[Any]:
     # One stream of start values, so every sequence can start with a different value (and type)
     starts = values_or_nothing(generate_true(predicate.predicate_1))
 
