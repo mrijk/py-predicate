@@ -1,31 +1,55 @@
 [
   {
-    "path": "predicate/optimizer/and_optimizer.py",
-    "file_name": "and_optimizer.py",
-    "functions": [
-      {
-        "name": "optimize_and_predicate",
-        "complexity": 12
-      }
-    ]
-  },
-  {
-    "path": "predicate/optimizer/or_optimizer.py",
-    "file_name": "or_optimizer.py",
-    "functions": [
-      {
-        "name": "optimize_or_predicate",
-        "complexity": 12
-      }
-    ]
-  },
-  {
     "path": "predicate/spec/instrument_function.py",
     "file_name": "instrument_function.py",
     "functions": [
       {
-        "name": "_make_wrapper",
+        "name": "instrument_function",
         "complexity": 11
+      }
+    ]
+  },
+  {
+    "path": "predicate/calls_predicate.py",
+    "file_name": "calls_predicate.py",
+    "functions": [
+      {
+        "name": "_called_names",
+        "complexity": 12
+      }
+    ]
+  },
+  {
+    "path": "predicate/coverage/purity.py",
+    "file_name": "purity.py",
+    "functions": [
+      {
+        "name": "analyze",
+        "complexity": 17
+      }
+    ]
+  },
+  {
+    "path": "predicate/generator/generate_false.py",
+    "file_name": "generate_false.py",
+    "functions": [
+      {
+        "name": "_false_struct_extra_key_dicts",
+        "complexity": 11
+      },
+      {
+        "name": "generate_dict_of_p",
+        "complexity": 13
+      }
+    ]
+  },
+  {
+    "path": "predicate/is_pure_predicate.py",
+    "file_name": "is_pure_predicate.py",
+    "functions": [
+      {
+        "name": "_compute_impurity",
+        "complexity": 12
       }
     ]
   }

@@ -148,7 +148,7 @@ class _Renderer:
         return Error(ValueError(f"Unknown predicate type {predicate}"))
 
 
-def _first_error(results: Iterable[Result[Any, ValueError]], node: str) -> DotResult:
+def _first_error(results: Iterable[Result[object, ValueError]], node: str) -> DotResult:
     """Consume results lazily and return the first Error, or Ok(node) when there is none."""
     return first((result for result in results if isinstance(result, Error)), Ok(node))
 
