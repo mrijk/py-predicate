@@ -1021,8 +1021,7 @@ def generate_is_partition_of(predicate: IsPartitionOfPredicate[Any]) -> Iterator
 
 @generate_false.register(ReducePredicate)
 def generate_reduce_p(predicate: ReducePredicate[Any]) -> Iterator[Any]:
-    return
-    yield
+    yield from []
 
 
 @generate_false.register(RegexPredicate)
