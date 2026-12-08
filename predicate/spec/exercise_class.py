@@ -30,30 +30,32 @@ def _get_spec_from_class_annotation(f: CallableObject) -> SpecResult:
     if sig.return_annotation == sig.empty:
         return Error(no_spec_error(type(f).__name__, "missing return annotation"))
 
-    parameters = {
-        key: parameter for key, parameter in sig.parameters.items() if key != "self" and not is_skipped_param(parameter)
-    }
+    parameters = {key: parameter for key, parameter in sig.parameters.items() if not is_skipped_param(parameter)}
     args = collect({key: _get_param_predicate(f, key, parameter) for key, parameter in parameters.items()})
     return args.and_then(lambda a: Ok({"args": a, "ret": get_return_predicate(sig)}))
 
 
+_VAR_KINDS = (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD)
+
+
+def _instance_predicate(f: Predicate[Any], annotation: Any) -> Predicate[Any]:
+    try:
+        return is_instance_p(f.klass)
+    except NotImplementedError:
+        origin = get_origin(annotation)
+        return is_instance_p(origin) if origin is not None else always_true_p
+
+
 def _get_param_predicate(f: CallableObject, key: str, parameter: Parameter) -> Result[Predicate[Any], InvalidSpecError]:
-    annotation = parameter.annotation
-    name = type(f).__name__
-
-    if annotation == parameter.empty:
-        return Error(no_spec_error(name, f"parameter '{key}' has no annotation"))
-
-    if isinstance(f, Predicate) and parameter.kind not in (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD):
-        try:
-            return Ok(is_instance_p(f.klass))
-        except NotImplementedError:
-            origin = get_origin(annotation)
-            return Ok(is_instance_p(origin) if origin is not None else always_true_p)
-    elif type(annotation) is TypeVar:
-        return Ok(always_true_p)
-    else:
-        return Ok(exercise_param_predicate(parameter))
+    match annotation := parameter.annotation:
+        case Parameter.empty:
+            return Error(no_spec_error(type(f).__name__, f"parameter '{key}' has no annotation"))
+        case _ if isinstance(f, Predicate) and parameter.kind not in _VAR_KINDS:
+            return Ok(_instance_predicate(f, annotation))
+        case TypeVar():
+            return Ok(always_true_p)
+        case _:
+            return Ok(exercise_param_predicate(parameter))
 
 
 def _resolve_class_spec(f: CallableObject, spec: Spec | None) -> SpecResult:

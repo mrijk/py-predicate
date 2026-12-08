@@ -197,28 +197,36 @@ def is_context_manager_function(f: object) -> bool:
     )
 
 
+def _imported_hints(owner: Callable[..., Any]) -> Mapping[str, Any]:
+    # A quoted name inside an alias imported from another module, e.g. Union["DataTypeClass", ...] (#333)
+    try:
+        return _type_hints(owner, imported_namespace(owner))
+    except (NameError, TypeError, AttributeError):
+        return _hints_or_any(owner, imported_namespace(owner))
+
+
+def _resolved_hints(owner: Callable[..., Any]) -> Mapping[str, Any]:
+    # Names the module only imports under `if TYPE_CHECKING:` are re-imported into localns
+    try:
+        return _type_hints(owner, type_checking_namespace(owner))
+    except NameError:
+        return _imported_hints(owner)
+    except (TypeError, AttributeError):
+        # e.g. classmethod[Any, Any, Any]: only subscriptable for type checkers before 3.14
+        return _hints_or_any(owner, imported_namespace(owner))
+
+
 def resolved_signature(f: Callable[..., Any]) -> Signature:
     # get_type_hints also resolves nested string annotations, e.g. x: "str" under `from __future__ import annotations`
     sig = _signature(f)
     # Python < 3.14 get_type_hints rejects callable instances, so read the hints from their __call__
     owner = f if isroutine(f) else type(f).__call__
-    # Names the module only imports under `if TYPE_CHECKING:` are re-imported into localns
-    try:
-        hints = _type_hints(owner, type_checking_namespace(owner))
-    except NameError:
-        try:
-            # A quoted name inside an alias imported from another module, e.g. Union["DataTypeClass", ...] (#333)
-            hints = _type_hints(owner, imported_namespace(owner))
-        except (NameError, TypeError, AttributeError):
-            hints = _hints_or_any(owner, imported_namespace(owner))
-    except (TypeError, AttributeError):
-        # e.g. classmethod[Any, Any, Any]: only subscriptable for type checkers before 3.14
-        hints = _hints_or_any(owner, imported_namespace(owner))
+    hints = _resolved_hints(owner)
     parameters = [p.replace(annotation=hints.get(name, p.annotation)) for name, p in sig.parameters.items()]
     ret = hints.get("return", sig.return_annotation)
     if is_context_manager_function(f):
         # The annotation describes the undecorated generator; the decorated function returns a context manager (#326)
-        is_async = isasyncgenfunction(getattr(f, "__wrapped__"))  # noqa: B009
+        is_async = isasyncgenfunction(getattr(f, "__wrapped__", None))
         ret = AbstractAsyncContextManager if is_async else AbstractContextManager
     return sig.replace(parameters=parameters, return_annotation=ret)
 
