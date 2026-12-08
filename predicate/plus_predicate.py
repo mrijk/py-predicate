@@ -9,7 +9,7 @@ from predicate.predicate import Explanation, Predicate
 class PlusPredicate[T](Predicate[T]):
     """Match at least one instance of the given predicate."""
 
-    predicate: Predicate[Any]
+    predicate: Predicate[T]
 
     def __call__(self, iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
         from predicate import star
@@ -41,9 +41,9 @@ class PlusPredicate[T](Predicate[T]):
         if not self.predicate(item):
             return self.predicate.explain(item)
 
-        return star(self.predicate).explain(rest, predicates=predicates, full_match=full_match)
+        return star(self.predicate).explain(rest, predicates=predicates, full_match=full_match)  # type: ignore[arg-type]
 
 
-def plus(predicate: Predicate[Any]) -> Predicate[Any]:
+def plus[T](predicate: Predicate[T]) -> PlusPredicate[T]:
     """Match at least one instance of the given predicate."""
     return PlusPredicate(predicate=predicate)

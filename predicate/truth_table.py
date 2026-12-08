@@ -34,7 +34,7 @@ _logical_nodes_p: Final = is_instance_p(
 _logical_tree_p: Final = all_nodes_p(_logical_nodes_p)
 
 
-def truth_table(predicate: Annotated[Predicate[Any], _logical_tree_p]) -> Iterable[tuple[Any, ...]]:
+def truth_table(predicate: Annotated[Predicate[Any], _logical_tree_p]) -> Iterable[tuple[tuple[bool, ...], bool]]:
     """Generate a truth table."""
     named_predicates = get_named_predicates(predicate)
 
@@ -61,21 +61,21 @@ def get_named_predicates(predicate: Annotated[Predicate[Any], _logical_tree_p]) 
     return sorted({node.name for node in unwrap(_logical_nodes(predicate)) if isinstance(node, NamedPredicate)})
 
 
-def _execute_predicate(predicate: Predicate[Any], values: Mapping[str, Any]) -> bool:
+def _execute_predicate(predicate: Predicate[Any], values: Mapping[str, bool]) -> bool:
     unwrap(set_named_values(predicate, values))
 
     dummy = False
     return predicate(dummy)
 
 
-def _set_values(nodes: Iterable[Predicate[Any]], values: Mapping[str, Any]) -> None:
+def _set_values(nodes: Iterable[Predicate[Any]], values: Mapping[str, bool]) -> None:
     for node in nodes:
         if isinstance(node, NamedPredicate):
             node.v = values[node.name]
 
 
 def set_named_values(
-    predicate: Annotated[Predicate[Any], _logical_tree_p], values: Mapping[str, Any]
+    predicate: Annotated[Predicate[Any], _logical_tree_p], values: Mapping[str, bool]
 ) -> Result[None, ValueError]:
     """Set the named predicate values; an Error if the predicate has a node a truth table doesn't support."""
     return _logical_nodes(predicate).map(partial(_set_values, values=values))

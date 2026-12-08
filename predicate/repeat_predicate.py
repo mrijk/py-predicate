@@ -11,7 +11,7 @@ class RepeatPredicate[T](Predicate[T]):
 
     m: int
     n: int
-    predicate: Predicate[Any]
+    predicate: Predicate[T]
 
     def __call__(self, iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
         from predicate import exactly_n
@@ -37,6 +37,6 @@ class RepeatPredicate[T](Predicate[T]):
         return {"reason": f"Expected between {self.m} and {self.n} matches of predicate `{self.predicate!r}`"}
 
 
-def repeat(m: int, n: int, predicate: Predicate[Any]) -> Predicate[Any]:
+def repeat[T](m: int, n: int, predicate: Predicate[T]) -> RepeatPredicate[T]:
     """Match exactly m to n instances of the given predicate."""
     return RepeatPredicate(m=m, n=n, predicate=predicate)

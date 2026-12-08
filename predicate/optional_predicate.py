@@ -9,7 +9,7 @@ from predicate.predicate import Explanation, Predicate
 class OptionalPredicate[T](Predicate[T]):
     """Match 0 or 1 instances of the given predicate."""
 
-    predicate: Predicate[Any]
+    predicate: Predicate[T]
 
     def __call__(self, iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
         if not iterable:
@@ -48,6 +48,6 @@ class OptionalPredicate[T](Predicate[T]):
         return self.predicate.explain_failure(item)
 
 
-def optional(predicate: Predicate[Any]) -> Predicate[Any]:
+def optional[T](predicate: Predicate[T]) -> OptionalPredicate[T]:
     """Match 0 or 1 instances of the given predicate."""
     return OptionalPredicate(predicate=predicate)
