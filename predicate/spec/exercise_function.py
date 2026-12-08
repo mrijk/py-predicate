@@ -36,11 +36,8 @@ def get_spec_from_function_annotation(f: Callable[..., Any]) -> SpecResult:
         return Error(no_spec_error(callable_name(f), "missing return annotation"))
 
     parameters = bind_shared_type_vars(dict(_annotatable_parameters(sig.parameters)))
-    match collect({key: _param_predicate(f, key, parameter) for key, parameter in parameters.items()}):
-        case Ok(args):
-            return Ok({"args": args, "ret": get_return_predicate(sig)})
-        case error:
-            return error
+    args = collect({key: _param_predicate(f, key, parameter) for key, parameter in parameters.items()})
+    return args.and_then(lambda a: Ok({"args": a, "ret": get_return_predicate(sig)}))
 
 
 def _resolve_function_spec(f: Callable[..., Any], spec: Spec | None) -> SpecResult:

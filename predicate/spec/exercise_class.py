@@ -7,6 +7,7 @@ from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect
 from predicate.spec.exercise_helpers import (
     async_run_exercise,
+    bind_shared_type_vars,
     check_signature_against_spec,
     exercise_param_predicate,
     get_return_predicate,
@@ -30,8 +31,10 @@ def _get_spec_from_class_annotation(f: CallableObject) -> SpecResult:
     if sig.return_annotation == sig.empty:
         return Error(no_spec_error(type(f).__name__, "missing return annotation"))
 
-    parameters = {key: parameter for key, parameter in sig.parameters.items() if not is_skipped_param(parameter)}
-    args = collect({key: _get_param_predicate(f, key, parameter) for key, parameter in parameters.items()})
+    parameters = bind_shared_type_vars(
+        {key: parameter for key, parameter in sig.parameters.items() if not is_skipped_param(parameter)}
+    )
+    args = collect({key: _param_predicate(f, key, parameter) for key, parameter in parameters.items()})
     return args.and_then(lambda a: Ok({"args": a, "ret": get_return_predicate(sig)}))
 
 
@@ -46,7 +49,7 @@ def _instance_predicate(f: Predicate[Any], annotation: Any) -> Predicate[Any]:
         return is_instance_p(origin) if origin is not None else always_true_p
 
 
-def _get_param_predicate(f: CallableObject, key: str, parameter: Parameter) -> Result[Predicate[Any], InvalidSpecError]:
+def _param_predicate(f: CallableObject, key: str, parameter: Parameter) -> Result[Predicate[Any], InvalidSpecError]:
     match annotation := parameter.annotation:
         case Parameter.empty:
             return Error(no_spec_error(type(f).__name__, f"parameter '{key}' has no annotation"))
