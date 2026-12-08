@@ -767,7 +767,7 @@ def generate_not_in[T](predicate: NotInPredicate[T]) -> Iterator[T]:
 
 
 @generate_true.register(IsNotNonePredicate)
-def generate_not_none[T](predicate: IsNotNonePredicate[T]) -> Iterator[T]:
+def generate_not_none(predicate: IsNotNonePredicate[Any]) -> Iterator[Any]:
     yield from generate_anys(predicate)
 
 
