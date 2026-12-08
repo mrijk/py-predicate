@@ -98,7 +98,7 @@ def _const(v: Any) -> ast.Constant:
     return ast.Constant(value=v)
 
 
-def _cmp(ops: list[Any], comparators: list[ast.expr]) -> ast.Compare:
+def _cmp(ops: list[ast.cmpop], comparators: list[ast.expr]) -> ast.Compare:
     return ast.Compare(left=_x(), ops=ops, comparators=comparators)
 
 

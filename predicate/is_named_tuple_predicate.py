@@ -4,7 +4,7 @@ from typing import Any, Final, override
 from predicate.predicate import Explanation, Predicate
 
 
-def is_named_tuple_class(klass: Any) -> bool:
+def is_named_tuple_class(klass: object) -> bool:
     return isinstance(klass, type) and issubclass(klass, tuple) and hasattr(klass, "_fields")
 
 

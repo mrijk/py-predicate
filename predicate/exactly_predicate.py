@@ -7,6 +7,11 @@ from more_itertools import first_true
 from predicate.predicate import Explanation, Predicate
 
 
+def _split[T](iterable: Iterable[T], n: int) -> tuple[list[T], list[T]]:
+    items = list(iterable)
+    return items[:n], items[n:]
+
+
 @dataclass
 class ExactlyPredicate[T](Predicate[T]):
     """Match exactly n instances of the given predicate."""
@@ -17,14 +22,10 @@ class ExactlyPredicate[T](Predicate[T]):
     def __call__(self, iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
         from predicate.match_predicate import match
 
-        head, rest = self._split(iterable)
+        head, rest = _split(iterable, self.n)
         if len(head) < self.n or not all(self.predicate(item) for item in head):
             return False
         return match(rest, predicates=predicates, full_match=full_match) if predicates else True
-
-    def _split(self, iterable: Iterable[Any]) -> tuple[list[Any], list[Any]]:
-        items = list(iterable)
-        return items[: self.n], items[self.n :]
 
     @override
     @property
@@ -40,7 +41,7 @@ class ExactlyPredicate[T](Predicate[T]):
     ) -> Explanation:
         from predicate.match_predicate import reason
 
-        head, rest = self._split(iterable)
+        head, rest = _split(iterable, self.n)
         explanations = (self.predicate.explain(item) for item in head)
         if failed := first_true(explanations, pred=lambda explanation: not explanation["result"]):
             return failed

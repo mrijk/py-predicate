@@ -1,4 +1,5 @@
 import sys
+from collections import Counter
 from datetime import datetime
 from itertools import chain, repeat
 from typing import Any
@@ -50,6 +51,7 @@ from predicate.generator.helpers import (
     random_callable_objects,
     random_complex_numbers,
     random_containers,
+    random_counters_around,
     random_datetimes,
     random_dicts,
     random_first_from_iterables,
@@ -638,3 +640,11 @@ def test_random_lengths_that_only_allow_zero_end(monkeypatch):
     monkeypatch.setattr("predicate.generate_true", lambda predicate: chain([0], repeat(-1)))
 
     assert list(random_lengths(le_p(0))) == [0, 0]
+
+
+@pytest.mark.parametrize("v", [Counter(), Counter(a=2), Counter(a=-1), Counter(a=-3, b=2)])
+def test_random_counters_around_handles_any_counts(v):
+    counters = take(50, random_counters_around(v))
+
+    assert len(counters) == 50
+    assert all(count > 0 for counter in counters for count in counter.values())

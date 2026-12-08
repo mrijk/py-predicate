@@ -1,13 +1,13 @@
 import asyncio
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
-from typing import Any, overload, override
+from typing import Any, Never, overload, override
 
 from predicate.helpers import fn_name
 from predicate.predicate import Explanation, Predicate
 
 
-def _undefined() -> Iterator[Any]:
+def _undefined() -> Iterator[Never]:
     raise ValueError("Please register generator type")
 
 

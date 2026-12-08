@@ -1,65 +1,25 @@
-import ast
-import asyncio
-import gc
 import inspect
-import io
-import ipaddress
-import logging
 import math
-import os
 import random
-import re
 import sys
-from collections import Counter
-from collections.abc import (
-    AsyncGenerator,
-    AsyncIterable,
-    AsyncIterator,
-    Awaitable,
-    Callable,
-    Collection,
-    Container,
-    Generator,
-    Hashable,
-    Iterable,
-    Iterator,
-    Mapping,
-    MutableMapping,
-    MutableSequence,
-    MutableSet,
-    Reversible,
-    Sequence,
-    Set,
-    Sized,
-)
+from collections.abc import Hashable, Iterable, Iterator, Sequence
 from contextlib import suppress
-from datetime import date, datetime, time, timedelta, timezone, tzinfo
-from decimal import Decimal
-from enum import Enum
-from fractions import Fraction
-from functools import cache, partial, reduce, singledispatch
+from datetime import datetime, timedelta
+from functools import partial, singledispatch
 from inspect import Parameter, Signature, getmembers, isfunction, signature
 from itertools import chain, cycle, islice, repeat
-from operator import or_
-from pathlib import PurePath
-from time import struct_time
-from types import CodeType, FrameType, ModuleType, NoneType, UnionType
+from types import UnionType
 from typing import (
     Annotated,
     Any,
     Final,
-    ForwardRef,
     Protocol,
     SupportsAbs,
     SupportsBytes,
-    SupportsComplex,
     SupportsFloat,
     SupportsIndex,
     SupportsInt,
-    SupportsRound,
-    cast,
     get_args,
-    get_origin,
 )
 from uuid import UUID
 
@@ -95,11 +55,9 @@ from predicate.frozendict_of_predicate import FrozenDictOfPredicate
 from predicate.frozenset_of_predicate import FrozenSetOfPredicate
 from predicate.function_predicate import FnPredicate
 from predicate.ge_predicate import GePredicate, ge_p
-from predicate.generator.generate_predicate import generate_predicate, predicate_type_registry
 from predicate.generator.helpers import (
     FILTER_ATTEMPTS,
     NoValuesFoundError,
-    accepted_kwargs,
     accepts_candidate_types,
     default_length_p,
     evaluate_comp,
@@ -112,67 +70,26 @@ from predicate.generator.helpers import (
     generate_strings,
     ignore_unknown_kwargs,
     random_anys,
-    random_ast_nodes,
     random_bools,
-    random_bytearrays,
-    random_bytes,
-    random_callables,
-    random_code_objects,
-    random_complex_numbers,
-    random_containers,
-    random_counters,
     random_counters_around,
-    random_dates,
     random_datetimes,
-    random_decimals,
     random_dicts,
-    random_enum_members,
     random_equal_sets,
-    random_event_loops,
-    random_exceptions,
     random_first_from_iterables,
     random_floats,
-    random_forward_refs,
-    random_fractions,
-    random_frames,
-    random_frozensets,
-    random_hashables,
     random_ints,
-    random_ios,
-    random_ipv4_addresses,
-    random_ipv4_networks,
-    random_ipv6_addresses,
-    random_ipv6_networks,
     random_iterables,
     random_lambdas,
     random_lengths,
     random_lists,
-    random_log_records,
-    random_loggers,
-    random_modules,
-    random_named_tuple_instances,
     random_named_tuples,
-    random_parameters,
     random_partitions,
-    random_paths,
-    random_patterns,
     random_predicates,
     random_predicates_like,
-    random_ranges,
     random_sets,
-    random_signatures,
-    random_sized,
-    random_slices,
     random_strings,
     random_strings_greater,
     random_strings_lower,
-    random_struct_times,
-    random_supports,
-    random_text_ios,
-    random_timedeltas,
-    random_times,
-    random_tuples,
-    random_tzinfos,
     random_uuids,
     random_uuids_between,
     random_values_of_type,
@@ -198,7 +115,7 @@ from predicate.is_close_predicate import IsClosePredicate
 from predicate.is_falsy_predicate import IsFalsyPredicate
 from predicate.is_instance_predicate import IsInstancePredicate, is_int_p, is_list_p
 from predicate.is_lambda_predicate import IsLambdaPredicate
-from predicate.is_named_tuple_predicate import IsNamedTuplePredicate, is_named_tuple_class
+from predicate.is_named_tuple_predicate import IsNamedTuplePredicate
 from predicate.is_none_predicate import IsNonePredicate
 from predicate.is_not_none_predicate import IsNotNonePredicate
 from predicate.is_partial_predicate import IsPartialPredicate
@@ -223,7 +140,7 @@ from predicate.optimizer.predicate_optimizer import optimize
 from predicate.optional_predicate import OptionalPredicate
 from predicate.or_predicate import OrPredicate
 from predicate.plus_predicate import PlusPredicate
-from predicate.predicate import ConstrainedT, Predicate, SupportsComparison
+from predicate.predicate import Predicate
 from predicate.property_predicate import PropertyPredicate
 from predicate.raises_predicate import RaisesPredicate
 from predicate.range_predicate import GeLePredicate, GeLtPredicate, GtLePredicate, GtLtPredicate, ge_le_p
@@ -231,7 +148,6 @@ from predicate.recur_predicate import RecurPredicate
 from predicate.reduce_predicate import ReducePredicate
 from predicate.regex_predicate import RegexPredicate
 from predicate.repeat_predicate import RepeatPredicate
-from predicate.result import Error, Ok, Result
 from predicate.same_signature_predicate import SameSignaturePredicate, same_signature_p
 from predicate.set_of_predicate import SetOfPredicate
 from predicate.set_operation_predicates import SetOperationPredicate
@@ -269,7 +185,7 @@ def generate_accepts(predicate: AcceptsPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(AllPredicate)
-def generate_all_p(all_predicate: AllPredicate[Any], *, length_p: Predicate[Any] = default_length_p) -> Iterator[Any]:
+def generate_all_p(all_predicate: AllPredicate[Any], *, length_p: Predicate[int] = default_length_p) -> Iterator[Any]:
     predicate = all_predicate.predicate
 
     for max_length in random_lengths(length_p):
@@ -307,7 +223,7 @@ default_any_length_p: Final = ge_le_p(lower=1, upper=10)
 
 @generate_true.register(AnyPredicate)
 def generate_any_p(
-    any_predicate: AnyPredicate[Any], *, length_p: Predicate[Any] = default_any_length_p
+    any_predicate: AnyPredicate[Any], *, length_p: Predicate[int] = default_any_length_p
 ) -> Iterator[Any]:
     predicate = any_predicate.predicate
 
@@ -355,7 +271,7 @@ def generate_exception(_predicate: ExceptionPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(AndPredicate)
-def generate_and(predicate: AndPredicate[Any]) -> Iterator[Any]:
+def generate_and[T](predicate: AndPredicate[T]) -> Iterator[T]:
     if optimize(predicate) == always_false_p:
         yield from []
         return
@@ -383,7 +299,7 @@ def generate_and(predicate: AndPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(EqPredicate)
-def generate_eq(predicate: EqPredicate[Any], **_kwargs: Any) -> Iterator[Any]:
+def generate_eq[T](predicate: EqPredicate[T], **_kwargs: Any) -> Iterator[T]:
     yield from repeat(predicate.v)
 
 
@@ -690,7 +606,7 @@ def generate_contains(predicate: ContainsPredicate) -> Iterator[str]:
 
 
 @generate_true.register(InPredicate)
-def generate_in(predicate: InPredicate[Any]) -> Iterator[Any]:
+def generate_in[T](predicate: InPredicate[T]) -> Iterator[T]:
     if isinstance(predicate.v, Iterable):
         yield from cycle(predicate.v)
         return
@@ -716,13 +632,13 @@ def generate_lt(predicate: LtPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(NePredicate)
-def generate_ne(predicate: NePredicate[Any]) -> Iterator[Any]:
+def generate_ne[T](predicate: NePredicate[T]) -> Iterator[T]:
     klass = type(predicate.v)
     yield from (value for value in random_values_of_type(klass=klass) if value != predicate.v)
 
 
 @generate_true.register(IsNonePredicate)
-def generate_none(_predicate: IsNonePredicate[Any]) -> Iterator[Any]:
+def generate_none(_predicate: IsNonePredicate[Any]) -> Iterator[None]:
     yield from repeat(None)
 
 
@@ -752,7 +668,7 @@ def generate_implements_protocol(predicate: ImplementsProtocolPredicate[Any]) ->
 
 
 @generate_true.register(RecurPredicate)
-def generate_recur(predicate: RecurPredicate[Any], *, length_p: Predicate[Any] = default_length_p) -> Iterator[Any]:
+def generate_recur(predicate: RecurPredicate[Any], *, length_p: Predicate[int] = default_length_p) -> Iterator[Any]:
     # One stream of start values, so every sequence can start with a different value (and type)
     starts = values_or_nothing(generate_true(predicate.predicate_1))
 
@@ -817,7 +733,7 @@ def generate_same_signature(predicate: SameSignaturePredicate[Any]) -> Iterator[
 
 
 @generate_true.register(NotPredicate)
-def generate_not(predicate: NotPredicate[Any]) -> Iterator[Any]:
+def generate_not[T](predicate: NotPredicate[T]) -> Iterator[T]:
     from predicate import generate_false
 
     yield from generate_false(predicate.predicate)
@@ -840,7 +756,7 @@ def _generator_for_item(item: Any, predicate: NotInPredicate[Any]) -> Iterator[A
 
 
 @generate_true.register(NotInPredicate)
-def generate_not_in(predicate: NotInPredicate[Any]) -> Iterator[Any]:
+def generate_not_in[T](predicate: NotInPredicate[T]) -> Iterator[T]:
     if isinstance(predicate.v, Iterable):
         generators = {type(item): _generator_for_item(item, predicate) for item in predicate.v}
         if generators:
@@ -861,18 +777,18 @@ def generate_compiled(predicate: CompiledPredicate[Any], **kwargs: Any) -> Itera
 
 
 @generate_true.register(OrPredicate)
-def generate_or(predicate: OrPredicate[Any]) -> Iterator[Any]:
+def generate_or[T](predicate: OrPredicate[T]) -> Iterator[T]:
     yield from random_first_from_iterables(generate_true(predicate.left), generate_true(predicate.right))
 
 
 @generate_true.register(Implies)
-def generate_implies(predicate: Implies[Any]) -> Iterator[Any]:
+def generate_implies[T](predicate: Implies[T]) -> Iterator[T]:
     # p => q is ~p | q
     yield from generate_true(~predicate.left | predicate.right)
 
 
 @generate_true.register(ImpliesPredicate)
-def generate_implies_p(predicate: ImpliesPredicate[Any]) -> Iterator[Any]:
+def generate_implies_p[T](predicate: ImpliesPredicate[T]) -> Iterator[T]:
     other = predicate.predicate
     # An 'and' implies each of its parts, false implies everything; the filter keeps the result honest
     implying = random_first_from_iterables(
@@ -918,403 +834,13 @@ def generate_all_nodes(predicate: AllNodesPredicate[Any], **kwargs: Any) -> Iter
     yield from satisfying(random_first_from_iterables(nodes, trees), predicate, FILTER_ATTEMPTS)
 
 
-_supports_protocols: Final = (
-    SupportsAbs,
-    SupportsBytes,
-    SupportsComplex,
-    SupportsFloat,
-    SupportsIndex,
-    SupportsInt,
-    SupportsRound,
-)
-
-
-_abc_builtins: Final[dict[Any, Any]] = {
-    Collection: list,
-    Iterable: list,  # only generated: checking items would consume an iterator argument (#372)
-    Sequence: list,
-    MutableSequence: list,
-    Reversible: list,
-    Set: set,
-    MutableSet: set,
-    Mapping: dict,
-    MutableMapping: dict,
-}
-
-
-def _random_iterators(annotation: Any) -> Iterator[Iterator[Any]]:
-    from predicate.spec.exercise_helpers import annotation_to_predicate
-
-    # A fresh iterator per value: an iterator can only be consumed once. Generator[T, ...] yields T too.
-    item_type = first(get_args(annotation), Any)
-    lists = generate_true(annotation_to_predicate(list[item_type]))  # type: ignore[valid-type]
-    yield from ((item for item in items) for items in lists)
-
-
-def _random_async_iterators(annotation: Any) -> Iterator[AsyncIterator[Any]]:
-    from predicate.spec.exercise_helpers import annotation_to_predicate
-
-    # AsyncIterable[T]: a fresh async generator over a generated list[T] per value, like _random_iterators (#315)
-    item_type = first(get_args(annotation), Any)
-    lists = generate_true(annotation_to_predicate(list[item_type]))  # type: ignore[valid-type]
-    yield from (_async_iterator(items) for items in lists)
-
-
-async def _async_iterator[T](items: Sequence[T]) -> AsyncIterator[T]:
-    for item in items:
-        yield item
-
-
-def _random_awaitables(annotation: Any) -> Iterator[Awaitable[Any]]:
-    from predicate.spec.exercise_helpers import annotation_to_predicate
-
-    # Awaitable[T]: something that gives a generated T when awaited (#315)
-    values = generate_true(annotation_to_predicate(first(get_args(annotation), Any)))
-    yield from (_Ready(value) for value in values)
-
-
-class _Ready:
-    """An awaitable that resolves to its value at once.
-
-    Not a coroutine: an unused coroutine warns 'coroutine was never awaited' when it's garbage collected, and exercise
-    generates values it never uses. This one can also be awaited more than once.
-    """
-
-    def __init__(self, value: Any) -> None:
-        self.value = value
-
-    def __await__(self) -> Generator[Any, None, Any]:
-        return self.value
-        yield  # makes __await__ a generator, as await requires
-
-    def __repr__(self) -> str:
-        return f"awaitable({self.value!r})"
-
-
-def _random_returning_callables(return_type: Any) -> Iterator[Callable[..., Any]]:
-    from predicate.spec.exercise_helpers import annotation_to_predicate
-
-    # Callable[[A], R]: a function returning a fresh R on each call (#296); it accepts any arguments
-    return_p = annotation_to_predicate(return_type)
-    while True:
-        yield _returning(generate_true(return_p))
-
-
-def _returning(values: Iterator[Any]) -> Callable[..., Any]:
-    def function(*_args: Any, **_kwargs: Any) -> Any:
-        return next(values)
-
-    return function
-
-
-def _random_classes_with_metaclass(metaclass: type) -> Iterator[type]:
-    """Return existing classes whose metaclass is metaclass, e.g. polars' data types for DataTypeClass (#357).
-
-    A metaclass annotation means an existing class with that metaclass: calling the metaclass would create a new class.
-    """
-    # ponytail: only classes that already exist, found through gc, like the subclass walk for abstract classes (#355)
-    classes = [obj for obj in gc.get_objects() if isinstance(obj, type) and isinstance(obj, metaclass)]
-    # Base classes are often abstract in all but name (polars' DataType, NumericType), so prefer the leaves
-    leaves = [
-        klass
-        for klass in classes
-        if not inspect.isabstract(klass) and not any(isinstance(sub, metaclass) for sub in _all_subclasses(klass))
-    ]
-    candidates = leaves or classes
-    if not candidates:
-        raise ValueError(f"No generator found for {metaclass}: no class with this metaclass exists")
-    while True:
-        yield random.choice(candidates)
-
-
-def _typed_generator(klass: Any, annotation: Any) -> Iterator[Any] | None:
-    """Return a generator for callables, metaclasses, async types and unions, or None."""
-    if klass is Callable and (args := get_args(annotation)) and args[-1] is not Any:
-        return _random_returning_callables(args[-1])
-    if isinstance(klass, type) and issubclass(klass, type) and klass is not type:
-        return _random_classes_with_metaclass(klass)
-    if klass in (AsyncIterable, AsyncIterator, AsyncGenerator):
-        return _random_async_iterators(annotation)
-    if klass is Awaitable:
-        return _random_awaitables(annotation)
-    if klass is UnionType:
-        return _random_unions()
-    return None
-
-
-# ponytail: builtin classes only; more classes make the unions more varied, but they never need to be exotic
-_union_members: Final = (bool, bytes, complex, dict, float, frozenset, int, list, NoneType, set, str, tuple)
-
-
-def _random_unions() -> Iterator[UnionType]:
-    """Return unions like int | str: at least two distinct classes, since int | int is just int."""
-    while True:
-        yield cast(UnionType, reduce(or_, random.sample(_union_members, random.randint(2, 4))))
-
-
-def _family_generator(klass: Any, annotation: Any) -> Iterator[Any] | None:
-    """Return a generator for a whole family of types (enums, paths, Supports* protocols, patterns, ...), or None."""
-    if (values := _typed_generator(klass, annotation)) is not None:
-        return values
-    if isinstance(klass, type) and issubclass(klass, Enum):
-        return random_enum_members(klass)
-    if isinstance(klass, type) and issubclass(klass, PurePath):
-        return random_paths(klass)
-    if klass in _supports_protocols:
-        return random_supports(klass)
-    if klass is re.Pattern:
-        return random_patterns(first(get_args(annotation), str))
-    if is_named_tuple_class(klass):
-        return random_named_tuple_instances(klass)
-    if isinstance(klass, type) and issubclass(klass, ast.AST):
-        return random_ast_nodes(klass)
-    return None
-
-
-# A class built from its __init__ may need another such class as an argument, but not deeper than this
-_MAX_CONSTRUCT_DEPTH: Final = 2
-# Consecutive constructor failures before giving up on a class
-_MAX_CONSTRUCT_ATTEMPTS: Final = 20
-_construct_depth = 0
-
-
-def _protocol_instances(protocol: Any) -> Iterator[Any]:
-    """Return instances of generated classes that implement the protocol, as a protocol can't be instantiated."""
-    implementations = generate_implements_protocol(ImplementsProtocolPredicate(protocol=protocol, args_match=True))
-    return (implementation() for implementation in implementations)
-
-
-def _constructed_instances(klass: Any) -> Iterator[Any]:
-    """Return instances of a class built from its fully annotated __init__ (#305); the last resort for a class."""
-    if _is_protocol_class(klass):
-        return _protocol_instances(klass)
-    candidates = [(c, params) for c in _constructible_classes(klass) if (params := _init_params(c)) is not None]
-    if not candidates:
-        raise ValueError(f"No generator found for {klass}")
-    return _random_constructed(klass, candidates)
-
-
-def _constructible_classes(klass: Any) -> list[Any]:
-    # An abstract class can't be built itself, but its concrete subclasses may be (#354); protocols are left out.
-    # A base class with subclasses is often abstract in all but name (e.g. sqlglot's Expr), so it's skipped too (#358)
-    if isinstance(klass, type) and not getattr(klass, "_is_protocol", False):
-        return _all_subclasses(klass) or [klass]
-    return [klass]
-
-
-def _all_subclasses(klass: type) -> list[type]:
-    # ponytail: only subclasses that are already imported, like random_modules
-    direct: list[type] = type.__subclasses__(klass)  # not klass.__subclasses__(): that is unbound for type itself
-    return list(dict.fromkeys(chain(direct, *(_all_subclasses(subclass) for subclass in direct))))
-
-
-def _init_params(klass: Any) -> list[Parameter] | None:
-    """Return the __init__ parameters to generate, or None if the class can't be built from its annotations."""
-    if not isinstance(klass, type) or inspect.isabstract(klass) or getattr(klass, "_is_protocol", False):
-        return None
-    if _construct_depth >= _MAX_CONSTRUCT_DEPTH:
-        return None
-    from predicate.spec.exercise_helpers import resolved_signature
-
-    try:
-        # A class without its own __init__ has object's (self, /, *args, **kwargs): it's built without arguments
-        init_signature = resolved_signature(klass.__init__)  # type: ignore[misc]
-    except (TypeError, ValueError, NameError):
-        return None
-    params = [
-        param
-        for name, param in list(init_signature.parameters.items())[1:]  # skip self
-        if param.kind not in (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD) and not name.startswith("_")
-    ]
-    return None if any(param.annotation is Parameter.empty for param in params) else params
-
-
-def _random_constructed(klass: type, candidates: Sequence[tuple[type, list[Parameter]]]) -> Iterator[Any]:
-    errors: list[str] = []
-    while len(errors) < _MAX_CONSTRUCT_ATTEMPTS:
-        match _try_construct(*random.choice(candidates)):
-            case Ok(value):
-                errors.clear()
-                yield value
-            case Error(error):
-                errors.append(error)
-    most_common = max(set(errors), key=errors.count)
-    what = "its constructor keeps" if [c for c, _ in candidates] == [klass] else "its subclasses keep"
-    raise ValueError(f"No generator found for {klass}: {what} raising ({most_common})")
-
-
-def _try_construct(klass: type, params: Sequence[Parameter]) -> Result[Any, str]:
-    try:
-        return Ok(_construct(klass, params))
-    except Exception as e:  # noqa: BLE001  any constructor error just rejects this candidate
-        return Error(f"{type(e).__name__}: {e}")
-
-
-def _construct(klass: type, params: Sequence[Parameter]) -> Any:
-    from predicate.spec.exercise_helpers import param_predicate
-
-    global _construct_depth
-    # Optional parameters are left out half the time, so the defaults are used too
-    chosen = [param for param in params if param.default is Parameter.empty or random.random() < 0.5]
-    _construct_depth += 1
-    try:
-        values = {param.name: first(generate_true(param_predicate(param))) for param in chosen}
-    finally:
-        _construct_depth -= 1
-    args = [values[param.name] for param in chosen if param.kind == Parameter.POSITIONAL_ONLY]
-    kwargs = {param.name: values[param.name] for param in chosen if param.kind != Parameter.POSITIONAL_ONLY}
-    return klass(*args, **kwargs)
-
-
-def _random_predicates_of_type(klass: type[Predicate[Any]], kwargs: Mapping[str, Any]) -> Iterator[Predicate[Any]]:
-    if klass is Predicate:
-        return random_predicates(**kwargs)
-    if klass not in predicate_type_registry():
-        # No dedicated generator, e.g. ListOfPredicate: build it from its annotated __init__
-        return _constructed_instances(klass)
-    # A concrete predicate class with a dedicated generator, e.g. InPredicate
-    generator_kwargs: dict[str, Any] = {"max_depth": 10, "klass": int, **accepted_kwargs(random_predicates, kwargs)}
-    return generate_predicate(klass, **generator_kwargs)
-
-
-def _type_arg_predicate(arg: Any) -> Predicate[Any]:
-    from predicate.spec.exercise_helpers import type_arg_predicate
-
-    # Same rules as the check: TypeVar -> its bound, None -> NoneType, NamedTuple -> namedtuple classes, ...
-    return type_arg_predicate(arg)
-
-
-@cache
-def _get_type_registry() -> dict[Any, Callable[[], Iterator[Any]]]:
-    type_registry: dict[Any, Callable[[], Iterator[Any]]] = {
-        Callable: random_callables,
-        Container: random_containers,
-        Hashable: random_hashables,
-        Iterable: random_iterables,
-        # Abstract collections map to the builtin that implements them
-        Collection: random_iterables,
-        Sequence: random_lists,
-        Reversible: random_lists,
-        MutableSequence: random_lists,
-        Set: random_sets,
-        MutableSet: random_sets,
-        Mapping: random_dicts,
-        Counter: random_counters,
-        MutableMapping: random_dicts,
-        Predicate: random_predicates,
-        UUID: random_uuids,
-        FrameType: random_frames,
-        ModuleType: random_modules,
-        Signature: random_signatures,
-        bool: random_bools,
-        complex: random_complex_numbers,
-        bytearray: random_bytearrays,
-        bytes: random_bytes,
-        date: random_dates,
-        Decimal: random_decimals,
-        slice: random_slices,
-        Fraction: random_fractions,
-        ipaddress.IPv4Address: random_ipv4_addresses,
-        ipaddress.IPv6Address: random_ipv6_addresses,
-        ipaddress.IPv4Network: random_ipv4_networks,
-        ipaddress.IPv6Network: random_ipv6_networks,
-        Parameter: random_parameters,
-        logging.LogRecord: random_log_records,
-        logging.Logger: random_loggers,
-        asyncio.AbstractEventLoop: random_event_loops,
-        asyncio.BaseEventLoop: random_event_loops,
-        io.IOBase: random_ios,
-        io.TextIOBase: random_text_ios,
-        range: random_ranges,
-        struct_time: random_struct_times,
-        tzinfo: random_tzinfos,
-        timezone: random_tzinfos,
-        BaseException: random_exceptions,
-        Exception: random_exceptions,
-        ForwardRef: random_forward_refs,
-        CodeType: random_code_objects,
-        Sized: random_sized,
-        datetime: random_datetimes,
-        os.PathLike: random_paths,
-        time: random_times,
-        timedelta: random_timedeltas,
-        dict: random_dicts,
-        float: random_floats,
-        list: random_lists,
-        int: random_ints,
-        set: random_sets,
-        frozenset: random_frozensets,
-        str: random_strings,
-        tuple: random_tuples,
-    }
-
-    if sys.version_info >= (3, 15):
-        from predicate.generator.helpers import random_frozendicts, random_sentinels
-
-        type_registry[frozendict] = random_frozendicts  # noqa: F821
-        type_registry[sentinel] = random_sentinels  # noqa: F821
-
-    if sys.version_info >= (3, 14):
-        from string.templatelib import Template
-
-        from predicate.generator.helpers import random_templates
-
-        type_registry[Template] = random_templates
-
-    return type_registry
-
-
-def _is_protocol_class(klass: Any) -> bool:
-    return isinstance(klass, type) and issubclass(klass, Protocol) and klass is not Protocol
-
-
 @generate_true.register(IsInstancePredicate)
 def generate_is_instance_p(predicate: IsInstancePredicate[Any], **kwargs: Any) -> Iterator[Any]:
+    from predicate.generator.generate_instances import generate_instances_of
+
     # One of several classes: mix the values of each of them
-    generators = (_generate_instances_of(annotation, kwargs) for annotation in predicate.instance_klass)
+    generators = (generate_instances_of(annotation, kwargs) for annotation in predicate.instance_klass)
     yield from random_first_from_iterables(*generators)
-
-
-def _generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterator[Any]:
-    # Generic aliases such as Predicate[int], typing.Callable and Iterable[int] map to their origin class
-    klass = get_origin(annotation) or annotation
-
-    type_registry = _get_type_registry()
-
-    if klass in (Iterator, Generator):
-        yield from _random_iterators(annotation)
-        return
-
-    if (builtin := _abc_builtins.get(klass)) and (args := get_args(annotation)):
-        from predicate.spec.exercise_helpers import annotation_to_predicate
-
-        # Sequence[int] -> list[int] etc., so the generated items have the requested types
-        yield from generate_true(annotation_to_predicate(builtin[args]))
-        return
-
-    if (family_values := _family_generator(klass, annotation)) is not None:
-        yield from family_values
-        return
-
-    if generator := type_registry.get(klass):
-        yield from generator(**accepted_kwargs(generator, kwargs))
-        return
-
-    if klass is type:
-        # For type[X] yield X and its subclasses, for plain type any class
-        yield from generate_true(_type_arg_predicate(first(get_args(annotation), object)))
-        return
-
-    if klass in (ConstrainedT, SupportsComparison):
-        iterables = [random_ints()]
-        yield from random_first_from_iterables(*iterables)
-        return
-
-    if isinstance(klass, type) and issubclass(klass, Predicate):
-        yield from _random_predicates_of_type(klass, kwargs)
-        return
-
-    yield from _constructed_instances(klass)
 
 
 def _annotation(predicate: Predicate[Any]) -> Any:
@@ -1382,9 +908,9 @@ def generate_frozendict_of_p(frozendict_of_predicate: FrozenDictOfPredicate, **k
 
 
 @generate_true.register(ListOfPredicate)
-def generate_list_of_p(
-    list_of_predicate: ListOfPredicate[Any], *, length_p: Predicate[Any] = default_length_p
-) -> Iterator[Any]:
+def generate_list_of_p[T](
+    list_of_predicate: ListOfPredicate[T], *, length_p: Predicate[int] = default_length_p
+) -> Iterator[list[T]]:
     predicate = list_of_predicate.predicate
 
     for length in random_lengths(length_p):
@@ -1415,27 +941,27 @@ if sys.version_info.minor > 12:
 
 
 @generate_true.register(SetOfPredicate)
-def generate_set_of_p(
-    set_of_predicate: SetOfPredicate[Any], *, length_p: Predicate[Any] = default_length_p, order: bool = False
-) -> Iterator[Any]:
+def generate_set_of_p[T](
+    set_of_predicate: SetOfPredicate[T], *, length_p: Predicate[int] = default_length_p
+) -> Iterator[set[T]]:
     predicate = set_of_predicate.predicate
 
     lists = (take(length, generate_true(predicate)) for length in random_lengths(length_p))
     # Bounded: a predicate without that many distinct values (e.g. 3 bools) ends the stream instead of searching forever
     for values in satisfying(lists, lambda values: any(True for _ in set_from_list(values)), FILTER_ATTEMPTS):
-        yield from set_from_list(values, order)
+        yield from set_from_list(values)
 
 
 @generate_true.register(FrozenSetOfPredicate)
-def generate_frozenset_of_p(
-    frozenset_of_predicate: FrozenSetOfPredicate[Any], *, length_p: Predicate[Any] = default_length_p
-) -> Iterator[Any]:
-    set_of_predicate: SetOfPredicate[Any] = SetOfPredicate[Any](frozenset_of_predicate.predicate)
+def generate_frozenset_of_p[T](
+    frozenset_of_predicate: FrozenSetOfPredicate[T], *, length_p: Predicate[int] = default_length_p
+) -> Iterator[frozenset[T]]:
+    set_of_predicate: SetOfPredicate[T] = SetOfPredicate(frozenset_of_predicate.predicate)
     yield from (frozenset(s) for s in generate_set_of_p(set_of_predicate, length_p=length_p))
 
 
 @generate_true.register(XorPredicate)
-def generate_xor(predicate: XorPredicate[Any]) -> Iterator[Any]:
+def generate_xor[T](predicate: XorPredicate[T]) -> Iterator[T]:
     if optimize(predicate) == always_false_p:
         yield from []
     else:
@@ -1564,7 +1090,7 @@ def _yield_subclasses(klasses: Sequence[type]) -> Iterator[Any]:
 
 
 @generate_true.register(IsSamePredicate)
-def generate_is_same(is_same_predicate: IsSamePredicate[Any]) -> Iterator[Any]:
+def generate_is_same[T](is_same_predicate: IsSamePredicate[T]) -> Iterator[Predicate[T]]:
     yield from repeat(is_same_predicate.predicate)
 
 
@@ -1580,12 +1106,12 @@ def generate_is_subclass(is_subclass_predicate: IsSubclassPredicate[Any]) -> Ite
 
 
 @generate_true.register(IsPredicate)
-def generate_is(is_predicate: IsPredicate[Any]) -> Iterator[Any]:
+def generate_is[T](is_predicate: IsPredicate[T]) -> Iterator[T]:
     yield from repeat(is_predicate.v)
 
 
 @generate_true.register(JuxtPredicate)
-def generate_juxt_p(predicate: JuxtPredicate[Any]) -> Iterator[Any]:
+def generate_juxt_p[T](predicate: JuxtPredicate[T]) -> Iterator[T]:
     generators = [generate_true(p) for p in predicate.predicates]
     for gen in cycle(generators):
         candidate = next(gen)

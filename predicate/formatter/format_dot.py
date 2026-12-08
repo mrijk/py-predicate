@@ -148,7 +148,7 @@ class _Renderer:
         return Error(ValueError(f"Unknown predicate type {predicate}"))
 
 
-def _first_error(results: Iterable[Result[Any, ValueError]], node: str) -> DotResult:
+def _first_error(results: Iterable[Result[object, ValueError]], node: str) -> DotResult:
     """Consume results lazily and return the first Error, or Ok(node) when there is none."""
     return first((result for result in results if isinstance(result, Error)), Ok(node))
 
@@ -158,7 +158,7 @@ def render(dot: Digraph, predicate: Predicate[Any], node_nr: Iterator[int]) -> R
     return renderer.to_value(predicate).map(lambda _: _render_lazy_references(dot, renderer.node_predicate_mapping))
 
 
-def _label(label: Label, args: Sequence[Any]) -> str:
+def _label(label: Label, args: Sequence[object]) -> str:
     return label if isinstance(label, str) else label(*args)
 
 

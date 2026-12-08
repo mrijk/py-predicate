@@ -1,5 +1,7 @@
 from collections.abc import Iterable
 
+from more_itertools import first
+
 from predicate.all_predicate import AllPredicate
 from predicate.always_true_predicate import AlwaysTruePredicate, always_true_p
 from predicate.and_predicate import AndPredicate
@@ -43,57 +45,8 @@ def optimize_or_predicate[T](predicate: OrPredicate[T]) -> MaybeOptimized[T]:  #
         case _, _ if or_of_xor := _or_of_xor_operands(left, right):
             return Optimized(optimize(or_of_xor))  # (p ^ q) | p == p | q
 
-        #
-        case InPredicate(v1), EqPredicate(v2) if v2 not in v1 and isinstance(v1, Iterable):
-            return Optimized(InPredicate((*v1, v2)))
-        case EqPredicate(v1), InPredicate(v2) if v1 not in v2 and isinstance(v2, Iterable):
-            return Optimized(InPredicate((*v2, v1)))
-        case EqPredicate(v1), EqPredicate(v2) if v1 != v2:
-            return Optimized(InPredicate((v1, v2)))
-        case EqPredicate(v1), NotInPredicate(v2) if v1 in v2 and isinstance(v2, Iterable):
-            return Optimized(optimize(NotInPredicate(set(v2) - {v1})))
-
-        case EqPredicate(v1), GtPredicate(v2) if v1 == v2:  # eq(v) | gt(v) == ge(v)
-            return Optimized(GePredicate(v=v1))
-        case GtPredicate(v1), EqPredicate(v2) if v1 == v2:  # gt(v) | eq(v) == ge(v)
-            return Optimized(GePredicate(v=v1))
-        case EqPredicate(v1), LtPredicate(v2) if v1 == v2:  # eq(v) | lt(v) == le(v)
-            return Optimized(LePredicate(v=v1))
-        case LtPredicate(v1), EqPredicate(v2) if v1 == v2:  # lt(v) | eq(v) == le(v)
-            return Optimized(LePredicate(v=v1))
-
-        case InPredicate(v1), InPredicate(v2) if (
-            isinstance(v1, Iterable) and isinstance(v2, Iterable) and (v := set(v1) | set(v2))
-        ):
-            return Optimized(optimize(InPredicate(v=v)))
-
-        case InPredicate(v1), NotInPredicate(v2) if isinstance(v1, Iterable) and isinstance(v2, Iterable):
-            if v := set(v2) - (set(v1) & set(v2)):
-                return Optimized(optimize(NotInPredicate(v=v)))
-            return Optimized(always_true_p)
-
-        case NotInPredicate(v1), NotInPredicate(v2) if isinstance(v1, Iterable) and isinstance(v2, Iterable):
-            # not_in(A) | not_in(B) == not_in(A ∩ B)
-            return Optimized(optimize(NotInPredicate(v=set(v1) & set(v2))))
-
-        case IntersectsPredicate(v1), IntersectsPredicate(v2):
-            # intersects(A) | intersects(B) == intersects(A ∪ B)
-            return Optimized(optimize(IntersectsPredicate(v=set(v1) | set(v2))))
-
-        case GePredicate(v1), LePredicate(v2) if v1 <= v2:  # ge(a) | le(b) == True when a <= b
-            return Optimized(always_true_p)
-        case LePredicate(v1), GePredicate(v2) if v2 <= v1:  # le(a) | ge(b) == True when b <= a
-            return Optimized(always_true_p)
-
-        #
-        case AllPredicate(left_all), AnyPredicate(right_any) if left_all == right_any:
-            return Optimized(OrPredicate(left=is_empty_p, right=right))
-
-        case AnyPredicate(left_any), AllPredicate(right_all) if left_any == right_all:
-            return Optimized(OrPredicate(left=is_empty_p, right=left))
-
-        case AnyPredicate(left_any), AnyPredicate(right_any):
-            return Optimized(AnyPredicate(optimize(OrPredicate(left=left_any, right=right_any))))
+        case _, _ if (merged := _merged_operands(left, right)) is not None:
+            return Optimized(merged)
 
         # recursive & optimizations
         case OrPredicate(or_left, or_right), _:
@@ -118,6 +71,80 @@ def optimize_or_predicate[T](predicate: OrPredicate[T]) -> MaybeOptimized[T]:  #
             return Optimized(left)
 
     return optimized_if_changed(predicate, left | right)
+
+
+def _merged_operands[T](left: Predicate[T], right: Predicate[T]) -> Predicate[T] | None:
+    """Return one predicate for left | right when the operands are of a kind that merge, otherwise None."""
+    return first(
+        (
+            merged
+            for merge in (_or_of_values, _or_of_bounds, _or_of_quantifiers)
+            if (merged := merge(left, right)) is not None
+        ),
+        None,
+    )
+
+
+def _or_of_values[T](left: Predicate[T], right: Predicate[T]) -> Predicate[T] | None:
+    """Merge eq, in, not_in and intersects operands: their values are combined in one predicate."""
+    from predicate.optimizer.predicate_optimizer import optimize
+
+    match left, right:
+        case InPredicate(v1), EqPredicate(v2) if v2 not in v1 and isinstance(v1, Iterable):
+            return InPredicate((*v1, v2))
+        case EqPredicate(v1), InPredicate(v2) if v1 not in v2 and isinstance(v2, Iterable):
+            return InPredicate((*v2, v1))
+        case EqPredicate(v1), EqPredicate(v2) if v1 != v2:
+            return InPredicate((v1, v2))
+        case EqPredicate(v1), NotInPredicate(v2) if v1 in v2 and isinstance(v2, Iterable):
+            return optimize(NotInPredicate(set(v2) - {v1}))
+        case InPredicate(v1), InPredicate(v2) if (
+            isinstance(v1, Iterable) and isinstance(v2, Iterable) and (v := set(v1) | set(v2))
+        ):
+            return optimize(InPredicate(v=v))
+        case InPredicate(v1), NotInPredicate(v2) if isinstance(v1, Iterable) and isinstance(v2, Iterable):
+            if v := set(v2) - (set(v1) & set(v2)):
+                return optimize(NotInPredicate(v=v))
+            return always_true_p
+        case NotInPredicate(v1), NotInPredicate(v2) if isinstance(v1, Iterable) and isinstance(v2, Iterable):
+            # not_in(A) | not_in(B) == not_in(A ∩ B)
+            return optimize(NotInPredicate(v=set(v1) & set(v2)))
+        case IntersectsPredicate(v1), IntersectsPredicate(v2):
+            # intersects(A) | intersects(B) == intersects(A ∪ B)
+            return optimize(IntersectsPredicate(v=set(v1) | set(v2)))
+    return None
+
+
+def _or_of_bounds[T](left: Predicate[T], right: Predicate[T]) -> Predicate[T] | None:
+    """Merge an eq with a gt or lt of the same value into a ge or le, and ge | le into True when they overlap."""
+    match left, right:
+        case EqPredicate(v1), GtPredicate(v2) if v1 == v2:  # eq(v) | gt(v) == ge(v)
+            return GePredicate(v=v1)
+        case GtPredicate(v1), EqPredicate(v2) if v1 == v2:  # gt(v) | eq(v) == ge(v)
+            return GePredicate(v=v1)
+        case EqPredicate(v1), LtPredicate(v2) if v1 == v2:  # eq(v) | lt(v) == le(v)
+            return LePredicate(v=v1)
+        case LtPredicate(v1), EqPredicate(v2) if v1 == v2:  # lt(v) | eq(v) == le(v)
+            return LePredicate(v=v1)
+        case GePredicate(v1), LePredicate(v2) if v1 <= v2:  # ge(a) | le(b) == True when a <= b
+            return always_true_p
+        case LePredicate(v1), GePredicate(v2) if v2 <= v1:  # le(a) | ge(b) == True when b <= a
+            return always_true_p
+    return None
+
+
+def _or_of_quantifiers[T](left: Predicate[T], right: Predicate[T]) -> Predicate[T] | None:
+    """Merge all and any operands."""
+    from predicate.optimizer.predicate_optimizer import optimize
+
+    match left, right:
+        case AllPredicate(left_all), AnyPredicate(right_any) if left_all == right_any:
+            return OrPredicate(left=is_empty_p, right=right)
+        case AnyPredicate(left_any), AllPredicate(right_all) if left_any == right_all:
+            return OrPredicate(left=is_empty_p, right=left)
+        case AnyPredicate(left_any), AnyPredicate(right_any):
+            return AnyPredicate(optimize(OrPredicate(left=left_any, right=right_any)))
+    return None
 
 
 def _or_of_xor_operands[T](left: Predicate[T], right: Predicate[T]) -> Predicate[T] | None:

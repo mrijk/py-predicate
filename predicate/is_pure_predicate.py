@@ -1,6 +1,6 @@
 import ast
 import builtins
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from functools import cache, reduce
 from inspect import getclosurevars, getsourcefile, getsourcelines, isfunction
 from pathlib import Path
@@ -121,7 +121,7 @@ def _callee_impurity(fn: FunctionType, dotted: str) -> Impurity | None:
     return None if impurity and impurity.category in (_NO_SOURCE, _SIDE_EFFECT) else impurity
 
 
-def _compute_impurity(fn: Any) -> Impurity | None:
+def _compute_impurity(fn: Callable[..., Any]) -> Impurity | None:
     """None if fn (and the functions it calls) look pure, otherwise the category and a short reason with file:line."""
     try:
         lines, start = getsourcelines(fn)
@@ -176,12 +176,12 @@ def clear_purity_cache() -> None:
     _impurity.cache_clear()
 
 
-def find_impurity(fn: Any) -> Impurity | None:
+def find_impurity(fn: Callable[..., Any]) -> Impurity | None:
     """None if fn looks pure, otherwise the category and reason of the first impurity found."""
     return (_impurity if isfunction(fn) else _compute_impurity)(fn)
 
 
-def _is_pure(fn: Any) -> bool:
+def _is_pure(fn: Callable[..., Any]) -> bool:
     return find_impurity(fn) is None
 
 

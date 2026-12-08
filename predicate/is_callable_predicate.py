@@ -10,7 +10,7 @@ from predicate.predicate import Explanation, Predicate
 _NO_RETURN_ANNOTATION = object()
 
 
-def _type_name(t: Any) -> str:
+def _type_name(t: object) -> str:
     return getattr(t, "__name__", repr(t))
 
 

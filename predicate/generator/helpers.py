@@ -1,6 +1,7 @@
 import ast
 import asyncio
 import atexit
+import cmath
 import io
 import ipaddress
 import keyword
@@ -12,7 +13,7 @@ import string
 import sys
 import types
 from collections import Counter, namedtuple
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Hashable, Iterable, Iterator, Mapping, Sequence, Sized
 from collections.abc import Set as AbstractSet
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
 from decimal import Decimal
@@ -40,7 +41,7 @@ from predicate.ne_predicate import NePredicate
 from predicate.not_in_predicate import not_in_p
 from predicate.not_predicate import NotPredicate
 from predicate.or_predicate import OrPredicate
-from predicate.predicate import Predicate
+from predicate.predicate import Predicate, SupportsComparison
 from predicate.range_predicate import ge_le_p
 from predicate.regex_predicate import regex_p
 from predicate.xor_predicate import XorPredicate
@@ -55,26 +56,23 @@ def random_first_from_iterables(*iterables: Iterable[Any]) -> Iterator[Any]:
         try:
             yield next(iter(chosen_iterable))
         except StopIteration:
-            remaining.remove(chosen_iterable)
+            remaining = [it for it in remaining if it is not chosen_iterable]
 
 
-def set_from_list(value: Sequence[Any], order: bool = False) -> Iterator[set[Any]]:
-    length = len(value)
+def set_from_list[T](value: Sequence[T]) -> Iterator[set[T]]:
     try:
-        if len(result := set(value)) == length:
-            yield result if order else set(random_permutation(result))
-    except TypeError:
-        pass
+        result = set(value)
+    except TypeError:  # unhashable elements
+        return
+    if len(result) == len(value):
+        yield set(random_permutation(result))
 
 
 def random_complex_numbers(radius: float = 1e6) -> Iterator[complex]:
     valid_amplitudes = random_floats(lower=0.0, upper=radius)
     valid_angles = random_floats(lower=0.0, upper=2 * math.pi)
 
-    def to_complex(amplitude: float, angle: float) -> complex:
-        return complex(real=amplitude * math.cos(angle), imag=amplitude * math.sin(angle))
-
-    yield from (to_complex(amplitude, angle) for amplitude, angle in zip(valid_amplitudes, valid_angles, strict=False))
+    yield from (cmath.rect(amplitude, angle) for amplitude, angle in zip(valid_amplitudes, valid_angles, strict=False))
 
 
 def random_callables() -> Iterator[Callable[..., Any]]:
@@ -107,7 +105,7 @@ def random_lambdas(nr_of_parameters_p: Predicate[Any] = default_nr_of_parameters
 default_size_p: Final = ge_le_p(lower=0, upper=5)
 
 
-def random_signatures(nr_of_parameters_p: Predicate[Any] = default_size_p) -> Iterator[Signature]:
+def random_signatures(nr_of_parameters_p: Predicate[int] = default_size_p) -> Iterator[Signature]:
     value_p = regex_p("[a-z]{2,3}") & _name_p
     valid_parameter_lists = random_lists(length_p=nr_of_parameters_p, value_p=value_p)
 
@@ -134,11 +132,11 @@ def random_parameters() -> Iterator[Parameter]:
         )
 
 
-def random_functions(nr_of_parameters_p: Predicate[Any] = default_size_p) -> Iterator[Callable[..., Any]]:
+def random_functions(nr_of_parameters_p: Predicate[int] = default_size_p) -> Iterator[Callable[..., Any]]:
     yield from (function_with_signature(sig) for sig in random_signatures(nr_of_parameters_p))
 
 
-def random_callable_objects(nr_of_parameters_p: Predicate[Any] = default_size_p) -> Iterator[Callable[..., Any]]:
+def random_callable_objects(nr_of_parameters_p: Predicate[int] = default_size_p) -> Iterator[Callable[..., Any]]:
     yield from (callable_object_with_signature(sig) for sig in random_signatures(nr_of_parameters_p))
 
 
@@ -146,7 +144,7 @@ class NoValuesFoundError(ValueError):
     """No value was found that satisfies the predicate, e.g. for a predicate that is never true."""
 
 
-def values_or_nothing(values: Iterator[Any]) -> Iterator[Any]:
+def values_or_nothing[T](values: Iterator[T]) -> Iterator[T]:
     """Return the values, or no values at all when the predicate they are generated for has none."""
     try:
         yield from values
@@ -177,7 +175,7 @@ def random_lengths(length_p: Predicate[int]) -> Iterator[int]:
     )
 
 
-def _is_length(n: Any) -> bool:
+def _is_length(n: object) -> bool:
     return isinstance(n, int) and not isinstance(n, bool) and n >= 0
 
 
@@ -185,7 +183,10 @@ _KEY_ATTEMPTS: Final = 100
 
 
 def random_dicts(
-    key_p: Predicate[Any] = is_str_p, value_p: Predicate[Any] = is_int_p, size_p: Predicate[Any] = default_size_p
+    *,
+    key_p: Predicate[Any] = is_str_p,
+    value_p: Predicate[Any] = is_int_p,
+    size_p: Predicate[int] = default_size_p,
 ) -> Iterator[dict[Any, Any]]:
     from predicate import generate_true
 
@@ -205,7 +206,10 @@ def random_counters() -> Iterator[Counter[Any]]:
 if sys.version_info >= (3, 15):
 
     def random_frozendicts(
-        key_p: Predicate[Any] = is_str_p, value_p: Predicate[Any] = is_int_p, size_p: Predicate[Any] = default_size_p
+        *,
+        key_p: Predicate[Any] = is_str_p,
+        value_p: Predicate[Any] = is_int_p,
+        size_p: Predicate[int] = default_size_p,
     ) -> Iterator[frozendict[Any, Any]]:  # noqa: F821
         yield from (
             frozendict(random_dict)  # noqa: F821
@@ -272,7 +276,7 @@ default_length_p: Final = ge_le_p(lower=0, upper=10)
 non_empty_length_p: Final = ge_le_p(lower=1, upper=10)
 
 
-def random_sets(length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p) -> Iterator[set[Any]]:
+def random_sets(length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p) -> Iterator[set[Any]]:
     from predicate import generate_true
 
     # ponytail: stops when value_p can't give that many distinct values (e.g. 3 bools), so it can't hang
@@ -280,12 +284,12 @@ def random_sets(length_p: Predicate[Any] = default_length_p, value_p: Predicate[
     yield from (result for _, result in satisfying(candidates, lambda c: len(c[1]) == c[0], FILTER_ATTEMPTS))
 
 
-def _random_subset(v: AbstractSet[Any]) -> set[Any]:
+def _random_subset[T](v: AbstractSet[T]) -> set[T]:
     chance = random.random()
     return {element for element in v if random.random() < chance}
 
 
-def random_sets_around(v: AbstractSet[Any]) -> Iterator[set[Any]]:
+def random_sets_around[T](v: AbstractSet[T]) -> Iterator[set[T | int]]:
     """Random sets built from a subset of v and elements outside v, so they overlap v in every possible way."""
     subsets = chain((set(), set(v)), repeatfunc(_random_subset, None, v))
     yield from (subset | (extra - v) for subset, extra in zip(subsets, random_sets(), strict=False))
@@ -295,7 +299,7 @@ _MAX_SEED_SIZE: Final = 1000
 _SEED_ATTEMPTS: Final = 100
 
 
-def _as_sets(value: Any) -> list[set[Any]]:
+def _as_sets(value: object) -> list[set[Any]]:
     # Only finite, reasonably small collections: set() on an iterator or range(10**12) would never return
     if not isinstance(value, Collection) or len(value) > _MAX_SEED_SIZE:
         return []
@@ -305,7 +309,7 @@ def _as_sets(value: Any) -> list[set[Any]]:
         return []
 
 
-def set_operation_candidates(v: AbstractSet[Any], results: Iterator[Any]) -> Iterator[set[Any]]:
+def set_operation_candidates[T](v: AbstractSet[T], results: Iterator[object]) -> Iterator[set[T | int]]:
     """Candidate inputs for a set operation with v, given values (results) wanted from that operation.
 
     For each wanted result r, one of r, r | v, r - v and r ^ v is an input that gives r back for union,
@@ -318,11 +322,11 @@ def set_operation_candidates(v: AbstractSet[Any], results: Iterator[Any]) -> Ite
     yield from roundrobin(random_sets_around(v), seeds)
 
 
-def random_equal_sets(v: AbstractSet[Any]) -> Iterator[Any]:
+def random_equal_sets[T](v: AbstractSet[T]) -> Iterator[Collection[T]]:
     """Generate collections that equal v as a set: set, frozenset, list or tuple, shuffled and with duplicates."""
     elements = list(v)
 
-    def collection() -> Any:
+    def collection() -> Collection[T]:
         duplicates = random.choices(elements, k=random.randint(0, 2)) if elements else []
         return random.choice((set, frozenset, list, tuple))([*random_permutation(elements), *duplicates])
 
@@ -330,22 +334,22 @@ def random_equal_sets(v: AbstractSet[Any]) -> Iterator[Any]:
     yield from repeatfunc(collection)
 
 
-def random_counters_around(v: Counter[Any]) -> Iterator[Counter[Any]]:
+def random_counters_around[T](v: Counter[T]) -> Iterator[Counter[T | int]]:
     """Random counters close to v: counts up to those of v, sometimes more, and sometimes an extra element."""
 
-    def counter() -> Counter[Any]:
+    def counter() -> Counter[T | int]:
         slack = random.choice((0, 0, 1))
-        counts = Counter({element: random.randint(0, n + slack) for element, n in v.items()})
+        counts = Counter({element: random.randint(0, max(n, 0) + slack) for element, n in v.items()})
         return counts + Counter({random.choice(range(-5, 5)): 1} if slack else {})
 
     yield from repeatfunc(counter)
 
 
-def random_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]:
+def random_partitions[T](v: AbstractSet[T]) -> Iterator[list[frozenset[T]]]:
     """Random partitions of v: non-empty, disjoint blocks whose union is v."""
 
-    def partition() -> list[frozenset[Any]]:
-        blocks: list[set[Any]] = [set() for _ in range(random.randint(1, max(len(v), 1)))]
+    def partition() -> list[frozenset[T]]:
+        blocks: list[set[T]] = [set() for _ in range(random.randint(1, max(len(v), 1)))]
         for element in v:
             random.choice(blocks).add(element)
         return [frozenset(block) for block in blocks if block]
@@ -353,11 +357,11 @@ def random_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]:
     yield from repeatfunc(partition)
 
 
-def random_non_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]:
+def random_non_partitions[T](v: AbstractSet[T]) -> Iterator[list[frozenset[T | int]]]:
     """Generate near-partitions of v: with an empty block, a repeated block, a missing element or an extra element."""
     foreign = first(element for element in count() if element not in v)
 
-    def spoil(partition: Sequence[frozenset[Any]]) -> list[frozenset[Any]]:
+    def spoil(partition: Sequence[frozenset[T | int]]) -> list[frozenset[T | int]]:
         spoiled = [[*partition, frozenset()], [*partition, frozenset({foreign})]]
         spoiled += [[*partition, partition[0]], [*partition[1:]]] if partition else []
         return random.choice(spoiled)
@@ -366,7 +370,7 @@ def random_non_partitions(v: AbstractSet[Any]) -> Iterator[list[frozenset[Any]]]
 
 
 def random_frozensets(
-    length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p
+    length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p
 ) -> Iterator[frozenset[Any]]:
     yield from (frozenset(random_set) for random_set in random_sets(length_p=length_p, value_p=value_p))
 
@@ -380,17 +384,17 @@ def random_containers() -> Iterator[list[Any] | dict[Any, Any]]:
     yield from cycle(([], {}))
 
 
-def random_hashables() -> Iterator[Any]:
+def random_hashables() -> Iterator[Hashable]:
     yield from interleave(
         random_bools(), random_ints(), random_strings(), random_floats(), random_datetimes(), random_uuids()
     )
 
 
-def random_non_hashables() -> Iterator[Any]:
+def random_non_hashables() -> Iterator[Collection[Any]]:
     yield from interleave(random_lists(), random_dicts())
 
 
-def random_strings(length_p: Predicate[Any] = default_length_p) -> Iterator[str]:
+def random_strings(length_p: Predicate[int] = default_length_p) -> Iterator[str]:
     population = string.ascii_letters + string.digits
     yield from ("".join(choices(population, k=length)) for length in random_lengths(length_p))
 
@@ -459,7 +463,7 @@ def random_ints(lower: int = -sys.maxsize, upper: int = sys.maxsize, **_kwargs: 
 
 
 def random_iterables(
-    length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p
+    length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p
 ) -> Iterator[Iterable[Any]]:
     # A list or a tuple of each length, so the empty one comes once instead of once per kind; an empty one can be any
     # empty iterable, so e.g. is_dict_p & is_empty_p and is_str_p & is_empty_p still find values
@@ -472,7 +476,7 @@ def random_iterables(
 
 
 def random_lists(
-    length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p
+    length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p
 ) -> Iterator[list[Any]]:
     from predicate import generate_true
 
@@ -480,7 +484,7 @@ def random_lists(
 
 
 def random_tuples(
-    length_p: Predicate[Any] = default_length_p, value_p: Predicate[Any] = is_int_p
+    length_p: Predicate[int] = default_length_p, value_p: Predicate[Any] = is_int_p
 ) -> Iterator[tuple[Any, ...]]:
     yield from (tuple(random_list) for random_list in random_lists(length_p=length_p, value_p=value_p))
 
@@ -567,7 +571,7 @@ def random_values_of_type(klass: ValueKlass) -> Iterator[Any]:
         raise ValueError(f"No generator found for {klass}")
 
 
-def random_constrained_values_of_type(klass: type) -> Iterator[Any]:
+def random_constrained_values_of_type[T: SupportsComparison](klass: type[T]) -> Iterator[T]:
     type_registry: dict[type, Callable[[], Iterator[Any]]] = {
         int: random_ints,
         float: random_floats,
@@ -581,8 +585,8 @@ def random_constrained_values_of_type(klass: type) -> Iterator[Any]:
         # raise ValueError(f"No generator found for {klass}")
 
 
-def random_constrained_pairs_of_type(klass: type) -> Iterator[tuple[Any, Any]]:
-    def ordered_tuple(x: Any, y: Any) -> tuple[Any, Any]:
+def random_constrained_pairs_of_type[T: SupportsComparison](klass: type[T]) -> Iterator[tuple[T, T]]:
+    def ordered_tuple(x: T, y: T) -> tuple[T, T]:
         return (x, y) if x <= y else (y, x)
 
     values_1 = random_constrained_values_of_type(klass)
@@ -602,7 +606,7 @@ def sample_optional_fields(generators: Mapping[str, Iterator[Any]]) -> dict[str,
     return {key: value for key, value in values.items() if value is not _MISSING}
 
 
-def satisfying(values: Iterator[Any], predicate: Callable[[Any], bool], attempts: int) -> Iterator[Any]:
+def satisfying[T](values: Iterator[T], predicate: Callable[[T], bool], attempts: int) -> Iterator[T]:
     """Return the values that satisfy the predicate; stops after attempts misses in a row, so it can't hang.
 
     E.g. is_tuple_p & is_empty_p: random tuples are only rarely empty.
@@ -754,7 +758,7 @@ def random_enum_members(klass: type[Enum]) -> Iterator[Enum]:
         yield from repeatfunc(random.choice, None, members)
 
 
-def random_bytes(length_p: Predicate[Any] = default_length_p) -> Iterator[bytes]:
+def random_bytes(length_p: Predicate[int] = default_length_p) -> Iterator[bytes]:
     yield from map(random.randbytes, random_lengths(length_p))
 
 
@@ -794,7 +798,7 @@ def random_supports(protocol: type) -> Iterator[Any]:
     yield from satisfying(candidates, lambda value: isinstance(value, protocol), FILTER_ATTEMPTS)
 
 
-def random_sized() -> Iterator[Any]:
+def random_sized() -> Iterator[Sized]:
     yield from interleave(random_strings(), random_lists(), random_dicts(), random_sets(), random_tuples())
 
 
@@ -968,7 +972,7 @@ def random_fractions() -> Iterator[Fraction]:
 BASIC_TYPES: Final = (int, str, float, bool, bytes, complex, list, tuple, dict, set, frozenset, type(None))
 
 
-def accepts_candidate_types(predicate: Predicate[Any]) -> list[type]:
+def accepts_candidate_types(predicate: Predicate[Any]) -> Iterator[type]:
     """Return the types to try for accepts_p: the predicate's own class, if it has one, and the basic types."""
     klass: Any  # a tuple too, for e.g. issubclass_p((int, str))
     try:
@@ -977,4 +981,4 @@ def accepts_candidate_types(predicate: Predicate[Any]) -> list[type]:
         klass = ()
     klasses = klass if isinstance(klass, tuple) else (klass,)
     own = (k for k in klasses if isinstance(k, type) and k not in (Any, type(Any)))
-    return list(dict.fromkeys([*own, *BASIC_TYPES]))
+    return iter(dict.fromkeys([*own, *BASIC_TYPES]))

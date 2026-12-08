@@ -35,6 +35,6 @@ class JuxtPredicate[T](Predicate[T]):
         }
 
 
-def juxt_p(*predicates: Predicate[Any], evaluate: Predicate[Iterable[bool]]) -> Predicate[Any]:
+def juxt_p[T](*predicates: Predicate[T], evaluate: Predicate[Iterable[bool]]) -> Predicate[T]:
     """Apply each predicate to the same value, then evaluate the boolean results with the evaluate predicate."""
     return JuxtPredicate(predicates=predicates, evaluate=evaluate)

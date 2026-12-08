@@ -6,8 +6,8 @@ from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from fnmatch import fnmatch
 from pathlib import Path
-from types import ModuleType
-from typing import Annotated, Any, NotRequired, Required, TypedDict, cast
+from types import FunctionType, ModuleType
+from typing import Annotated, NotRequired, Required, TypedDict, cast
 
 from more_itertools import takewhile_inclusive
 
@@ -87,7 +87,7 @@ def load_module(file: Path) -> ModuleType:
     return module
 
 
-def _public_functions(module: ModuleType) -> Iterator[tuple[str, Any]]:
+def _public_functions(module: ModuleType) -> Iterator[tuple[str, FunctionType]]:
     names = getattr(module, "__all__", None)
     return (
         (name, fn)
@@ -96,7 +96,7 @@ def _public_functions(module: ModuleType) -> Iterator[tuple[str, Any]]:
     )
 
 
-def _function_entry(name: str, fn: Any) -> FunctionInfo:
+def _function_entry(name: str, fn: FunctionType) -> FunctionInfo:
     impurity = find_impurity(fn)
     entry = FunctionInfo(name=name, line=fn.__code__.co_firstlineno, pure=impurity is None)
     if impurity is not None:

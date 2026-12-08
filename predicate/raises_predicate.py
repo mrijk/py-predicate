@@ -7,7 +7,7 @@ from predicate.is_async_predicate import is_async_p
 from predicate.predicate import Explanation, Predicate
 
 
-def _call(x: Any) -> None:
+def _call(x: Callable[[], Any]) -> None:
     if is_async_p(x):
         asyncio.run(x())
     else:

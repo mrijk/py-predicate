@@ -1,13 +1,12 @@
 import ast
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
-from inspect import getsourcelines, isfunction, ismethod, unwrap
-from textwrap import dedent
 from types import FunctionType
 from typing import Any, Final
 
 from predicate.function_predicate import fn_p
 from predicate.predicate import Predicate
+from predicate.source_helpers import function, parse
 
 
 def _filled_cells(fn: FunctionType) -> Iterator[tuple[str, Any]]:
@@ -21,7 +20,7 @@ def _scope(fn: FunctionType) -> dict[str, Any]:
     return fn.__globals__ | dict(_filled_cells(fn))
 
 
-def _is_self_call(call: ast.Call, fn: Any, target: Any, scope: Mapping[str, Any]) -> bool:
+def _is_self_call(call: ast.Call, fn: object, target: FunctionType, scope: Mapping[str, Any]) -> bool:
     code = target.__code__
     match call.func:
         case ast.Name(id=name):
@@ -42,24 +41,10 @@ def _is_self_call(call: ast.Call, fn: Any, target: Any, scope: Mapping[str, Any]
 _NO_SOURCE: Final[tuple[ast.Module, list[ast.Call]]] = (ast.Module(body=[], type_ignores=[]), [])
 
 
-def _function(fn: Any) -> FunctionType | None:
-    target = unwrap(fn)  # a decorated function: look at the function that was decorated
-    target = target.__func__ if ismethod(target) else target
-    return target if isfunction(target) else None  # not builtins, C extensions, partials, callable objects
-
-
-def _parse(target: FunctionType) -> ast.Module | None:
-    try:
-        lines, _ = getsourcelines(target)
-        return ast.parse(dedent("".join(lines)))
-    except (OSError, TypeError, SyntaxError):  # no source: the REPL, or a lambda that isn't a whole statement
-        return None
-
-
-def _self_calls(fn: Any) -> tuple[ast.Module, list[ast.Call]]:
+def _self_calls(fn: Callable[..., Any]) -> tuple[ast.Module, list[ast.Call]]:
     """Return the parsed source of fn and the calls in it to fn itself."""
-    target = _function(fn)
-    tree = _parse(target) if target else None
+    target = function(fn)
+    tree = parse(target) if target else None
     if not (target and tree):
         return _NO_SOURCE
     scope = _scope(target)
@@ -80,11 +65,11 @@ def _callee(call: ast.Call, target: FunctionType, scope: Mapping[str, Any]) -> A
             return None
 
 
-def _callees(target: FunctionType) -> list[FunctionType]:
-    tree = _parse(target)
+def _callees(target: FunctionType) -> Iterator[FunctionType]:
+    tree = parse(target)
     scope = _scope(target)
     calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)] if tree else []
-    return [fn for fn in (_function(_callee(call, target, scope)) for call in calls) if fn]
+    return (fn for fn in (function(_callee(call, target, scope)) for call in calls) if fn)
 
 
 def _reachable(fns: Iterable[FunctionType], seen: frozenset[FunctionType] = frozenset()) -> frozenset[FunctionType]:
@@ -93,9 +78,9 @@ def _reachable(fns: Iterable[FunctionType], seen: frozenset[FunctionType] = froz
     return _reachable(new, seen | new) if new else seen
 
 
-def _is_mutually_recursive(fn: Any) -> bool:
+def _is_mutually_recursive(fn: Callable[..., Any]) -> bool:
     # ponytail: only callees resolvable by name; calls through self or on other objects are not followed
-    target = _function(fn)
+    target = function(fn)
     others = frozenset(callee for callee in _callees(target) if callee is not target) if target else frozenset()
     return target in _reachable(others, others)
 
@@ -140,11 +125,11 @@ def _tail_calls(tree: ast.Module) -> set[ast.expr]:
     return {call for value in tail for call in _tail_expressions(value) if isinstance(call, ast.Call)}
 
 
-def _is_recursive(fn: Any) -> bool:
+def _is_recursive(fn: Callable[..., Any]) -> bool:
     return bool(_self_calls(fn)[1])
 
 
-def _is_tail_recursive(fn: Any) -> bool:
+def _is_tail_recursive(fn: Callable[..., Any]) -> bool:
     tree, calls = _self_calls(fn)
     return bool(calls) and set(calls) <= _tail_calls(tree)
 
