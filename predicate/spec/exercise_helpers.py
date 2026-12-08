@@ -82,24 +82,26 @@ from predicate.struct_predicate import is_struct_p
 from predicate.tuple_of_predicate import is_tuple_of_p
 from predicate.type_var_predicate import ConstrainedTypeVarPredicate, FreeTypeVarPredicate
 
-_type_narrowing_origins: set[Any] = {TypeGuard}
+_type_narrowing_origins: frozenset[Any] = frozenset({TypeGuard})
 if sys.version_info >= (3, 13):  # pragma: no cover
     from typing import TypeIs
 
-    _type_narrowing_origins.add(TypeIs)
+    _type_narrowing_origins |= {TypeIs}
 
-_union_origins: set[Any] = {Union, types.UnionType}
+_union_origins: frozenset[Any] = frozenset({Union, types.UnionType})
 
 # Abstract collections whose single type argument is the item type; typing.Sequence etc. have the same origins
-_item_collection_origins: set[Any] = {
-    collections.abc.Collection,
-    collections.abc.MutableSequence,
-    collections.abc.MutableSet,
-    collections.abc.Reversible,
-    collections.abc.Sequence,
-    collections.abc.Set,
-}
-_mapping_origins: set[Any] = {collections.abc.Mapping, collections.abc.MutableMapping}
+_item_collection_origins: frozenset[Any] = frozenset(
+    {
+        collections.abc.Collection,
+        collections.abc.MutableSequence,
+        collections.abc.MutableSet,
+        collections.abc.Reversible,
+        collections.abc.Sequence,
+        collections.abc.Set,
+    }
+)
+_mapping_origins: frozenset[Any] = frozenset({collections.abc.Mapping, collections.abc.MutableMapping})
 
 
 def _signature(f: Callable[..., Any]) -> Signature:
@@ -169,7 +171,7 @@ def _warn(message: str, code: types.CodeType | None, module: str) -> None:
 _unresolved_warning_registry: dict[str | tuple[str, type[Warning], int], int] = {}
 
 
-def _raw_annotations(owner: Callable[..., Any]) -> dict[str, Any]:
+def _raw_annotations(owner: Callable[..., Any]) -> Mapping[str, Any]:
     if sys.version_info >= (3, 14):  # pragma: no cover
         from annotationlib import Format, get_annotations
 
@@ -346,9 +348,9 @@ def class_hints(klass: type, include_extras: bool = False) -> Mapping[str, Any]:
         return get_type_hints(klass, localns=localns, include_extras=include_extras)
     except (NameError, TypeError, AttributeError):
         module = sys.modules.get(klass.__module__)
-        globalns = imported_namespace_for_module(klass.__module__) | (vars(module) if module else {})
+        globalns = {**imported_namespace_for_module(klass.__module__), **(vars(module) if module else {})}
         return {
-            name: _class_hint(klass, name, raw, globalns | localns, include_extras)
+            name: _class_hint(klass, name, raw, {**globalns, **localns}, include_extras)
             for name, raw in _raw_annotations(klass).items()
         }
 
@@ -774,7 +776,7 @@ def _get_bound_arguments(sig: Signature, arguments: Mapping[str, Any]) -> Mappin
     return map_reduce(bound, keyfunc=itemgetter(0), valuefunc=itemgetter(1), reducefunc=frozenset)
 
 
-def capture_old(spec: Spec, value: Mapping[str, Any]) -> dict[str, Any]:
+def capture_old(spec: Spec, value: Mapping[str, Any]) -> Mapping[str, Any]:
     """Capture the spec's snapshots of the argument values, to be taken before the call (#238).
 
     An argument that isn't generated (e.g. a parameter left to its default) has nothing to snapshot.

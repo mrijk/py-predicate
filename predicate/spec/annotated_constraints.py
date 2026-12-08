@@ -5,8 +5,9 @@ annotated-types isn't a dependency: its constraints are recognised by their modu
 
 import math
 import zoneinfo
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from datetime import UTC, datetime, tzinfo
+from types import MappingProxyType
 from typing import Any
 
 from predicate.fn_predicate import is_finite_p, is_inf_p, is_nan_p
@@ -20,14 +21,14 @@ from predicate.predicate import Predicate
 from predicate.str_predicates import is_digit_p, is_lower_p, is_upper_p
 
 # The functions annotated-types' LowerCase, UpperCase, IsDigits, IsFinite, IsNan and IsInfinite wrap
-_known_functions: list[tuple[Callable[..., Any], Predicate[Any]]] = [
+_known_functions: tuple[tuple[Callable[..., Any], Predicate[Any]], ...] = (
     (str.islower, is_lower_p),
     (str.isupper, is_upper_p),
     (str.isdigit, is_digit_p),
     (math.isfinite, is_finite_p),
     (math.isnan, is_nan_p),
     (math.isinf, is_inf_p),
-]
+)
 
 
 def constraint_predicates(metadata: Any) -> Iterator[Predicate[Any]]:
@@ -82,14 +83,16 @@ def _in_zone(values: Iterator[datetime], zone: tzinfo) -> Iterator[datetime]:
 
 
 # One predicate per annotated-types constraint class, by class name
-_constraints: dict[str, Callable[[Any], Predicate[Any]]] = {
-    "Gt": lambda c: gt_p(c.gt),
-    "Ge": lambda c: ge_p(c.ge),
-    "Lt": lambda c: lt_p(c.lt),
-    "Le": lambda c: le_p(c.le),
-    "MinLen": lambda c: has_length_p(ge_p(c.min_length)),
-    "MaxLen": lambda c: has_length_p(le_p(c.max_length)),
-    "MultipleOf": lambda c: _multiple_of_p(c.multiple_of),
-    "Timezone": lambda c: _timezone_p(c.tz),
-    "Predicate": lambda c: _callable_predicate(c.func),
-}
+_constraints: Mapping[str, Callable[[Any], Predicate[Any]]] = MappingProxyType(
+    {
+        "Gt": lambda c: gt_p(c.gt),
+        "Ge": lambda c: ge_p(c.ge),
+        "Lt": lambda c: lt_p(c.lt),
+        "Le": lambda c: le_p(c.le),
+        "MinLen": lambda c: has_length_p(ge_p(c.min_length)),
+        "MaxLen": lambda c: has_length_p(le_p(c.max_length)),
+        "MultipleOf": lambda c: _multiple_of_p(c.multiple_of),
+        "Timezone": lambda c: _timezone_p(c.tz),
+        "Predicate": lambda c: _callable_predicate(c.func),
+    }
+)

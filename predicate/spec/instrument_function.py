@@ -6,7 +6,7 @@ from functools import cache, wraps
 from inspect import Signature, isasyncgenfunction, isgeneratorfunction, signature, unwrap
 from typing import Any, NamedTuple, get_args
 
-from more_itertools import first, first_true, only
+from more_itertools import first, first_true, only, side_effect
 
 from predicate.explain import explain
 from predicate.helpers import callable_name
@@ -138,11 +138,12 @@ def _format_expected_exceptions(expected: type[BaseException] | tuple[type[BaseE
 
 
 def _check_exception(spec: Spec, func_name: str, exc: Exception) -> str | None:
-    if expected := spec.get("raises"):
-        if not isinstance(exc, expected):
-            expected_str = _format_expected_exceptions(expected)
-            return f"Unexpected exception {type(exc).__name__} for function {func_name}. Expected: {expected_str}"
-        return None
+    expected = spec.get("raises")
+    if expected and not isinstance(exc, expected):
+        return (
+            f"Unexpected exception {type(exc).__name__} for function {func_name}. "
+            f"Expected: {_format_expected_exceptions(expected)}"
+        )
     return None
 
 
@@ -193,9 +194,7 @@ def _check_item(item_p: Predicate[Any], item: Any, func_name: str, on_error: OnE
 
 
 def _checked_items[T](items: Iterator[T], item_p: Predicate[Any], func_name: str, on_error: OnError) -> Iterator[T]:
-    for item in items:
-        _check_item(item_p, item, func_name, on_error)
-        yield item
+    return side_effect(lambda item: _check_item(item_p, item, func_name, on_error), items)
 
 
 async def _checked_async_items[T](
@@ -291,12 +290,13 @@ def instrument_function(
         _report(on_error, _check_return_value(resolved_spec(), func_name, result))
         _report(on_error, _check_type_vars(typed_signature(), func_name, arguments, result))
         _report(on_error, only(_check_constraints(resolved_spec(), func_name, arguments, result, old)))
-        if (item_p := _item_predicate(typed_signature())) is not None:
-            if isgeneratorfunction(func):
+        match _item_predicate(typed_signature()):
+            case Predicate() as item_p if isgeneratorfunction(func):
                 return _checked_items(result, item_p, func_name, on_error)
-            if isasyncgenfunction(func):
+            case Predicate() as item_p if isasyncgenfunction(func):
                 return _checked_async_items(result, item_p, func_name, on_error)
-        return result
+            case _:
+                return result
 
     wrapped = _make_wrapper(func, _before, _on_exception, _after)
     wrapped.__spec__ = spec  # type: ignore
