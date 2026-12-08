@@ -355,7 +355,7 @@ def generate_exception(_predicate: ExceptionPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(AndPredicate)
-def generate_and(predicate: AndPredicate[Any]) -> Iterator[Any]:
+def generate_and[T](predicate: AndPredicate[T]) -> Iterator[T]:
     if optimize(predicate) == always_false_p:
         yield from []
         return
@@ -383,7 +383,7 @@ def generate_and(predicate: AndPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(EqPredicate)
-def generate_eq(predicate: EqPredicate[Any], **_kwargs: Any) -> Iterator[Any]:
+def generate_eq[T](predicate: EqPredicate[T], **_kwargs: Any) -> Iterator[T]:
     yield from repeat(predicate.v)
 
 
@@ -690,7 +690,7 @@ def generate_contains(predicate: ContainsPredicate) -> Iterator[str]:
 
 
 @generate_true.register(InPredicate)
-def generate_in(predicate: InPredicate[Any]) -> Iterator[Any]:
+def generate_in[T](predicate: InPredicate[T]) -> Iterator[T]:
     if isinstance(predicate.v, Iterable):
         yield from cycle(predicate.v)
         return
@@ -716,13 +716,13 @@ def generate_lt(predicate: LtPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(NePredicate)
-def generate_ne(predicate: NePredicate[Any]) -> Iterator[Any]:
+def generate_ne[T](predicate: NePredicate[T]) -> Iterator[T]:
     klass = type(predicate.v)
     yield from (value for value in random_values_of_type(klass=klass) if value != predicate.v)
 
 
 @generate_true.register(IsNonePredicate)
-def generate_none(_predicate: IsNonePredicate[Any]) -> Iterator[Any]:
+def generate_none(_predicate: IsNonePredicate[Any]) -> Iterator[None]:
     yield from repeat(None)
 
 
@@ -817,7 +817,7 @@ def generate_same_signature(predicate: SameSignaturePredicate[Any]) -> Iterator[
 
 
 @generate_true.register(NotPredicate)
-def generate_not(predicate: NotPredicate[Any]) -> Iterator[Any]:
+def generate_not[T](predicate: NotPredicate[T]) -> Iterator[T]:
     from predicate import generate_false
 
     yield from generate_false(predicate.predicate)
@@ -840,7 +840,7 @@ def _generator_for_item(item: Any, predicate: NotInPredicate[Any]) -> Iterator[A
 
 
 @generate_true.register(NotInPredicate)
-def generate_not_in(predicate: NotInPredicate[Any]) -> Iterator[Any]:
+def generate_not_in[T](predicate: NotInPredicate[T]) -> Iterator[T]:
     if isinstance(predicate.v, Iterable):
         generators = {type(item): _generator_for_item(item, predicate) for item in predicate.v}
         if generators:
@@ -851,7 +851,7 @@ def generate_not_in(predicate: NotInPredicate[Any]) -> Iterator[Any]:
 
 
 @generate_true.register(IsNotNonePredicate)
-def generate_not_none(predicate: IsNotNonePredicate[Any]) -> Iterator[Any]:
+def generate_not_none[T](predicate: IsNotNonePredicate[T]) -> Iterator[T]:
     yield from generate_anys(predicate)
 
 
@@ -861,18 +861,18 @@ def generate_compiled(predicate: CompiledPredicate[Any], **kwargs: Any) -> Itera
 
 
 @generate_true.register(OrPredicate)
-def generate_or(predicate: OrPredicate[Any]) -> Iterator[Any]:
+def generate_or[T](predicate: OrPredicate[T]) -> Iterator[T]:
     yield from random_first_from_iterables(generate_true(predicate.left), generate_true(predicate.right))
 
 
 @generate_true.register(Implies)
-def generate_implies(predicate: Implies[Any]) -> Iterator[Any]:
+def generate_implies[T](predicate: Implies[T]) -> Iterator[T]:
     # p => q is ~p | q
     yield from generate_true(~predicate.left | predicate.right)
 
 
 @generate_true.register(ImpliesPredicate)
-def generate_implies_p(predicate: ImpliesPredicate[Any]) -> Iterator[Any]:
+def generate_implies_p[T](predicate: ImpliesPredicate[T]) -> Iterator[T]:
     other = predicate.predicate
     # An 'and' implies each of its parts, false implies everything; the filter keeps the result honest
     implying = random_first_from_iterables(
@@ -1435,7 +1435,7 @@ def generate_frozenset_of_p[T](
 
 
 @generate_true.register(XorPredicate)
-def generate_xor(predicate: XorPredicate[Any]) -> Iterator[Any]:
+def generate_xor[T](predicate: XorPredicate[T]) -> Iterator[T]:
     if optimize(predicate) == always_false_p:
         yield from []
     else:
@@ -1564,7 +1564,7 @@ def _yield_subclasses(klasses: Sequence[type]) -> Iterator[Any]:
 
 
 @generate_true.register(IsSamePredicate)
-def generate_is_same(is_same_predicate: IsSamePredicate[Any]) -> Iterator[Any]:
+def generate_is_same[T](is_same_predicate: IsSamePredicate[T]) -> Iterator[Predicate[T]]:
     yield from repeat(is_same_predicate.predicate)
 
 
@@ -1580,12 +1580,12 @@ def generate_is_subclass(is_subclass_predicate: IsSubclassPredicate[Any]) -> Ite
 
 
 @generate_true.register(IsPredicate)
-def generate_is(is_predicate: IsPredicate[Any]) -> Iterator[Any]:
+def generate_is[T](is_predicate: IsPredicate[T]) -> Iterator[T]:
     yield from repeat(is_predicate.v)
 
 
 @generate_true.register(JuxtPredicate)
-def generate_juxt_p(predicate: JuxtPredicate[Any]) -> Iterator[Any]:
+def generate_juxt_p[T](predicate: JuxtPredicate[T]) -> Iterator[T]:
     generators = [generate_true(p) for p in predicate.predicates]
     for gen in cycle(generators):
         candidate = next(gen)
