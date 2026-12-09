@@ -213,32 +213,34 @@ def _report(on_error: OnError, error: str | None) -> None:
         on_error(error)
 
 
-def _make_wrapper(
-    func: Callable[..., Any],
-    before: Callable[..., BeforeContext],
-    on_exception: Callable[[Exception], None],
-    after: Callable[[BeforeContext, Any], Any],
+type _Before = Callable[..., BeforeContext]
+type _OnException = Callable[[Exception], None]
+type _After = Callable[[BeforeContext, Any], Any]
+
+
+def _wrap_async(
+    func: Callable[..., Any], before: _Before, on_exception: _OnException, after: _After
 ) -> Callable[..., Any]:
-    from predicate import is_async_p
-
-    if is_async_p(func):
-
-        @wraps(func)
-        async def wrapped(*args: Any, **kwargs: Any) -> Any:
-            if not _enabled:
-                return await func(*args, **kwargs)
-            arguments = before(args, kwargs)
-            try:
-                result = await func(*args, **kwargs)
-            except Exception as exc:
-                on_exception(exc)
-                raise
-            return after(arguments, result)
-
-        return wrapped
-
     @wraps(func)
-    def wrapped_sync(*args: Any, **kwargs: Any) -> Any:
+    async def wrapped(*args: Any, **kwargs: Any) -> Any:
+        if not _enabled:
+            return await func(*args, **kwargs)
+        arguments = before(args, kwargs)
+        try:
+            result = await func(*args, **kwargs)
+        except Exception as exc:
+            on_exception(exc)
+            raise
+        return after(arguments, result)
+
+    return wrapped
+
+
+def _wrap_sync(
+    func: Callable[..., Any], before: _Before, on_exception: _OnException, after: _After
+) -> Callable[..., Any]:
+    @wraps(func)
+    def wrapped(*args: Any, **kwargs: Any) -> Any:
         if not _enabled:
             return func(*args, **kwargs)
         arguments = before(args, kwargs)
@@ -249,7 +251,16 @@ def _make_wrapper(
             raise
         return after(arguments, result)
 
-    return wrapped_sync
+    return wrapped
+
+
+def _make_wrapper(
+    func: Callable[..., Any], before: _Before, on_exception: _OnException, after: _After
+) -> Callable[..., Any]:
+    from predicate import is_async_p
+
+    wrap = _wrap_async if is_async_p(func) else _wrap_sync
+    return wrap(func, before, on_exception, after)
 
 
 def instrument_function(

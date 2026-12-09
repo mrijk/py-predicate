@@ -55,39 +55,44 @@ def _has_type_var(annotation: object) -> bool:
     return isinstance(annotation, TypeVar) or any(_has_type_var(arg) for arg in get_args(annotation))
 
 
-def _bound_types(annotation: Any, value: Any) -> Iterator[tuple[TypeVar, type]]:
-    """Yield (T, type) for each place a type variable occurs in an argument: T, list[T], dict[K, V], tuple[T, ...]."""
+def _item_pairs(annotation: Any, value: Any) -> Iterator[tuple[Any, Any]]:
+    """Yield (annotation, item) for each item of a container value: list[T] and [1, 2] give (T, 1) and (T, 2).
+
+    Covers list, set, frozenset, dict (keys and values) and tuple; any other annotation has no items.
+    """
     origin = get_origin(annotation)
     args = get_args(annotation)
-    if isinstance(annotation, TypeVar):
-        yield annotation, type(value)
-    elif origin in (list, set, frozenset) and isinstance(value, origin) and args:
-        yield from (bound for item in value for bound in _bound_types(args[0], item))
+    if origin in (list, set, frozenset) and isinstance(value, origin) and args:
+        yield from ((args[0], item) for item in value)
     elif origin is dict and isinstance(value, dict) and len(args) == 2:
-        yield from (bound for k, v in value.items() for bound in (*_bound_types(args[0], k), *_bound_types(args[1], v)))
+        yield from ((arg, item) for key, val in value.items() for arg, item in ((args[0], key), (args[1], val)))
     elif origin is tuple and isinstance(value, tuple) and args:
         item_types = [args[0]] * len(value) if args[-1] is Ellipsis else args
-        yield from (bound for t, item in zip(item_types, value, strict=False) for bound in _bound_types(t, item))
+        yield from zip(item_types, value, strict=False)
 
 
-def _conforms(annotation: Any, value: Any, bindings: Mapping[TypeVar, tuple[type, ...]]) -> bool:  # complexipy: ignore
+def _bound_types(annotation: Any, value: Any) -> Iterator[tuple[TypeVar, type]]:
+    """Yield (T, type) for each place a type variable occurs in an argument: T, list[T], dict[K, V], tuple[T, ...]."""
+    if isinstance(annotation, TypeVar):
+        yield annotation, type(value)
+    else:
+        yield from (
+            bound
+            for item_annotation, item in _item_pairs(annotation, value)
+            for bound in _bound_types(item_annotation, item)
+        )
+
+
+def _conforms(annotation: Any, value: Any, bindings: Mapping[TypeVar, tuple[type, ...]]) -> bool:
     """Check value against a return annotation, where a bound type variable means an instance of its bound types."""
-    origin = get_origin(annotation)
-    args = get_args(annotation)
     if isinstance(annotation, TypeVar):
         return annotation not in bindings or isinstance(value, bindings[annotation])
     if not _has_type_var(annotation):
         return annotation_to_predicate(annotation)(value)
-    if origin in union_origins:
-        return any(_conforms(arg, value, bindings) for arg in args)
-    if origin in (list, set, frozenset) and isinstance(value, origin):
-        return all(_conforms(args[0], item, bindings) for item in value)
-    if origin is dict and isinstance(value, dict) and len(args) == 2:
-        return all(_conforms(args[0], k, bindings) and _conforms(args[1], v, bindings) for k, v in value.items())
-    if origin is tuple and isinstance(value, tuple) and args:
-        item_types = [args[0]] * len(value) if args[-1] is Ellipsis else args
-        return all(_conforms(t, item, bindings) for t, item in zip(item_types, value, strict=False))
-    return True  # ponytail: other generics (Callable[[T], U], Iterator[T], ...) can't be bound at runtime
+    if get_origin(annotation) in union_origins:
+        return any(_conforms(arg, value, bindings) for arg in get_args(annotation))
+    # ponytail: other generics (Callable[[T], U], Iterator[T], ...) have no items here: they can't be bound at runtime
+    return all(_conforms(item_annotation, item, bindings) for item_annotation, item in _item_pairs(annotation, value))
 
 
 def type_var_failure(sig: Signature, arguments: Mapping[str, Any], result: Any) -> str | None:
