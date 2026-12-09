@@ -1,10 +1,11 @@
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import islice
-from typing import Any, override
+from typing import Annotated, Any, override
 
 from more_itertools import first_true
 
+from predicate.ge_predicate import ge_p
 from predicate.predicate import Explanation, Predicate
 
 
@@ -56,6 +57,6 @@ class ExactlyPredicate[T](Predicate[T]):
         return reason(rest, predicates=predicates, full_match=full_match)
 
 
-def exactly_n[T](n: int, predicate: Predicate[T]) -> ExactlyPredicate[T]:
+def exactly_n[T](n: Annotated[int, ge_p(0)], predicate: Predicate[T]) -> ExactlyPredicate[T]:
     """Match exactly n instances of the given predicate."""
     return ExactlyPredicate(n=n, predicate=predicate)

@@ -35,30 +35,8 @@
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "failed": 3,
-            "blocked": 2
-          }
-        }
-      }
-    ]
-  },
-  {
-    "path": "predicate/coverage/purity.py",
-    "file_name": "purity.py",
-    "functions": [
-      {
-        "name": "load_module",
-        "line": 70,
-        "pure": false,
-        "category": "system",
-        "reason": "calls sys.path.insert (purity.py:74)",
-        "exercise": {
-          "status": "failed",
-          "detail": "ImportError: cannot load bg/Zax/osVmimD/GzsSq",
-          "runs": 5,
-          "flaky": false,
-          "statuses": {
-            "failed": 5
+            "failed": 4,
+            "blocked": 1
           }
         }
       }
@@ -70,13 +48,13 @@
     "functions": [
       {
         "name": "exercise_sandboxed",
-        "line": 154,
+        "line": 155,
         "pure": false,
         "category": "system",
-        "reason": "calls os.environ.get (sandbox.py:164)",
+        "reason": "calls os.environ.get (sandbox.py:165)",
         "exercise": {
           "status": "blocked",
-          "detail": "open /tmp/tjzuk5ec for writing",
+          "detail": "open /tmp/3j4soxr2 for writing",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -116,7 +94,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: Unknown predicate type: 'pqMliw'",
+          "detail": "ValueError: A predicate is a JSON object with exactly one key, got 0: {}",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -130,6 +108,23 @@
     "path": "predicate/generator/generate_false.py",
     "file_name": "generate_false.py",
     "functions": [
+      {
+        "name": "generate_and",
+        "line": 191,
+        "pure": false,
+        "category": "randomness",
+        "reason": "calls random_first_from_iterables (generate_false.py:194) -> calls random.choice (helpers.py:55)",
+        "exercise": {
+          "status": "failed",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ~(in_p(0) | ~(gt_p(0) | lt_p(0))) | (in_p(0, -1) | (lt_p(0) | ne_p(0) | in_p(0) | ne_p(0) | eq_p(0)) ^ ne_p(0))",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "ok": 4,
+            "failed": 1
+          }
+        }
+      },
       {
         "name": "generate_fn_p",
         "line": 458,
@@ -152,7 +147,7 @@
         "reason": "calls random_first_from_iterables (generate_false.py:692) -> calls random.choice (helpers.py:55)",
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy lt_p(0) | in_p(0, 1) | gt_p(0)",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ge_p(0) & in_p(0, 1) | in_p(0) ^ (in_p(0, 1) ^ ne_p(0) | le_p(0))",
           "runs": 5,
           "flaky": true,
           "statuses": {
@@ -169,7 +164,7 @@
         "reason": "calls random_anys (generate_false.py:856) -> calls random.randint (helpers.py:465)",
         "exercise": {
           "status": "failed",
-          "detail": "TypeError: '<=' not supported between instances of 'generator' and 'int'",
+          "detail": "TypeError: '>' not supported between instances of 'generator' and 'int'",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -183,11 +178,12 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy eq_p(0) | le_p(0) ^ ge_p(0)",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy gt_p(0) | lt_p(0) | in_p(0, 1, 2, 6, 7, -5)",
           "runs": 5,
-          "flaky": false,
+          "flaky": true,
           "statuses": {
-            "failed": 5
+            "ok": 3,
+            "failed": 2
           }
         }
       }
@@ -199,10 +195,10 @@
     "functions": [
       {
         "name": "generate_instances_of",
-        "line": 341,
+        "line": 336,
         "pure": false,
         "category": "randomness",
-        "reason": "calls _family_generator (generate_instances.py:358) -> calls random.choice (generate_instances.py:177)",
+        "reason": "calls _family_generator (generate_instances.py:351) -> calls random.choice (generate_instances.py:178)",
         "exercise": {
           "status": "failed",
           "detail": "ValueError: No generator found for False",
@@ -220,6 +216,23 @@
     "file_name": "generate_true.py",
     "functions": [
       {
+        "name": "generate_and",
+        "line": 273,
+        "pure": false,
+        "category": "randomness",
+        "reason": "calls random_first_from_iterables (generate_true.py:298) -> calls random.choice (helpers.py:55)",
+        "exercise": {
+          "status": "failed",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy (eq_p(0) ^ ne_p(0)) & (ge_p(0) ^ (not_in_p(0) ^ le_p(0)))",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "ok": 4,
+            "failed": 1
+          }
+        }
+      },
+      {
         "name": "generate_fn_p",
         "line": 597,
         "pure": true,
@@ -234,21 +247,6 @@
         }
       },
       {
-        "name": "generate_compiled",
-        "line": 776,
-        "pure": true,
-        "exercise": {
-          "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy (ge_p(0) ^ ne_p(0)) & gt_p(0)",
-          "runs": 5,
-          "flaky": true,
-          "statuses": {
-            "ok": 4,
-            "failed": 1
-          }
-        }
-      },
-      {
         "name": "generate_is_instance_p",
         "line": 839,
         "pure": false,
@@ -256,7 +254,7 @@
         "reason": "calls random_first_from_iterables (generate_true.py:845) -> calls random.choice (helpers.py:55)",
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: No generator found for <class 'async_generator'>: its constructor keeps raising (TypeError: cannot create 'async_generator' instances)",
+          "detail": "ValueError: No generator found for <class 'bytearray_iterator'>: its constructor keeps raising (TypeError: cannot create 'bytearray_iterator' instances)",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -272,9 +270,27 @@
           "status": "failed",
           "detail": "ValueError: first() was called on an empty iterable, and no default value was provided.",
           "runs": 5,
-          "flaky": false,
+          "flaky": true,
           "statuses": {
-            "failed": 5
+            "failed": 4,
+            "ok": 1
+          }
+        }
+      },
+      {
+        "name": "generate_xor",
+        "line": 965,
+        "pure": false,
+        "category": "randomness",
+        "reason": "calls random_first_from_iterables (generate_true.py:974) -> calls random.choice (helpers.py:55)",
+        "exercise": {
+          "status": "failed",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ((not_in_p(0, 1) | lt_p(0) ^ not_in_p(0)) ^ not_in_p(0)) & eq_p(0)",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "failed": 1,
+            "ok": 4
           }
         }
       },
@@ -284,11 +300,12 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ~(not_in_p(0, 1) | eq_p(0)) & le_p(0)",
+          "detail": "TypeError: '>' not supported between instances of 'generator' and 'int'",
           "runs": 5,
-          "flaky": false,
+          "flaky": true,
           "statuses": {
-            "failed": 5
+            "failed": 3,
+            "timeout": 2
           }
         }
       }
@@ -305,13 +322,12 @@
         "category": "dynamic-code",
         "reason": "calls _arguments (from_spec.py:26) -> calls exec (reflection.py:371)",
         "exercise": {
-          "status": "failed",
-          "detail": "InvalidSpecError: Parameter '' not in function signature",
+          "status": "blocked",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmptn9wmtka/.hypothesis/tmp', 511)",
           "runs": 5,
-          "flaky": true,
+          "flaky": false,
           "statuses": {
-            "failed": 3,
-            "blocked": 2
+            "blocked": 5
           }
         }
       },
@@ -322,13 +338,13 @@
         "category": "system",
         "reason": "calls _check_supported (from_spec.py:35) -> calls sys.modules.get (type_checking.py:194)",
         "exercise": {
-          "status": "failed",
-          "detail": "InvalidSpecError: Parameter '' not in function signature",
+          "status": "blocked",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmpi4k01m7m/.hypothesis/tmp', 511)",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "failed": 2,
-            "blocked": 3
+            "blocked": 3,
+            "failed": 2
           }
         }
       }
@@ -348,8 +364,31 @@
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "ok": 3,
-            "failed": 2
+            "ok": 4,
+            "failed": 1
+          }
+        }
+      }
+    ]
+  },
+  {
+    "path": "predicate/integrations/hypothesis/strategies.py",
+    "file_name": "strategies.py",
+    "functions": [
+      {
+        "name": "given_predicate",
+        "line": 103,
+        "pure": false,
+        "category": "global-state",
+        "reason": "calls given (strategies.py:107) -> nonlocal statement (core.py:2158)",
+        "exercise": {
+          "status": "blocked",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp_ipokyrk/.hypothesis/tmp', 511)",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "blocked": 2,
+            "ok": 3
           }
         }
       }
@@ -365,7 +404,28 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "UnexpectedCharacters: No terminal matches '2' in the current parser context, at line 1 col 6\n\nxVCOh2GnKc\n     ^\nExpected one of: \n\t* AMPERSAND\n\t* VBAR\n\t* __ANON_0\n\t* CIRCUMFLEX\n",
+          "detail": "UnexpectedCharacters: No terminal matches '9' in the current parser context, at line 1 col 8\n\nHABwtUY9t\n       ^\nExpected one of: \n\t* __ANON_0\n\t* CIRCUMFLEX\n\t* AMPERSAND\n\t* VBAR\n",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "failed": 4,
+            "ok": 1
+          }
+        }
+      }
+    ]
+  },
+  {
+    "path": "predicate/repeat_predicate.py",
+    "file_name": "repeat_predicate.py",
+    "functions": [
+      {
+        "name": "repeat",
+        "line": 58,
+        "pure": true,
+        "exercise": {
+          "status": "failed",
+          "detail": "ValueError: repeat needs 0 <= m <= n, got m=1 and n=0",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -469,12 +529,12 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "InvalidSpecError: Could not generate values satisfying pre after 700 attempts",
+          "detail": "InvalidSpecError: Could not generate values satisfying pre after 600 attempts",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "failed": 3,
-            "ok": 2
+            "ok": 4,
+            "failed": 1
           }
         }
       },
@@ -484,7 +544,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "SpecViolationError: Not conform spec: fn constraint failed for inputs {'': False} -> False",
+          "detail": "SpecViolationError: Not conform spec: fn constraint failed for inputs {} -> False",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -500,7 +560,7 @@
         "reason": "calls resolved_signature (exercise_runner.py:173) -> calls sys.modules.get (type_checking.py:194)",
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: Stop argument for islice() must be None or an integer: 0 <= x <= sys.maxsize.",
+          "detail": "TypeError: generate_lambda.<locals>.<lambda>() missing 1 required positional argument: 'aa'",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -516,34 +576,11 @@
         "reason": "calls resolved_signature (exercise_runner.py:194) -> calls sys.modules.get (type_checking.py:194)",
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: Indices for islice() must be None or an integer: 0 <= x <= sys.maxsize.",
+          "detail": "SpecViolationError: Not conform spec: unexpected exception TypeError for inputs {'': False}",
           "runs": 5,
           "flaky": false,
           "statuses": {
             "failed": 5
-          }
-        }
-      }
-    ]
-  },
-  {
-    "path": "predicate/spec/instrument.py",
-    "file_name": "instrument.py",
-    "functions": [
-      {
-        "name": "instrument_module",
-        "line": 41,
-        "pure": false,
-        "category": "system",
-        "reason": "calls instrument_function (instrument.py:43) -> calls sys.modules.get (type_checking.py:194)",
-        "exercise": {
-          "status": "failed",
-          "detail": "RecursionError: maximum recursion depth exceeded",
-          "runs": 5,
-          "flaky": true,
-          "statuses": {
-            "ok": 4,
-            "failed": 1
           }
         }
       }
@@ -583,10 +620,9 @@
           "status": "failed",
           "detail": "SyntaxError: invalid syntax (<string>, line 0)",
           "runs": 5,
-          "flaky": true,
+          "flaky": false,
           "statuses": {
-            "failed": 4,
-            "ok": 1
+            "failed": 5
           }
         }
       }

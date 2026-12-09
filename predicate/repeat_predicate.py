@@ -1,11 +1,12 @@
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import islice, takewhile
-from typing import Any, override
+from typing import Annotated, Any, override
 
 from more_itertools import ilen
 
 from predicate.exactly_predicate import exactly_n
+from predicate.ge_predicate import ge_p
 from predicate.predicate import Explanation, Predicate
 
 
@@ -54,6 +55,6 @@ class RepeatPredicate[T](Predicate[T]):
         return reason(items[min(matching, self.n) :], predicates=predicates, full_match=full_match)
 
 
-def repeat[T](m: int, n: int, predicate: Predicate[T]) -> RepeatPredicate[T]:
+def repeat[T](m: Annotated[int, ge_p(0)], n: Annotated[int, ge_p(0)], predicate: Predicate[T]) -> RepeatPredicate[T]:
     """Match exactly m to n instances of the given predicate."""
     return RepeatPredicate(m=m, n=n, predicate=predicate)
