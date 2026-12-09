@@ -1,6 +1,6 @@
 from collections.abc import Iterator, Sequence
 from itertools import permutations
-from typing import Any
+from typing import Annotated, Any
 
 from more_itertools import first, take
 
@@ -28,6 +28,7 @@ from predicate import (
 )
 from predicate.constructor.helpers import perfect_match, sort_by_match
 from predicate.constructor.mutate import mutations
+from predicate.has_length_predicate import has_length_p
 from predicate.predicate import Predicate
 
 
@@ -65,7 +66,9 @@ def _compatible_klasses(left: Predicate[Any], right: Predicate[Any]) -> bool:
 
 
 def create_mutations[T](
-    candidates: Sequence[Predicate[Any]], false_set: Sequence[T], true_set: Sequence[T]
+    candidates: Sequence[Predicate[Any]],
+    false_set: Annotated[Sequence[T], has_length_p(ge_p(1))],  # a mutation picks one of its values
+    true_set: Annotated[Sequence[T], has_length_p(ge_p(1))],
 ) -> Iterator[Predicate[Any]]:
     for candidate in candidates:
         yield from mutations(candidate, false_set=false_set, true_set=true_set)

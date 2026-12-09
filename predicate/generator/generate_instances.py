@@ -40,6 +40,7 @@ from typing import (
     SupportsIndex,
     SupportsInt,
     SupportsRound,
+    TypeVar,
     cast,
     get_args,
     get_origin,
@@ -70,6 +71,7 @@ from predicate.predicate import ConstrainedT, Predicate, SupportsComparison
 from predicate.result import Error, Ok, Result
 from predicate.spec.annotation_predicates import annotation_to_predicate, param_predicate, type_arg_predicate
 from predicate.spec.signatures import resolved_signature
+from predicate.spec.type_vars import substitute_type_vars
 
 _supports_protocols: Final = (
     SupportsAbs,
@@ -240,14 +242,33 @@ def _protocol_instances(protocol: Any) -> Iterator[Any]:
     return (implementation() for implementation in implementations)
 
 
-def _constructed_instances(klass: Any) -> Iterator[Any]:
-    """Return instances of a class built from its fully annotated __init__ (#305); the last resort for a class."""
+def _constructed_instances(klass: Any, args: Sequence[Any] = ()) -> Iterator[Any]:
+    """Return instances of a class built from its fully annotated __init__ (#305); the last resort for a class.
+
+    The args are the type arguments of a generic class, as in Box[int]: they take the place of its type parameters.
+    """
     if _is_protocol_class(klass):
         return _protocol_instances(klass)
-    candidates = [(c, params) for c in _constructible_classes(klass) if (params := _init_params(c)) is not None]
+    bindings = _type_var_bindings(klass, args)
+    candidates = [
+        # the arguments belong to klass itself, not to the subclasses that stand in for an abstract one
+        (c, _bind(params, bindings) if c is klass else params)
+        for c in _constructible_classes(klass)
+        if (params := _init_params(c)) is not None
+    ]
     if not candidates:
         raise ValueError(f"No generator found for {klass}")
     return _random_constructed(klass, candidates)
+
+
+def _type_var_bindings(klass: Any, args: Sequence[Any]) -> dict[TypeVar, Any]:
+    """Return the type arguments by the type parameter they fill in: for Box[int], T of Box is bound to int."""
+    parameters = getattr(klass, "__parameters__", ())
+    return {parameter: arg for parameter, arg in zip(parameters, args, strict=False) if isinstance(parameter, TypeVar)}
+
+
+def _bind(params: list[Parameter], bindings: Mapping[TypeVar, Any]) -> list[Parameter]:
+    return [param.replace(annotation=substitute_type_vars(param.annotation, bindings)) for param in params]
 
 
 def _constructible_classes(klass: Any) -> list[Any]:
@@ -371,4 +392,4 @@ def generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterato
         yield from _random_predicates_of_type(klass, kwargs)
         return
 
-    yield from _constructed_instances(klass)
+    yield from _constructed_instances(klass, get_args(annotation))
