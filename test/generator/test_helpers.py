@@ -72,6 +72,7 @@ from predicate.generator.helpers import (
     random_strings_greater,
     random_strings_lower,
     random_tuples,
+    random_type_vars,
     random_uuids,
     random_uuids_between,
     random_values_of_type,
@@ -648,3 +649,22 @@ def test_random_counters_around_handles_any_counts(v):
 
     assert len(counters) == 50
     assert all(count > 0 for counter in counters for count in counter.values())
+
+
+def test_random_type_vars():
+    from typing import TypeVar
+
+    type_vars = take(200, random_type_vars())
+
+    assert all(isinstance(type_var, TypeVar) for type_var in type_vars)
+    assert any(not tv.__bound__ and not tv.__constraints__ for tv in type_vars)  # free
+    assert any(tv.__bound__ for tv in type_vars)
+    assert any(tv.__constraints__ for tv in type_vars)
+
+
+def test_generate_true_is_instance_of_type_var():
+    from typing import TypeVar
+
+    from predicate import generate_true, is_instance_p
+
+    assert all(isinstance(value, TypeVar) for value in take(10, generate_true(is_instance_p(TypeVar))))

@@ -1,21 +1,17 @@
 from collections.abc import AsyncIterator, Iterator
+from functools import partial
 from inspect import Parameter
 from typing import Any, Protocol, TypeVar, get_origin
 
-from predicate import always_true_p, is_instance_p
+from predicate.always_true_predicate import always_true_p
+from predicate.is_instance_predicate import is_instance_p
 from predicate.predicate import Predicate
-from predicate.result import Error, Ok, Result, collect
-from predicate.spec.exercise_helpers import (
-    async_run_exercise,
-    check_signature_against_spec,
-    exercise_param_predicate,
-    get_return_predicate,
-    is_skipped_param,
-    no_spec_error,
-    resolved_signature,
-    run_exercise,
-)
+from predicate.result import Ok, Result
+from predicate.spec.annotation_predicates import exercise_param_predicate
+from predicate.spec.exercise_runner import async_run_exercise, run_exercise
+from predicate.spec.signatures import resolved_signature
 from predicate.spec.spec import ExerciseItem, InvalidSpecError, Spec, SpecResult
+from predicate.spec.spec_checking import resolve_spec, spec_from_signature
 
 
 class CallableObject(Protocol):
@@ -24,42 +20,33 @@ class CallableObject(Protocol):
     def __call__(self, *args: Any, **kwargs: Any) -> Any: ...
 
 
+_VAR_KINDS = (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD)
+
+
+def _instance_predicate(f: Predicate[Any], annotation: Any) -> Predicate[Any]:
+    try:
+        return is_instance_p(f.klass)
+    except NotImplementedError:
+        origin = get_origin(annotation)
+        return is_instance_p(origin) if origin is not None else always_true_p
+
+
+def _param_predicate(f: CallableObject, parameter: Parameter) -> Predicate[Any]:
+    match annotation := parameter.annotation:
+        case _ if isinstance(f, Predicate) and parameter.kind not in _VAR_KINDS:
+            return _instance_predicate(f, annotation)
+        case TypeVar():
+            return always_true_p
+        case _:
+            return exercise_param_predicate(parameter)
+
+
 def _get_spec_from_class_annotation(f: CallableObject) -> SpecResult:
-    sig = resolved_signature(f.__call__)
-
-    if sig.return_annotation == sig.empty:
-        return Error(no_spec_error(type(f).__name__, "missing return annotation"))
-
-    parameters = {
-        key: parameter for key, parameter in sig.parameters.items() if key != "self" and not is_skipped_param(parameter)
-    }
-    args = collect({key: _get_param_predicate(f, key, parameter) for key, parameter in parameters.items()})
-    return args.and_then(lambda a: Ok({"args": a, "ret": get_return_predicate(sig)}))
-
-
-def _get_param_predicate(f: CallableObject, key: str, parameter: Parameter) -> Result[Predicate[Any], InvalidSpecError]:
-    annotation = parameter.annotation
-    name = type(f).__name__
-
-    if annotation == parameter.empty:
-        return Error(no_spec_error(name, f"parameter '{key}' has no annotation"))
-
-    if isinstance(f, Predicate) and parameter.kind not in (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD):
-        try:
-            return Ok(is_instance_p(f.klass))
-        except NotImplementedError:
-            origin = get_origin(annotation)
-            return Ok(is_instance_p(origin) if origin is not None else always_true_p)
-    elif type(annotation) is TypeVar:
-        return Ok(always_true_p)
-    else:
-        return Ok(exercise_param_predicate(parameter))
+    return spec_from_signature(resolved_signature(f.__call__), type(f).__name__, partial(_param_predicate, f))
 
 
 def _resolve_class_spec(f: CallableObject, spec: Spec | None) -> SpecResult:
-    if not spec:
-        return _get_spec_from_class_annotation(f)
-    return check_signature_against_spec(f, spec)
+    return resolve_spec(f, spec, partial(_get_spec_from_class_annotation, f))
 
 
 def exercise_class(f: CallableObject, spec: Spec | None, n: int) -> Result[Iterator[ExerciseItem], InvalidSpecError]:

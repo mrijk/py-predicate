@@ -13,7 +13,7 @@ from predicate.predicate import Explanation, Predicate
 class StarPredicate[T](Predicate[T]):
     """Match any instances of the given predicate."""
 
-    predicate: Predicate[Any]
+    predicate: Predicate[T]
 
     def __call__(self, iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
         from predicate.match_predicate import match
@@ -53,7 +53,7 @@ class StarPredicate[T](Predicate[T]):
         return self.predicate.explain(first(rest))
 
 
-def star(predicate: Predicate[Any]) -> Predicate[Any]:
+def star[T](predicate: Predicate[T]) -> StarPredicate[T]:
     """Match any instances of the given predicate."""
     return StarPredicate(predicate=predicate)
 

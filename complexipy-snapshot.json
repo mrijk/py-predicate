@@ -1,15 +1,5 @@
 [
   {
-    "path": "predicate/spec/instrument_function.py",
-    "file_name": "instrument_function.py",
-    "functions": [
-      {
-        "name": "_make_wrapper",
-        "complexity": 11
-      }
-    ]
-  },
-  {
     "path": "predicate/optimizer/and_optimizer.py",
     "file_name": "and_optimizer.py",
     "functions": [

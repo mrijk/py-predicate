@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from typing import Any, TypeGuard, TypeVar
 
 import pytest
@@ -342,3 +342,13 @@ def test_exercise_class_passes_old_to_fn_with_snapshot():
     }
 
     assert len(list(exercise(Append(), spec, 5))) == 5
+
+
+@pytest.mark.parametrize("attempt", range(20))
+def test_exercise_class_binds_a_shared_type_var(attempt):
+    # #375: a TypeVar used by two parameters stands for one type per call, as it does for a function
+    class FirstFalse:
+        def __call__[S](self, items: Iterable[S], predicate: Predicate[S]) -> S | None:
+            return next((item for item in items if not predicate(item)), None)
+
+    assert len(list(exercise(FirstFalse(), n=5))) == 5

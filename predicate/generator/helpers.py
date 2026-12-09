@@ -26,7 +26,7 @@ from operator import or_
 from pathlib import PurePath
 from random import choices
 from time import gmtime, struct_time
-from typing import Annotated, Any, Final, ForwardRef, Literal, Protocol, get_args, runtime_checkable
+from typing import Annotated, Any, Final, ForwardRef, Literal, Protocol, TypeVar, get_args, runtime_checkable
 from uuid import UUID, uuid4
 
 from more_itertools import first, interleave, random_permutation, repeatfunc, roundrobin, take, unique_everseen
@@ -113,6 +113,17 @@ def random_signatures(nr_of_parameters_p: Predicate[int] = default_size_p) -> It
         return Signature([Parameter(name, Parameter.POSITIONAL_OR_KEYWORD) for name in unique_everseen(names)])
 
     yield from (to_signature(names) for names in valid_parameter_lists)
+
+
+def random_type_vars() -> Iterator[TypeVar]:
+    """Yield free, bound and constrained type variables."""
+    names = (random.choices(string.ascii_uppercase, k=random.randint(1, 3)) for _ in count())
+    makers: list[Callable[[str], TypeVar]] = [
+        TypeVar,
+        lambda name: TypeVar(name, bound=int),
+        lambda name: TypeVar(name, int, str),
+    ]
+    yield from (random.choice(makers)("".join(name)) for name in names)
 
 
 def random_parameters() -> Iterator[Parameter]:
@@ -540,7 +551,8 @@ _named_tuple_class_p: Final = fn_p(
 
 def random_named_tuple_instances(klass: Annotated[type, _named_tuple_class_p]) -> Iterator[tuple[Any, ...]]:
     from predicate import generate_true
-    from predicate.spec.exercise_helpers import annotation_to_predicate, class_hints
+    from predicate.spec.annotation_predicates import annotation_to_predicate
+    from predicate.spec.signatures import class_hints
 
     # Fields without an annotation (collections.namedtuple) accept any value
     hints = class_hints(klass)

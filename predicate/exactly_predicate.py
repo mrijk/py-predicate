@@ -17,7 +17,7 @@ class ExactlyPredicate[T](Predicate[T]):
     """Match exactly n instances of the given predicate."""
 
     n: int
-    predicate: Predicate[Any]
+    predicate: Predicate[T]
 
     def __call__(self, iterable: Iterable[Any], *, predicates: Sequence[Predicate[Any]], full_match: bool) -> bool:
         from predicate.match_predicate import match
@@ -50,6 +50,6 @@ class ExactlyPredicate[T](Predicate[T]):
         return reason(rest, predicates=predicates, full_match=full_match)
 
 
-def exactly_n(n: int, predicate: Predicate[Any]) -> Predicate[Any]:
+def exactly_n[T](n: int, predicate: Predicate[T]) -> ExactlyPredicate[T]:
     """Match exactly n instances of the given predicate."""
     return ExactlyPredicate(n=n, predicate=predicate)

@@ -93,7 +93,7 @@ _abc_builtins: Final[dict[Any, Any]] = {
 
 
 def _random_iterators(annotation: Any) -> Iterator[Iterator[Any]]:
-    from predicate.spec.exercise_helpers import annotation_to_predicate
+    from predicate.spec.annotation_predicates import annotation_to_predicate
 
     # A fresh iterator per value: an iterator can only be consumed once. Generator[T, ...] yields T too.
     item_type = first(get_args(annotation), Any)
@@ -102,7 +102,7 @@ def _random_iterators(annotation: Any) -> Iterator[Iterator[Any]]:
 
 
 def _random_async_iterators(annotation: Any) -> Iterator[AsyncIterator[Any]]:
-    from predicate.spec.exercise_helpers import annotation_to_predicate
+    from predicate.spec.annotation_predicates import annotation_to_predicate
 
     # AsyncIterable[T]: a fresh async generator over a generated list[T] per value, like _random_iterators (#315)
     item_type = first(get_args(annotation), Any)
@@ -116,7 +116,7 @@ async def _async_iterator[T](items: Sequence[T]) -> AsyncIterator[T]:
 
 
 def _random_awaitables(annotation: Any) -> Iterator[Awaitable[Any]]:
-    from predicate.spec.exercise_helpers import annotation_to_predicate
+    from predicate.spec.annotation_predicates import annotation_to_predicate
 
     # Awaitable[T]: something that gives a generated T when awaited (#315)
     values = generate_true(annotation_to_predicate(first(get_args(annotation), Any)))
@@ -142,7 +142,7 @@ class _Ready:
 
 
 def _random_returning_callables(return_type: Any) -> Iterator[Callable[..., Any]]:
-    from predicate.spec.exercise_helpers import annotation_to_predicate
+    from predicate.spec.annotation_predicates import annotation_to_predicate
 
     # Callable[[A], R]: a function returning a fresh R on each call (#296); it accepts any arguments
     return_p = annotation_to_predicate(return_type)
@@ -264,7 +264,7 @@ def _init_params(klass: Any) -> list[Parameter] | None:
         return None
     if _construct_depth >= _MAX_CONSTRUCT_DEPTH:
         return None
-    from predicate.spec.exercise_helpers import resolved_signature
+    from predicate.spec.signatures import resolved_signature
 
     try:
         # A class without its own __init__ has object's (self, /, *args, **kwargs): it's built without arguments
@@ -301,7 +301,7 @@ def _try_construct(klass: type, params: Sequence[Parameter]) -> Result[Any, str]
 
 
 def _construct(klass: type, params: Sequence[Parameter]) -> Any:
-    from predicate.spec.exercise_helpers import param_predicate
+    from predicate.spec.annotation_predicates import param_predicate
 
     global _construct_depth
     # Optional parameters are left out half the time, so the defaults are used too
@@ -328,7 +328,7 @@ def _random_predicates_of_type(klass: type[Predicate[Any]], kwargs: Mapping[str,
 
 
 def _type_arg_predicate(arg: Any) -> Predicate[Any]:
-    from predicate.spec.exercise_helpers import type_arg_predicate
+    from predicate.spec.annotation_predicates import type_arg_predicate
 
     # Same rules as the check: TypeVar -> its bound, None -> NoneType, NamedTuple -> namedtuple classes, ...
     return type_arg_predicate(arg)
@@ -349,7 +349,7 @@ def generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterato
         return
 
     if (builtin := _abc_builtins.get(klass)) and (args := get_args(annotation)):
-        from predicate.spec.exercise_helpers import annotation_to_predicate
+        from predicate.spec.annotation_predicates import annotation_to_predicate
 
         # Sequence[int] -> list[int] etc., so the generated items have the requested types
         yield from generate_true(annotation_to_predicate(builtin[args]))

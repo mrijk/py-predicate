@@ -7,7 +7,7 @@ import pytest
 from more_itertools import take
 
 from predicate.spec.exercise import exercise
-from predicate.spec.exercise_helpers import resolved_signature
+from predicate.spec.signatures import resolved_signature
 from predicate.spec.spec import UnresolvedAnnotationWarning
 from predicate.spec.type_checking import type_checking_namespace
 from spec.test_functions import sample_module

@@ -12,7 +12,7 @@ from predicate.spec.spec import EMPTY_SPEC, Spec
 
 
 def instrument(
-    spec_or_func: Spec | Callable[..., Any] = None,  # type: ignore[assignment]
+    spec_or_func: Spec | Callable[..., Any] | None = None,
     *,
     on_error: OnError = default_on_error,
 ) -> Callable[..., Any]:
