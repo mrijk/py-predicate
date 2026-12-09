@@ -12,7 +12,7 @@ from predicate.dict_of_predicate import DictOfPredicate
 from predicate.frozendict_of_predicate import FrozenDictOfPredicate
 from predicate.has_key_predicate import HasKeyPredicate
 from predicate.has_length_predicate import HasLengthPredicate
-from predicate.integrations.hypothesis.helpers import Recurse
+from predicate.integrations.hypothesis.helpers import Recurse, satisfying
 from predicate.items_predicate import ItemsPredicate
 from predicate.keys_predicate import KeysPredicate
 from predicate.negate import negate
@@ -30,13 +30,17 @@ def _lengths(length_p: Predicate[int], maximum: int = _MAX_LENGTH) -> SearchStra
     return st.sampled_from(range(maximum + 1)).filter(length_p)
 
 
+def _exactly[T](elements: SearchStrategy[T], n: int) -> SearchStrategy[list[T]]:
+    return st.lists(elements, min_size=n, max_size=n)
+
+
 def _of_size(n: int) -> dict[type, SearchStrategy[Sized]]:
     ints = st.integers()
     return {
         str: st.text(min_size=n, max_size=n),
         bytes: st.binary(min_size=n, max_size=n),
-        list: st.lists(ints, min_size=n, max_size=n),
-        tuple: st.lists(ints, min_size=n, max_size=n).map(tuple),
+        list: _exactly(ints, n),
+        tuple: _exactly(ints, n).map(tuple),
         set: st.sets(ints, min_size=n, max_size=n),
         frozenset: st.frozensets(ints, min_size=n, max_size=n),
         dict: st.dictionaries(ints, ints, min_size=n, max_size=n),
@@ -55,26 +59,34 @@ def from_sized_of(length_p: Predicate[int], klasses: Iterable[type]) -> SearchSt
 
 
 def from_sized(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Sized] | None:
+    return satisfying(_construct_sized(predicate, recurse), predicate)
+
+
+def _construct_sized(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Sized] | None:
     match predicate:
         case HasLengthPredicate(length_p):
-            return _lengths(length_p).flatmap(lambda n: st.lists(st.integers(), min_size=n, max_size=n))
+            return _lengths(length_p).flatmap(lambda n: _exactly(st.integers(), n))
         case CountPredicate(inner, length_p):
-            return _from_count(inner, length_p, recurse).filter(predicate)
+            return _from_count(inner, length_p, recurse)
         case HasKeyPredicate(key_p):
-            return recurse(key_p).flatmap(_dicts_with_key).filter(predicate)
+            return recurse(key_p).flatmap(_dicts_with_key)
         case _:
             return None
 
 
 def from_mapping_view(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Mapping[Any, Any]] | None:
     """Dicts built from what the inner predicate generates for their keys, values or items; verified afterwards."""
+    return satisfying(_construct_mapping_view(predicate, recurse), predicate)
+
+
+def _construct_mapping_view(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Mapping[Any, Any]] | None:
     match predicate:
         case KeysPredicate(inner):
-            return recurse(inner).flatmap(_dicts_with_keys).filter(predicate)
+            return recurse(inner).flatmap(_dicts_with_keys)
         case ValuesPredicate(inner):
-            return recurse(inner).flatmap(_dicts_with_values).filter(predicate)
+            return recurse(inner).flatmap(_dicts_with_values)
         case ItemsPredicate(inner):
-            return recurse(inner).map(_dict_of_pairs).filter(predicate)
+            return recurse(inner).map(_dict_of_pairs)
         case _:
             return None
 
@@ -102,7 +114,7 @@ def _from_count(inner: Predicate[Any], length_p: Predicate[int], recurse: Recurs
     """Return a shuffled list with n elements matching inner, for an n that satisfies length_p, plus other elements."""
     counts = _lengths(length_p, _MAX_COUNT)
     fillers = st.lists(recurse(negate(inner)), max_size=_MAX_COUNT)
-    matching = counts.flatmap(lambda n: st.lists(recurse(inner), min_size=n, max_size=n))
+    matching = counts.flatmap(lambda n: _exactly(recurse(inner), n))
     return st.tuples(matching, fillers).flatmap(lambda parts: st.permutations([*parts[0], *parts[1]]))
 
 

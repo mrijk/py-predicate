@@ -18,3 +18,11 @@ def sampled_from[T](values: Iterable[T]) -> SearchStrategy[T]:
     """
     ordered = sorted(values, key=repr)
     return st.sampled_from(ordered) if ordered else st.nothing()
+
+
+def satisfying[T](strategy: SearchStrategy[Any] | None, predicate: Predicate[T]) -> SearchStrategy[T] | None:
+    """Return the strategy filtered on the predicate, or None if there is no strategy.
+
+    Compare with `is None`, not truthiness: Hypothesis warns when a strategy is used as a bool.
+    """
+    return None if strategy is None else strategy.filter(predicate)

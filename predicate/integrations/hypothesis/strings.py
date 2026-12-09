@@ -8,6 +8,7 @@ from hypothesis.strategies import SearchStrategy
 
 from predicate.contains_predicate import ContainsPredicate
 from predicate.function_predicate import FnPredicate
+from predicate.integrations.hypothesis.helpers import satisfying
 from predicate.is_regex_predicate import IsRegexPredicate
 from predicate.predicate import Predicate
 from predicate.regex_predicate import RegexPredicate
@@ -43,7 +44,7 @@ def from_text(predicate: Predicate[Any]) -> SearchStrategy[str] | None:
             strategy = _from_fn(fn)
         case _:
             strategy = None
-    return None if strategy is None else strategy.filter(predicate)
+    return satisfying(strategy, predicate)
 
 
 def _from_fn(fn: Callable[..., object]) -> SearchStrategy[str] | None:

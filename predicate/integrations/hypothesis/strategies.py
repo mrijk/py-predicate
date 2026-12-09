@@ -222,7 +222,7 @@ def _from_specialised(predicate: Predicate[Any]) -> SearchStrategy[Any]:
     )
     strategies = (strategy for from_ in candidates if (strategy := from_(predicate)) is not None)
     found = first(strategies, None)
-    return found if found is not None else _from_type(predicate).filter(predicate)
+    return found if found is not None else _from_type(predicate)
 
 
 # ponytail: a fixed random pool, so no shrinking and it differs per run; only for predicates without a type
@@ -230,10 +230,11 @@ _POOL_SIZE = 20
 
 
 def _from_type(predicate: Predicate[Any]) -> SearchStrategy[Any]:
+    """Generate values of the predicate's type, and keep those that satisfy it."""
     try:
-        return st.from_type(predicate.klass)
+        return st.from_type(predicate.klass).filter(predicate)
     except NotImplementedError:
-        return _from_generator(predicate)
+        return _from_generator(predicate).filter(predicate)
 
 
 def _from_generator(predicate: Predicate[Any]) -> SearchStrategy[Any]:
@@ -259,4 +260,4 @@ def _from_not(predicate: NotPredicate[Any], inner: Predicate[Any]) -> SearchStra
             return from_predicate(AllPredicate(negate(q)))
         case _:
             negated = negate(inner)
-            return _from_type(predicate).filter(predicate) if negated == predicate else from_predicate(negated)
+            return _from_type(predicate) if negated == predicate else from_predicate(negated)

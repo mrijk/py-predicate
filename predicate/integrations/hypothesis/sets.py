@@ -10,7 +10,7 @@ from typing import Any
 from hypothesis import strategies as st
 from hypothesis.strategies import SearchStrategy
 
-from predicate.integrations.hypothesis.helpers import sampled_from
+from predicate.integrations.hypothesis.helpers import sampled_from, satisfying
 from predicate.predicate import Predicate
 from predicate.set_predicates import (
     EqualsSetPredicate,
@@ -26,8 +26,7 @@ from predicate.set_predicates import (
 
 def from_set[T](predicate: Predicate[T]) -> SearchStrategy[T] | None:
     """Return a strategy for a set predicate, or None if the predicate isn't one."""
-    strategy = _construct(predicate)
-    return None if strategy is None else strategy.filter(predicate)
+    return satisfying(_construct(predicate), predicate)
 
 
 def _construct(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:

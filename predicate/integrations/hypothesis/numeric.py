@@ -79,7 +79,8 @@ def _common_kind(constraints: Sequence[_Constraint]) -> str | None:
 
 
 def strategy(constraints: Sequence[_Constraint]) -> SearchStrategy[Any]:
-    kind = _common_kind(constraints)
+    if (kind := _common_kind(constraints)) is None:
+        return st.nothing()  # before tightening: bounds of different kinds can't even be compared with each other
     bounds = reduce(_tighten, constraints, {"lo": (None, False), "hi": (None, False)})
     (lo, lo_x), (hi, hi_x) = bounds["lo"], bounds["hi"]
     match kind:
@@ -95,7 +96,7 @@ def strategy(constraints: Sequence[_Constraint]) -> SearchStrategy[Any]:
         case "timedelta":
             return _stepped(st.timedeltas, timedelta.resolution, lo, lo_x, hi, hi_x)
         case _:
-            return st.nothing()
+            return st.nothing()  # not reached: every kind _common_kind returns is handled above
 
 
 def _empty(lo: Any, lo_x: bool, hi: Any, hi_x: bool) -> bool:

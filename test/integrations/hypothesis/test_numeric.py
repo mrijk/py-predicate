@@ -41,6 +41,8 @@ def test_from_predicate_satisfies_predicate(predicate):
         lt_p(date.min),
         gt_lt_p(Decimal(1), Decimal(1)),
         ge_p(date(2020, 1, 1)) & le_p(5),
+        ge_p(date(2020, 1, 1)) & ge_p(5),
+        le_p(date(2020, 1, 1)) & le_p(Decimal(1)),
         ge_p(date(2020, 1, 1)) & le_p(datetime(2021, 1, 1)),
     ],
 )
