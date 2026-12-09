@@ -5,7 +5,7 @@ Requires the optional dependency: pip install py-predicate[hypothesis]
 
 import math
 import sys
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Coroutine, Iterable, Iterator, Sequence
 from contextlib import suppress
 from functools import reduce
 from itertools import islice
@@ -59,7 +59,7 @@ from predicate.type_var_predicate import FreeTypeVarPredicate
 from predicate.xor_predicate import XorPredicate
 
 
-def from_predicate(predicate: Predicate[Any]) -> SearchStrategy[Any]:
+def from_predicate[T](predicate: Predicate[T]) -> SearchStrategy[T]:
     """Return a Hypothesis strategy that generates values satisfying the predicate.
 
     Numeric bounds are merged into a single native strategy; anything else is generated from the
@@ -77,7 +77,7 @@ def from_predicate(predicate: Predicate[Any]) -> SearchStrategy[Any]:
     return reduce(lambda strategy, p: strategy.filter(p), filters, base)
 
 
-def from_predicate_false(predicate: Predicate[Any]) -> SearchStrategy[Any]:
+def from_predicate_false[T](predicate: Predicate[T]) -> SearchStrategy[T]:
     """Return a Hypothesis strategy that generates values not satisfying the predicate."""
     return from_predicate(~predicate)
 
@@ -102,7 +102,7 @@ def _strategies(leaves: Sequence[Predicate[Any]]) -> Iterator[tuple[int, SearchS
 
 def given_predicate(
     *args: Predicate[Any], **kwargs: Predicate[Any]
-) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
+) -> Callable[[Callable[..., Coroutine[object, object, None] | None]], Callable[..., None]]:
     """Like hypothesis.given, but takes predicates instead of strategies."""
     return given(*(from_predicate(p) for p in args), **{k: from_predicate(p) for k, p in kwargs.items()})
 

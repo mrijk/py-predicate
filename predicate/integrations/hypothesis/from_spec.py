@@ -21,12 +21,12 @@ from predicate.spec.spec import Spec, SpecResult
 from predicate.spec.spec_checking import check_signature_against_spec
 
 
-def from_spec(f: Callable[..., Any], spec: Spec | None = None) -> SearchStrategy[dict[str, Any]]:
+def from_spec(f: Callable[..., object], spec: Spec | None = None) -> SearchStrategy[dict[str, Any]]:
     """Return a strategy of argument dicts ({parameter: value}) that satisfy the spec's arg predicates and pre."""
     return _arguments(unwrap(_resolve(f, spec)))
 
 
-def given_spec(f: Callable[..., Any], spec: Spec | None = None) -> Callable[[], None]:
+def given_spec(f: Callable[..., object], spec: Spec | None = None) -> Callable[[], None]:
     """Return a Hypothesis test that calls f with generated arguments and verifies the results against its spec.
 
     Checks the same things as exercise (ret, fn, fn_p and raises), but with Hypothesis' shrinking and replay:
