@@ -3,7 +3,22 @@ from typing import Annotated
 import pytest
 from pydantic import BaseModel, TypeAdapter
 
-from predicate import all_p, any_p, eq_p, ge_p, gt_p, in_p, is_even_p, le_p, lt_p, regex_p
+from predicate import (
+    all_p,
+    any_p,
+    eq_p,
+    ge_le_p,
+    ge_lt_p,
+    ge_p,
+    gt_le_p,
+    gt_lt_p,
+    gt_p,
+    in_p,
+    is_even_p,
+    le_p,
+    lt_p,
+    regex_p,
+)
 from predicate.integrations.pydantic import PredicateValidator, predicate_to_json_schema
 
 
@@ -23,6 +38,14 @@ from predicate.integrations.pydantic import PredicateValidator, predicate_to_jso
         (regex_p("a|b"), {"pattern": "^(?:a|b)"}),
         (all_p(ge_p(0)), {"items": {"minimum": 0}}),
         (any_p(ge_p(0)), {"contains": {"minimum": 0}}),
+        (ge_le_p(1, 5), {"minimum": 1, "maximum": 5}),
+        (ge_lt_p(1, 5), {"minimum": 1, "exclusiveMaximum": 5}),
+        (gt_le_p(1, 5), {"exclusiveMinimum": 1, "maximum": 5}),
+        (gt_lt_p(1, 5), {"exclusiveMinimum": 1, "exclusiveMaximum": 5}),
+        (ge_le_p("a", "z"), {}),
+        (ge_p("a"), {}),
+        (ge_p(True), {}),
+        (in_p(frozenset({"b", "c", "a"})), {"enum": ["a", "b", "c"]}),
         (eq_p(object()), {}),
         (is_even_p, {}),
         (ge_p(0) & is_even_p, {"minimum": 0}),

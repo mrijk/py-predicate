@@ -15,6 +15,7 @@ from predicate.lt_predicate import LtPredicate
 from predicate.not_predicate import NotPredicate
 from predicate.or_predicate import OrPredicate
 from predicate.predicate import Predicate
+from predicate.range_predicate import GeLePredicate, GeLtPredicate, GtLePredicate, GtLtPredicate, RangePredicate
 from predicate.regex_predicate import RegexPredicate
 
 _BOUNDS: dict[type, str] = {
@@ -23,6 +24,17 @@ _BOUNDS: dict[type, str] = {
     LePredicate: "maximum",
     LtPredicate: "exclusiveMaximum",
 }
+
+_RANGES: dict[type, tuple[str, str]] = {
+    GeLePredicate: ("minimum", "maximum"),
+    GeLtPredicate: ("minimum", "exclusiveMaximum"),
+    GtLePredicate: ("exclusiveMinimum", "maximum"),
+    GtLtPredicate: ("exclusiveMinimum", "exclusiveMaximum"),
+}
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
 
 
 def _jsonable(value: object) -> bool:
@@ -66,7 +78,12 @@ def _wrap(key: str) -> Callable[[Any], dict[str, Any] | None]:
 
 
 def _bound(p: Any) -> dict[str, Any] | None:
-    return {_BOUNDS[type(p)]: p.v} if _jsonable(p.v) else None
+    return {_BOUNDS[type(p)]: p.v} if _number(p.v) else None
+
+
+def _range(p: RangePredicate[Any]) -> dict[str, Any] | None:
+    lower, upper = _RANGES[type(p)]
+    return {lower: p.lower, upper: p.upper} if _number(p.lower) and _number(p.upper) else None
 
 
 def _eq(p: EqPredicate[Any]) -> dict[str, Any] | None:
@@ -76,7 +93,8 @@ def _eq(p: EqPredicate[Any]) -> dict[str, Any] | None:
 def _in(p: InPredicate[Any]) -> dict[str, Any] | None:
     if not isinstance(p.v, list | tuple | set | frozenset) or not _jsonable(list(p.v)):
         return None
-    return {"enum": list(p.v)}
+    # a set iterates in hash order, which varies per process for strings: sort for a stable schema
+    return {"enum": sorted(p.v, key=repr) if isinstance(p.v, set | frozenset) else list(p.v)}
 
 
 def _regex(p: RegexPredicate[Any]) -> dict[str, Any] | None:
@@ -86,6 +104,7 @@ def _regex(p: RegexPredicate[Any]) -> dict[str, Any] | None:
 
 _MAPPERS: dict[type, Callable[[Any], dict[str, Any] | None]] = {
     **dict.fromkeys(_BOUNDS, _bound),
+    **dict.fromkeys(_RANGES, _range),
     EqPredicate: _eq,
     InPredicate: _in,
     RegexPredicate: _regex,
