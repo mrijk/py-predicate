@@ -1,7 +1,13 @@
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from typing import Any
 
 from hypothesis import strategies as st
 from hypothesis.strategies import SearchStrategy
+
+from predicate.predicate import Predicate
+
+# from_predicate, passed down to the strategies that recurse into inner predicates (avoids a circular import)
+type Recurse = Callable[[Predicate[Any]], SearchStrategy[Any]]
 
 
 def sampled_from[T](values: Iterable[T]) -> SearchStrategy[T]:

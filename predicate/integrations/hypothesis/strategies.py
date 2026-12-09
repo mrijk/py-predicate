@@ -7,7 +7,7 @@ import math
 import sys
 from collections.abc import Callable, Coroutine, Iterable, Iterator, Sequence
 from contextlib import suppress
-from functools import reduce
+from functools import partial, reduce
 from itertools import islice
 from typing import Any
 
@@ -204,16 +204,22 @@ def _from_collection(predicate: Predicate[Any]) -> SearchStrategy[Any]:
         case TupleOfPredicate(predicates):
             return st.tuples(*(from_predicate(p) for p in predicates))
         case DictOfPredicate(pairs):
-            return from_dict_of(predicate, pairs)
+            return from_dict_of(predicate, pairs, from_predicate)
         case FrozenDictOfPredicate(pairs):
-            return from_frozendict_of(predicate, pairs)
+            return from_frozendict_of(predicate, pairs, from_predicate)
         case _:
             return _from_specialised(predicate)
 
 
 def _from_specialised(predicate: Predicate[Any]) -> SearchStrategy[Any]:
     """Strings, sets, recursion, lengths and keys have dedicated strategies; the rest is generated from its type."""
-    candidates = (from_text, from_set, from_recur, from_sized, from_mapping_view)
+    candidates = (
+        from_text,
+        from_set,
+        partial(from_recur, recurse=from_predicate),
+        partial(from_sized, recurse=from_predicate),
+        partial(from_mapping_view, recurse=from_predicate),
+    )
     strategies = (strategy for from_ in candidates if (strategy := from_(predicate)) is not None)
     found = first(strategies, None)
     return found if found is not None else _from_type(predicate).filter(predicate)

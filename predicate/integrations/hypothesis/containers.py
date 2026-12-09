@@ -12,19 +12,12 @@ from predicate.dict_of_predicate import DictOfPredicate
 from predicate.frozendict_of_predicate import FrozenDictOfPredicate
 from predicate.has_key_predicate import HasKeyPredicate
 from predicate.has_length_predicate import HasLengthPredicate
-from predicate.integrations.hypothesis.helpers import sampled_from
+from predicate.integrations.hypothesis.helpers import Recurse, sampled_from
 from predicate.items_predicate import ItemsPredicate
 from predicate.keys_predicate import KeysPredicate
 from predicate.negate import negate
 from predicate.predicate import Predicate
 from predicate.values_predicate import ValuesPredicate
-
-
-def _from_predicate(predicate: Predicate[Any]) -> SearchStrategy[Any]:
-    from predicate.integrations.hypothesis.strategies import from_predicate  # circular import
-
-    return from_predicate(predicate)
-
 
 # ponytail: longer lengths aren't generated, raise it if a has_length_p needs them
 _MAX_LENGTH = 100
@@ -61,27 +54,27 @@ def from_sized_of(length_p: Predicate[int], klasses: Iterable[type]) -> SearchSt
     return _lengths(length_p).flatmap(lambda n: st.one_of(*(_of_size(n)[klass] for klass in wanted)))
 
 
-def from_sized(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
+def from_sized(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Any] | None:
     match predicate:
         case HasLengthPredicate(length_p):
             return _lengths(length_p).flatmap(lambda n: st.lists(st.integers(), min_size=n, max_size=n))
         case CountPredicate(inner, length_p):
-            return _from_count(inner, length_p).filter(predicate)
+            return _from_count(inner, length_p, recurse).filter(predicate)
         case HasKeyPredicate(key_p):
-            return _from_predicate(key_p).flatmap(_dicts_with_key).filter(predicate)
+            return recurse(key_p).flatmap(_dicts_with_key).filter(predicate)
         case _:
             return None
 
 
-def from_mapping_view(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
+def from_mapping_view(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Any] | None:
     """Dicts built from what the inner predicate generates for their keys, values or items; verified afterwards."""
     match predicate:
         case KeysPredicate(inner):
-            return _from_predicate(inner).flatmap(_dicts_with_keys).filter(predicate)
+            return recurse(inner).flatmap(_dicts_with_keys).filter(predicate)
         case ValuesPredicate(inner):
-            return _from_predicate(inner).flatmap(_dicts_with_values).filter(predicate)
+            return recurse(inner).flatmap(_dicts_with_values).filter(predicate)
         case ItemsPredicate(inner):
-            return _from_predicate(inner).map(_dict_of_pairs).filter(predicate)
+            return recurse(inner).map(_dict_of_pairs).filter(predicate)
         case _:
             return None
 
@@ -105,11 +98,11 @@ def _dict_of_pairs(items: Any) -> dict[Hashable, Any]:
 _MAX_COUNT = 10
 
 
-def _from_count(inner: Predicate[Any], length_p: Predicate[int]) -> SearchStrategy[list[Any]]:
+def _from_count(inner: Predicate[Any], length_p: Predicate[int], recurse: Recurse) -> SearchStrategy[list[Any]]:
     """Return a shuffled list with n elements matching inner, for an n that satisfies length_p, plus other elements."""
     counts = sampled_from(range(_MAX_COUNT + 1)).filter(length_p)
-    fillers = st.lists(_from_predicate(negate(inner)), max_size=_MAX_COUNT)
-    matching = counts.flatmap(lambda n: st.lists(_from_predicate(inner), min_size=n, max_size=n))
+    fillers = st.lists(recurse(negate(inner)), max_size=_MAX_COUNT)
+    matching = counts.flatmap(lambda n: st.lists(recurse(inner), min_size=n, max_size=n))
     return st.tuples(matching, fillers).flatmap(lambda parts: st.permutations([*parts[0], *parts[1]]))
 
 
@@ -124,17 +117,17 @@ def _with_key[K, V](extra: Mapping[K, V], key: K, value: V) -> dict[K, V]:
 
 
 def from_dict_of(
-    predicate: DictOfPredicate, pairs: Sequence[tuple[Predicate[Any], Predicate[Any]]]
+    predicate: DictOfPredicate, pairs: Sequence[tuple[Predicate[Any], Predicate[Any]]], recurse: Recurse
 ) -> SearchStrategy[Any]:
     """Merge one small dict per (key, value) pair; the filter drops empty dicts and key/value clashes."""
-    parts = [st.dictionaries(_from_predicate(key_p), _from_predicate(value_p)) for key_p, value_p in pairs]
+    parts = [st.dictionaries(recurse(key_p), recurse(value_p)) for key_p, value_p in pairs]
     return st.tuples(*parts).map(lambda ds: {k: v for d in ds for k, v in d.items()}).filter(predicate)
 
 
 def from_frozendict_of(
-    predicate: FrozenDictOfPredicate, pairs: Sequence[tuple[Predicate[Any], Predicate[Any]]]
+    predicate: FrozenDictOfPredicate, pairs: Sequence[tuple[Predicate[Any], Predicate[Any]]], recurse: Recurse
 ) -> SearchStrategy[Any]:
     # frozendict is only a builtin from Python 3.15; before that is_frozendict_p is never true
     if (frozendict := getattr(builtins, "frozendict", None)) is None:
         return st.nothing()
-    return from_dict_of(predicate.dict_of_predicate, pairs).map(frozendict).filter(predicate)
+    return from_dict_of(predicate.dict_of_predicate, pairs, recurse).map(frozendict).filter(predicate)

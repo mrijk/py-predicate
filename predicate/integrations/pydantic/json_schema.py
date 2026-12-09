@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -97,7 +98,13 @@ def _in(p: InPredicate[Any]) -> dict[str, Any] | None:
     return {"enum": sorted(p.v, key=repr) if isinstance(p.v, set | frozenset) else list(p.v)}
 
 
+_INLINE_FLAGS = re.compile(r"\(\?[aiLmsux-]+[:)]")
+
+
 def _regex(p: RegexPredicate[Any]) -> dict[str, Any] | None:
+    # IGNORECASE, DOTALL, ... and inline flags like (?i) or (?i:...) have no JSON Schema equivalent: leave it out
+    if p.regex.flags & ~re.UNICODE or _INLINE_FLAGS.search(p.regex.pattern):
+        return None
     # regex_p uses re.match (anchored at the start), JSON Schema pattern is a search
     return {"pattern": f"^(?:{p.regex.pattern})"}
 
