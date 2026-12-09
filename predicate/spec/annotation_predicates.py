@@ -192,7 +192,7 @@ _typed_dicts_in_progress: set[type] = set()
 def _typed_dict_keys(klass: type, hints: Mapping[str, Any]) -> tuple[set[str], set[str]]:
     # Under `from __future__ import annotations` the class can't see NotRequired[...] in its string annotations, so
     # __required_keys__ lists those keys as required; read Required / NotRequired from the resolved hints instead
-    optional = set(klass.__optional_keys__)  # type: ignore[attr-defined]
+    optional = set(getattr(klass, "__optional_keys__", frozenset()))
     optional |= {key for key, hint in hints.items() if get_origin(hint) is NotRequired}
     optional -= {key for key, hint in hints.items() if get_origin(hint) is Required}
     return set(hints) - optional, optional

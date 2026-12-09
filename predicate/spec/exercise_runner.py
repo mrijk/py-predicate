@@ -44,11 +44,11 @@ def call_args(sig: Signature, value: Mapping[str, Any]) -> tuple[list[Any], dict
     return args, kwargs
 
 
-def _generate_with_pre_condition[T](
+def _generate_with_pre_condition[T: Mapping[str, Any]](
     candidates: Iterable[T], *, pre: Callable[..., bool], n: int
 ) -> Result[list[T], InvalidSpecError]:
     max_attempts = 100 * n
-    filtered_candidates = (value for value in islice(candidates, max_attempts) if pre(**value))  # type: ignore[arg-type]
+    filtered_candidates = (value for value in islice(candidates, max_attempts) if pre(**value))
     values = take(n, filtered_candidates)
     if len(values) < n:
         return Error(InvalidSpecError(f"Could not generate values satisfying pre after {max_attempts} attempts"))
