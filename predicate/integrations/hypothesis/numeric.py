@@ -85,7 +85,7 @@ def strategy(constraints: Sequence[_Constraint]) -> SearchStrategy[Any]:
     match kind:
         case "number":
             is_int = all(isinstance(bound, int) for bound in (lo, hi) if bound is not None)
-            return _integers(lo, lo_x, hi, hi_x) if is_int else _floats(lo, lo_x, hi, hi_x)
+            return _stepped(st.integers, 1, lo, lo_x, hi, hi_x) if is_int else _floats(lo, lo_x, hi, hi_x)
         case "decimal":
             return _decimals(lo, lo_x, hi, hi_x)
         case "date":
@@ -98,23 +98,23 @@ def strategy(constraints: Sequence[_Constraint]) -> SearchStrategy[Any]:
             return st.nothing()
 
 
-def _integers(lo: Any, lo_x: bool, hi: Any, hi_x: bool) -> SearchStrategy[Any]:
-    lo = None if lo is None else lo + lo_x
-    hi = None if hi is None else hi - hi_x
-    empty = lo is not None and hi is not None and lo > hi
-    return st.nothing() if empty else st.integers(min_value=lo, max_value=hi)
+def _empty(lo: Any, lo_x: bool, hi: Any, hi_x: bool) -> bool:
+    """Return whether no value lies between two bounds, either of which can be missing or exclusive."""
+    return lo is not None and hi is not None and (lo > hi or (lo == hi and (lo_x or hi_x)))
 
 
 def _floats(lo: Any, lo_x: bool, hi: Any, hi_x: bool) -> SearchStrategy[Any]:
-    empty = lo is not None and hi is not None and (lo > hi or (lo == hi and (lo_x or hi_x)))
-    return st.nothing() if empty else st.floats(lo, hi, exclude_min=lo_x, exclude_max=hi_x, allow_nan=False)
+    return (
+        st.nothing()
+        if _empty(lo, lo_x, hi, hi_x)
+        else st.floats(lo, hi, exclude_min=lo_x, exclude_max=hi_x, allow_nan=False)
+    )
 
 
 def _decimals(lo: Any, lo_x: bool, hi: Any, hi_x: bool) -> SearchStrategy[Any]:
     lo = None if lo is None else Decimal(lo)
     hi = None if hi is None else Decimal(hi)
-    empty = lo is not None and hi is not None and (lo > hi or (lo == hi and (lo_x or hi_x)))
-    if empty:
+    if _empty(lo, lo_x, hi, hi_x):
         return st.nothing()
     decimals = st.decimals(lo, hi, allow_nan=False, allow_infinity=False)
     # no exclusive bounds in hypothesis; the filter only drops the one excluded value
@@ -122,9 +122,9 @@ def _decimals(lo: Any, lo_x: bool, hi: Any, hi_x: bool) -> SearchStrategy[Any]:
 
 
 def _stepped(
-    builder: Callable[..., SearchStrategy[Any]], resolution: timedelta, lo: Any, lo_x: bool, hi: Any, hi_x: bool
+    builder: Callable[..., SearchStrategy[Any]], resolution: timedelta | int, lo: Any, lo_x: bool, hi: Any, hi_x: bool
 ) -> SearchStrategy[Any]:
-    """Dates, datetimes and time spans have a smallest step, so an exclusive bound is an inclusive one a step further."""
+    """Integers, dates and time spans have a smallest step: an exclusive bound is an inclusive one a step further."""
     try:
         lo = lo + resolution if lo is not None and lo_x else lo
         hi = hi - resolution if hi is not None and hi_x else hi

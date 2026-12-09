@@ -45,6 +45,7 @@ from predicate.integrations.pydantic import PredicateValidator, predicate_to_jso
         (in_p({1}), {"enum": [1]}),
         (ge_p(0) & lt_p(100), {"minimum": 0, "exclusiveMaximum": 100}),
         (ge_p(0) & ge_p(5), {"allOf": [{"minimum": 0}, {"minimum": 5}]}),
+        (ge_p(0) & ge_p(0), {"minimum": 0}),
         (lt_p(0) | gt_p(10), {"anyOf": [{"exclusiveMaximum": 0}, {"exclusiveMinimum": 10}]}),
         (~eq_p(3), {"not": {"const": 3}}),
         (regex_p("a|b"), {"pattern": "^(?:a|b)"}),

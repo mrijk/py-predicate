@@ -57,8 +57,9 @@ def _jsonable(value: object) -> bool:
     return True
 
 
-def _merge(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
-    if left.keys() & right.keys():
+def merge_schemas(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
+    """Combine two schemas; keywords that both set to different values go under allOf instead of overwriting."""
+    if any(left[key] != right[key] for key in left.keys() & right.keys()):
         return {"allOf": [left, right]}  # ponytail: no bound tightening, allOf is valid and simple
     return left | right
 
@@ -67,18 +68,18 @@ def _and(p: AndPredicate[Any]) -> dict[str, Any] | None:
     left, right = _schema(p.left), _schema(p.right)
     if left is None or right is None:
         return left or right  # an unmapped side only makes the schema looser, which is safe
-    return _merge(left, right)
+    return merge_schemas(left, right)
 
 
-def _or(p: OrPredicate[Any]) -> dict[str, Any] | None:
-    left, right = _schema(p.left), _schema(p.right)
-    # a dropped side would make anyOf too strict, so drop the whole thing
-    return None if left is None or right is None else {"anyOf": [left, right]}
+def _either(key: str) -> Callable[[Any], dict[str, Any] | None]:
+    """Return a mapper for a predicate with a left and right side that become a list under key (anyOf, oneOf)."""
 
+    def either(p: Any) -> dict[str, Any] | None:
+        left, right = _schema(p.left), _schema(p.right)
+        # a dropped side would make the schema too strict, so drop the whole thing
+        return None if left is None or right is None else {key: [left, right]}
 
-def _not(p: NotPredicate[Any]) -> dict[str, Any] | None:
-    inner = _schema(p.predicate)
-    return None if inner is None else {"not": inner}
+    return either
 
 
 def _wrap(key: str) -> Callable[[Any], dict[str, Any] | None]:
@@ -122,12 +123,6 @@ def _regex(p: RegexPredicate[Any]) -> dict[str, Any] | None:
 
 def _ne(p: NePredicate[Any]) -> dict[str, Any] | None:
     return {"not": {"const": p.v}} if _jsonable(p.v) else None
-
-
-def _xor(p: XorPredicate[Any]) -> dict[str, Any] | None:
-    left, right = _schema(p.left), _schema(p.right)
-    # oneOf: exactly one matches. A dropped side would make it too strict, so drop the whole thing
-    return None if left is None or right is None else {"oneOf": [left, right]}
 
 
 _TYPES: dict[type, str] = {
@@ -207,10 +202,10 @@ _MAPPERS: dict[type, Callable[[Any], dict[str, Any] | None]] = {
     InPredicate: _in,
     RegexPredicate: _regex,
     AndPredicate: _and,
-    OrPredicate: _or,
-    NotPredicate: _not,
+    OrPredicate: _either("anyOf"),
+    NotPredicate: _wrap("not"),
     NePredicate: _ne,
-    XorPredicate: _xor,
+    XorPredicate: _either("oneOf"),  # exactly one matches
     IsInstancePredicate: _instance,
     HasLengthPredicate: _length,
     ListOfPredicate: _list_of,

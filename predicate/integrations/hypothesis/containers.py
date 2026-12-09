@@ -12,7 +12,7 @@ from predicate.dict_of_predicate import DictOfPredicate
 from predicate.frozendict_of_predicate import FrozenDictOfPredicate
 from predicate.has_key_predicate import HasKeyPredicate
 from predicate.has_length_predicate import HasLengthPredicate
-from predicate.integrations.hypothesis.helpers import Recurse, sampled_from
+from predicate.integrations.hypothesis.helpers import Recurse
 from predicate.items_predicate import ItemsPredicate
 from predicate.keys_predicate import KeysPredicate
 from predicate.negate import negate
@@ -25,9 +25,9 @@ _MAX_LENGTH = 100
 _scalars: SearchStrategy[int | str | None] = st.integers() | st.text() | st.none()
 
 
-def _lengths(length_p: Predicate[int]) -> SearchStrategy[int]:
+def _lengths(length_p: Predicate[int], maximum: int = _MAX_LENGTH) -> SearchStrategy[int]:
     # sampled_from checks the whole range for a filter, so even a narrow length_p can't fail a health check
-    return st.sampled_from(range(_MAX_LENGTH + 1)).filter(length_p)
+    return st.sampled_from(range(maximum + 1)).filter(length_p)
 
 
 def _of_size(n: int) -> dict[type, SearchStrategy[Sized]]:
@@ -100,7 +100,7 @@ _MAX_COUNT = 10
 
 def _from_count(inner: Predicate[Any], length_p: Predicate[int], recurse: Recurse) -> SearchStrategy[list[Any]]:
     """Return a shuffled list with n elements matching inner, for an n that satisfies length_p, plus other elements."""
-    counts = sampled_from(range(_MAX_COUNT + 1)).filter(length_p)
+    counts = _lengths(length_p, _MAX_COUNT)
     fillers = st.lists(recurse(negate(inner)), max_size=_MAX_COUNT)
     matching = counts.flatmap(lambda n: st.lists(recurse(inner), min_size=n, max_size=n))
     return st.tuples(matching, fillers).flatmap(lambda parts: st.permutations([*parts[0], *parts[1]]))
