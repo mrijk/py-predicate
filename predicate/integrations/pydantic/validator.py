@@ -37,4 +37,7 @@ class PredicateValidator:
     def __get_pydantic_json_schema__(
         self, schema: core_schema.CoreSchema, handler: GetJsonSchemaHandler
     ) -> JsonSchemaValue:
-        return handler(schema) | predicate_to_json_schema(self.predicate)
+        base, extra = handler(schema), predicate_to_json_schema(self.predicate)
+        # `|` would let the predicate overwrite pydantic's own keyword (items, type, ...): combine those with allOf
+        clash = any(base[key] != extra[key] for key in base.keys() & extra.keys())
+        return {"allOf": [base, extra]} if clash else base | extra
