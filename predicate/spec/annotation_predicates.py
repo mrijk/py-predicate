@@ -35,7 +35,9 @@ from typing import (
 
 from more_itertools import first, first_true
 
-from predicate import all_p, always_false_p, always_true_p, is_instance_p
+from predicate.all_predicate import all_p
+from predicate.always_false_predicate import always_false_p
+from predicate.always_true_predicate import always_true_p
 from predicate.dict_of_predicate import is_dict_of_p
 from predicate.eq_predicate import eq_p
 from predicate.frozendict_of_predicate import is_frozendict_of_p
@@ -44,7 +46,7 @@ from predicate.function_predicate import fn_p
 from predicate.generator.helpers import random_named_tuple_classes, random_typed_dict_classes
 from predicate.has_length_predicate import is_empty_p
 from predicate.in_predicate import in_p
-from predicate.is_instance_predicate import is_dict_p, is_str_p, is_tuple_p
+from predicate.is_instance_predicate import is_dict_p, is_instance_p, is_str_p, is_tuple_p
 from predicate.is_named_tuple_predicate import is_named_tuple_class
 from predicate.is_none_predicate import is_none_p
 from predicate.is_predicate_of_p import is_predicate_of_p

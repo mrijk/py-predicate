@@ -6,6 +6,7 @@ from predicate.helpers import callable_name
 from predicate.predicate import Explanation, Predicate
 from predicate.result import Error
 from predicate.spec.spec import Spec
+from predicate.spec.spec_checking import check_signature_against_spec
 
 
 @dataclass
@@ -19,8 +20,6 @@ class IsValidSpecPredicate(Predicate[Spec]):
         return self._failure(spec) is None
 
     def _failure(self, spec: Spec) -> str | None:
-        from predicate.spec.spec_checking import check_signature_against_spec
-
         match check_signature_against_spec(self.function, spec):
             case Error(error):
                 return str(error)

@@ -3,7 +3,8 @@ from functools import partial
 from inspect import Parameter
 from typing import Any, Protocol, TypeVar, get_origin
 
-from predicate import always_true_p, is_instance_p
+from predicate.always_true_predicate import always_true_p
+from predicate.is_instance_predicate import is_instance_p
 from predicate.predicate import Predicate
 from predicate.result import Ok, Result
 from predicate.spec.annotation_predicates import exercise_param_predicate

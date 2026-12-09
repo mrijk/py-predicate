@@ -10,6 +10,7 @@ from more_itertools import first, first_true, only, side_effect
 
 from predicate.explain import explain
 from predicate.helpers import callable_name
+from predicate.is_async_predicate import is_async_p
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result
 from predicate.result import unwrap as unwrap_result
@@ -257,8 +258,6 @@ def _wrap_sync(
 def _make_wrapper(
     func: Callable[..., Any], before: _Before, on_exception: _OnException, after: _After
 ) -> Callable[..., Any]:
-    from predicate import is_async_p
-
     wrap = _wrap_async if is_async_p(func) else _wrap_sync
     return wrap(func, before, on_exception, after)
 

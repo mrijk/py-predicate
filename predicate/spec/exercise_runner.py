@@ -8,10 +8,12 @@ from typing import Annotated, Any, Final, get_args
 
 from more_itertools import take
 
-from predicate import all_p, always_true_p, generate_true
+from predicate.all_predicate import all_p
+from predicate.always_true_predicate import always_true_p
 from predicate.dict_of_predicate import is_dict_of_p
 from predicate.explain import explain
 from predicate.ge_predicate import ge_p
+from predicate.generator.generate_true import generate_true
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.annotation_predicates import annotation_to_predicate
