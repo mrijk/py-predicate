@@ -1,7 +1,7 @@
 """Strategies for lengths, counts, keys, values, items and dicts: the predicates over sized and mapping values."""
 
 import builtins
-from collections.abc import Hashable, Iterable, Mapping, Sequence
+from collections.abc import Hashable, Iterable, Mapping, Sequence, Sized
 from typing import Any
 
 from hypothesis import strategies as st
@@ -30,7 +30,7 @@ def _lengths(length_p: Predicate[int]) -> SearchStrategy[int]:
     return st.sampled_from(range(_MAX_LENGTH + 1)).filter(length_p)
 
 
-def _of_size(n: int) -> dict[type, SearchStrategy[Any]]:
+def _of_size(n: int) -> dict[type, SearchStrategy[Sized]]:
     ints = st.integers()
     return {
         str: st.text(min_size=n, max_size=n),
@@ -43,7 +43,7 @@ def _of_size(n: int) -> dict[type, SearchStrategy[Any]]:
     }
 
 
-def from_sized_of(length_p: Predicate[int], klasses: Iterable[type]) -> SearchStrategy[Any] | None:
+def from_sized_of(length_p: Predicate[int], klasses: Iterable[type]) -> SearchStrategy[Sized] | None:
     """Return a strategy of sized builtin values (str, list, dict, ...) whose length satisfies length_p.
 
     Returns None if none of klasses is one of them; other types are skipped, so the caller still filters on the type.
@@ -54,7 +54,7 @@ def from_sized_of(length_p: Predicate[int], klasses: Iterable[type]) -> SearchSt
     return _lengths(length_p).flatmap(lambda n: st.one_of(*(_of_size(n)[klass] for klass in wanted)))
 
 
-def from_sized(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Any] | None:
+def from_sized(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Sized] | None:
     match predicate:
         case HasLengthPredicate(length_p):
             return _lengths(length_p).flatmap(lambda n: st.lists(st.integers(), min_size=n, max_size=n))
@@ -66,7 +66,7 @@ def from_sized(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[An
             return None
 
 
-def from_mapping_view(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Any] | None:
+def from_mapping_view(predicate: Predicate[Any], recurse: Recurse) -> SearchStrategy[Mapping[Any, Any]] | None:
     """Dicts built from what the inner predicate generates for their keys, values or items; verified afterwards."""
     match predicate:
         case KeysPredicate(inner):
@@ -118,7 +118,7 @@ def _with_key[K, V](extra: Mapping[K, V], key: K, value: V) -> dict[K, V]:
 
 def from_dict_of(
     predicate: DictOfPredicate, pairs: Sequence[tuple[Predicate[Any], Predicate[Any]]], recurse: Recurse
-) -> SearchStrategy[Any]:
+) -> SearchStrategy[Mapping[Any, Any]]:
     """Merge one small dict per (key, value) pair; the filter drops empty dicts and key/value clashes."""
     parts = [st.dictionaries(recurse(key_p), recurse(value_p)) for key_p, value_p in pairs]
     return st.tuples(*parts).map(lambda ds: {k: v for d in ds for k, v in d.items()}).filter(predicate)
@@ -126,7 +126,7 @@ def from_dict_of(
 
 def from_frozendict_of(
     predicate: FrozenDictOfPredicate, pairs: Sequence[tuple[Predicate[Any], Predicate[Any]]], recurse: Recurse
-) -> SearchStrategy[Any]:
+) -> SearchStrategy[Mapping[Any, Any]]:
     # frozendict is only a builtin from Python 3.15; before that is_frozendict_p is never true
     if (frozendict := getattr(builtins, "frozendict", None)) is None:
         return st.nothing()
