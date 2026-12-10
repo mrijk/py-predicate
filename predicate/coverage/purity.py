@@ -57,15 +57,33 @@ def _excluded(file: Path, patterns: tuple[str, ...] | list[str]) -> bool:
 
 
 def _package_name(file: Path) -> tuple[Path, str] | None:
-    """Return (root directory, dotted module name) if file lives in a package, otherwise None."""
-    packages: list[str] = []
-    directory = file.resolve().parent
-    while (directory / "__init__.py").exists():
-        packages.insert(0, directory.name)
-        directory = directory.parent
-    if not packages:
+    """Return (root directory, dotted module name) if file lives in a package, otherwise None.
+
+    Directories without an __init__.py (namespace packages) between the file and a package belong to its name:
+    foobar/api/api_v1/endpoints/address.py is foobar.api.api_v1.endpoints.address when api_v1 has no __init__.py.
+    """
+    if (found := _dotted(file.resolve().parent)) is None:
         return None
-    return directory, ".".join(packages if file.stem == "__init__" else [*packages, file.stem])
+    root, parts = found
+    return root, ".".join(parts if file.stem == "__init__" else (*parts, file.stem))
+
+
+type _Dotted = tuple[Path, tuple[str, ...]]  # the root directory, and the parts of a dotted name below it
+
+
+def _dotted(directory: Path) -> _Dotted | None:
+    """Return the root and dotted name of a directory in a package: a package itself, or a namespace one below it."""
+    parent = directory.parent
+    if (directory / "__init__.py").exists():
+        # a package continues the name of the package it is in; without one, it is where the name starts
+        root, parts = (_dotted(parent) if (parent / "__init__.py").exists() else None) or (parent, ())
+        return root, (*parts, directory.name)
+    if directory == parent:
+        return None  # the root of the file system, and no package on the way
+    if (above := _dotted(parent)) is None:
+        return None
+    root, parts = above
+    return root, (*parts, directory.name)
 
 
 def load_module(file: Path) -> Result[ModuleType, BaseException]:
