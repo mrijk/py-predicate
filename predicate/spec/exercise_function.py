@@ -15,15 +15,17 @@ def get_spec_from_function_annotation(f: Callable[..., Any]) -> SpecResult:
     return spec_from_signature(resolved_signature(f), callable_name(f), exercise_param_predicate)
 
 
+def _resolve_function_spec(f: Callable[..., Any], spec: Spec | None) -> SpecResult:
+    return resolve_spec(f, spec, partial(get_spec_from_function_annotation, f))
+
+
 def exercise_function(
     f: Callable[..., Any], spec: Spec | None, n: int
 ) -> Result[Iterator[ExerciseItem], InvalidSpecError]:
-    derive = partial(get_spec_from_function_annotation, f)
-    return resolve_spec(f, spec, derive).and_then(lambda s: Ok(run_exercise(f, f, s, n)))
+    return _resolve_function_spec(f, spec).and_then(lambda s: Ok(run_exercise(f, f, s, n)))
 
 
 def async_exercise_function(
     f: Callable[..., Any], spec: Spec | None, n: int
 ) -> Result[AsyncIterator[ExerciseItem], InvalidSpecError]:
-    derive = partial(get_spec_from_function_annotation, f)
-    return resolve_spec(f, spec, derive).and_then(lambda s: Ok(async_run_exercise(f, f, s, n)))
+    return _resolve_function_spec(f, spec).and_then(lambda s: Ok(async_run_exercise(f, f, s, n)))
