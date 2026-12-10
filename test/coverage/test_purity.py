@@ -1,11 +1,12 @@
 import json
+import sys
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
 from predicate.coverage.__main__ import app
-from predicate.coverage.purity import analyze, count_flaky, summarize, summarize_exercise
+from predicate.coverage.purity import _package_name, analyze, count_flaky, summarize, summarize_exercise
 
 SOURCE = """
 import random
@@ -333,3 +334,59 @@ def test_cli_by_package(tmp_path):
 
     lines = result.output.splitlines()
     assert lines.index(f"  {tmp_path / 'a'}: 1/2 pure") < lines.index(f"  {tmp_path / 'b'}: 1/1 pure")
+
+
+@pytest.mark.parametrize(
+    "files, target, expected",
+    [
+        (["pkg/__init__.py", "pkg/mod.py"], "pkg/mod.py", "pkg.mod"),
+        (["pkg/__init__.py", "pkg/sub/__init__.py", "pkg/sub/mod.py"], "pkg/sub/mod.py", "pkg.sub.mod"),
+        (["pkg/__init__.py"], "pkg/__init__.py", "pkg"),
+        (["pkg/__init__.py", "pkg/ns/mod.py"], "pkg/ns/mod.py", "pkg.ns.mod"),
+        (["pkg/__init__.py", "pkg/ns/inner/mod.py"], "pkg/ns/inner/mod.py", "pkg.ns.inner.mod"),
+        (["pkg/__init__.py", "pkg/a/b/__init__.py", "pkg/a/b/mod.py"], "pkg/a/b/mod.py", "b.mod"),
+        (["script.py"], "script.py", None),
+        (["dir/script.py"], "dir/script.py", None),
+    ],
+    ids=[
+        "module",
+        "subpackage",
+        "init",
+        "namespace",
+        "nested namespace",
+        "package below a namespace",
+        "script",
+        "script in a directory",
+    ],
+)
+def test_package_name(tmp_path, files, target, expected):
+    for name in files:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("")
+
+    found = _package_name(tmp_path / target)
+
+    if expected is None:
+        assert found is None
+    else:
+        root, name = found
+        assert name == expected
+        # the root is what has to be on sys.path for the dotted name to import
+        assert root == (tmp_path / "pkg" / "a" if expected == "b.mod" else tmp_path).resolve()
+
+
+def test_analyze_module_in_a_namespace_package(tmp_path, monkeypatch):
+    # api_v1 and endpoints have no __init__.py, like ipam/api/api_v1/endpoints: the module is still ipam.api.....
+    monkeypatch.setattr(sys, "path", list(sys.path))  # analyze puts the package root on sys.path: undo that afterwards
+    package = tmp_path / "nspkg_for_purity_test"
+    (package / "api_v1" / "endpoints").mkdir(parents=True)
+    (package / "__init__.py").write_text("")
+    (package / "helpers.py").write_text("def double(x):\n    return x * 2\n")
+    (package / "api_v1" / "endpoints" / "address.py").write_text(
+        "from nspkg_for_purity_test.helpers import double\n\n\ndef quadruple(x):\n    return double(double(x))\n"
+    )
+
+    modules = analyze(package / "api_v1")
+
+    assert "error" not in modules[0]
+    assert [f["name"] for f in modules[0]["functions"]] == ["quadruple"]

@@ -5,7 +5,7 @@ from pydantic import GetCoreSchemaHandler, GetJsonSchemaHandler
 from pydantic.json_schema import JsonSchemaValue
 from pydantic_core import PydanticCustomError, core_schema
 
-from predicate.integrations.pydantic.json_schema import predicate_to_json_schema
+from predicate.integrations.pydantic.json_schema import merge_schemas, predicate_to_json_schema
 from predicate.predicate import Predicate
 
 
@@ -37,4 +37,5 @@ class PredicateValidator:
     def __get_pydantic_json_schema__(
         self, schema: core_schema.CoreSchema, handler: GetJsonSchemaHandler
     ) -> JsonSchemaValue:
-        return handler(schema) | predicate_to_json_schema(self.predicate)
+        # `|` would let the predicate overwrite pydantic's own keyword (items, type, ...)
+        return merge_schemas(handler(schema), predicate_to_json_schema(self.predicate))

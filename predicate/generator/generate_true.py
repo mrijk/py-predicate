@@ -845,16 +845,21 @@ def generate_is_instance_p(predicate: IsInstancePredicate[Any], **kwargs: Any) -
     yield from random_first_from_iterables(*generators)
 
 
+_NO_ANNOTATION: Final = object()
+
+
 def _annotation(predicate: Predicate[Any]) -> Any:
-    return first(generate_true(predicate))
+    return first(generate_true(predicate), _NO_ANNOTATION)
 
 
 @generate_true.register(IsCallablePredicate)
 def generate_is_callable_p(predicate: IsCallablePredicate[Any]) -> Iterator[Any]:
-    arg_names = [f"arg{i}" for i in range(len(predicate.params))]
+    *params, return_type = (_annotation(p) for p in (*predicate.params, predicate.return_type))
+    if any(annotation is _NO_ANNOTATION for annotation in (*params, return_type)):
+        return  # a parameter or return predicate that nothing satisfies: no callable can satisfy this one either
+    arg_names = [f"arg{i}" for i in range(len(params))]
     fn = generate_lambda(arg_names)
-    fn.__annotations__ = dict(zip(arg_names, map(_annotation, predicate.params), strict=True))
-    fn.__annotations__["return"] = _annotation(predicate.return_type)
+    fn.__annotations__ = dict(zip(arg_names, params, strict=True)) | {"return": return_type}
     while True:
         yield fn
 

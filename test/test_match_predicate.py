@@ -174,12 +174,118 @@ def test_match_repeat():
     assert not predicate([])
 
     expected = {
-        "reason": {"reason": "Expected between 1 and 3 matches of predicate `is_int_p`", "result": False},
+        "reason": {"reason": "Expected between 1 and 3 matches of predicate `is_int_p`, found 0", "result": False},
         "result": False,
     }
     assert explain(predicate, []) == expected
 
     assert repr(predicate) == "match_p(repeat(1, 3, is_int_p))"
+
+
+@pytest.mark.parametrize(
+    "predicate, items, expected",
+    [
+        (match_p(repeat(1, 3, is_int_p)), ["a"], "Expected between 1 and 3 matches of predicate `is_int_p`, found 0"),
+        (
+            match_p(repeat(2, 3, is_int_p)),
+            [1, "a"],
+            "Expected between 2 and 3 matches of predicate `is_int_p`, found 1",
+        ),
+        (match_p(repeat(2, 3, is_int_p)), [1], "Expected between 2 and 3 matches of predicate `is_int_p`, found 1"),
+        # enough repetitions: the failure is in what follows, explained for the most repetitions (2 here)
+        (match_p(repeat(1, 2, is_int_p), is_str_p), [1, 2, 3], "3 is not an instance of type str"),
+        (match_p(repeat(1, 2, is_int_p), is_str_p), [1, 2], "Iterable has no item left to match against is_str_p"),
+    ],
+)
+def test_match_repeat_explains_how_many_matched(predicate, items, expected):
+    assert not predicate(items)
+
+    assert explain(predicate, items)["reason"]["reason"] == expected
+
+
+@pytest.mark.parametrize("make", [list, tuple, iter])
+def test_repeat_of_any_iterable(make):
+    # every attempt reads all of the items, so an iterator must not be drained by the first one
+    one_to_three = repeat(1, 3, is_int_p)
+
+    assert one_to_three(make([1, 2]), predicates=[], full_match=True)
+    assert not one_to_three(make([]), predicates=[], full_match=True)
+
+
+@pytest.mark.parametrize("predicate", [exactly_n(2, is_int_p), repeat(1, 2, is_int_p)], ids=["exactly", "repeat"])
+def test_full_match_needs_the_whole_iterable(predicate):
+    assert match_p(predicate)([1, 2, 3])
+    assert not match_p(predicate, full_match=True)([1, 2, 3])
+    assert match_p(predicate, full_match=True)([1, 2])
+
+    expected = "Iterable has more items than predicates to match"
+    assert explain(match_p(predicate, full_match=True), [1, 2, 3])["reason"]["reason"] == expected
+
+
+def two_items_then_fail():
+    yield from (1, 2)
+    raise AssertionError("read more items than needed")
+
+
+@pytest.mark.parametrize("predicate", [exactly_n(2, is_int_p), repeat(1, 2, is_int_p)], ids=["exactly", "repeat"])
+def test_only_the_needed_items_are_read_when_nothing_follows(predicate):
+    # a partial match with nothing after it only looks at the first n items: the generator must not be asked for more
+    assert match_p(predicate)(two_items_then_fail())
+
+
+@pytest.mark.parametrize("predicate", [exactly_n(2, is_int_p), repeat(1, 2, is_int_p)], ids=["exactly", "repeat"])
+@pytest.mark.parametrize("full_match", [False, True])
+def test_iterator_with_predicates_after(predicate, full_match):
+    # what follows reads the rest more than once, so the rest must not be a one-shot iterator
+    assert match_p(predicate, is_str_p, full_match=full_match)(iter([1, 2, "a"]))
+    assert not match_p(predicate, is_str_p, full_match=full_match)(iter([1, 2, 3]))
+
+
+@pytest.mark.parametrize(
+    "make, args",
+    [(exactly_n, (-1, is_int_p)), (repeat, (-1, 2, is_int_p)), (repeat, (3, 1, is_int_p))],
+    ids=["exactly negative", "repeat negative", "repeat m > n"],
+)
+def test_counts_that_cannot_match_are_rejected(make, args):
+    with pytest.raises(ValueError, match="needs"):
+        make(*args)
+
+
+@pytest.mark.parametrize("make", [list, iter])
+def test_star_of_nothing(make):
+    # an empty iterator is truthy, so it must not be mistaken for a non-empty input
+    assert match_p(star(is_int_p))(make([]))
+    assert match_p(star(is_int_p))(make([1, 2]))
+
+
+def test_star_of_a_long_iterable():
+    # beyond the recursion limit: star must not recurse once per item
+    assert match_p(star(is_int_p))(list(range(5000)))
+    assert match_p(star(is_int_p), is_str_p)([*range(5000), "a"])
+
+
+@pytest.mark.parametrize(
+    "predicates, items, expected",
+    [
+        ((star(is_int_p), star(is_str_p)), [], True),
+        ((star(is_int_p), optional(is_str_p)), [], True),
+        ((plus(is_int_p), star(is_str_p)), [1], True),
+        ((optional(is_int_p), star(is_str_p)), [], True),
+        # an optional that matches nothing still has to leave an item for what follows
+        ((optional(is_int_p), is_str_p), [], False),
+        ((optional(is_int_p), is_str_p), ["a"], True),
+        ((optional(is_int_p), is_str_p), [1, "a"], True),
+        ((star(is_int_p), is_str_p), [], False),
+    ],
+)
+def test_patterns_that_can_match_nothing(predicates, items, expected):
+    assert match_p(*predicates)(items) == expected
+
+
+def test_optional_explains_a_missing_item_for_what_follows():
+    predicate = match_p(optional(is_int_p), is_str_p)
+
+    assert explain(predicate, [])["reason"]["reason"] == "Iterable has no item left to match against is_str_p"
 
 
 def test_match_repeat_and_exactly():

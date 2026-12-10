@@ -10,7 +10,7 @@ from typing import Any
 from hypothesis import strategies as st
 from hypothesis.strategies import SearchStrategy
 
-from predicate.integrations.hypothesis.helpers import sampled_from
+from predicate.integrations.hypothesis.helpers import sampled_from, satisfying
 from predicate.predicate import Predicate
 from predicate.set_predicates import (
     EqualsSetPredicate,
@@ -24,33 +24,31 @@ from predicate.set_predicates import (
 )
 
 
-def from_set(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
+def from_set[T](predicate: Predicate[T]) -> SearchStrategy[T] | None:
     """Return a strategy for a set predicate, or None if the predicate isn't one."""
-    strategy: SearchStrategy[Any]
+    return satisfying(_construct(predicate), predicate)
+
+
+def _construct(predicate: Predicate[Any]) -> SearchStrategy[Any] | None:
     match predicate:
         case IsSubsetPredicate(v):
-            strategy = _subsets(v)
+            return _subsets(v)
         case IsRealSubsetPredicate(v):
-            strategy = _subsets(v) if v else st.nothing()
+            return _subsets(v) if v else st.nothing()
         case IsSupersetPredicate(v):
-            strategy = _supersets(v, min_extra=0)
+            return _supersets(v, min_extra=0)
         case IsRealSupersetPredicate(v):
-            strategy = _supersets(v, min_extra=1)
+            return _supersets(v, min_extra=1)
         case IntersectsPredicate(v):
-            strategy = _intersecting(v) if v else st.nothing()
+            return _intersecting(v) if v else st.nothing()
         case EqualsSetPredicate(v):
-            strategy = st.just(v).map(set)
+            return st.just(v).map(set)
         case MultisetSubsetPredicate(v):
-            strategy = _sub_multisets(v)
+            return _sub_multisets(v)
         case IsPartitionOfPredicate(v):
-            strategy = _partitions(v)
+            return _partitions(v)
         case _:
             return None
-    return _satisfying(strategy, predicate)
-
-
-def _satisfying[T](strategy: SearchStrategy[T], predicate: Predicate[Any]) -> SearchStrategy[T]:
-    return strategy.filter(predicate)
 
 
 def _subsets[T](v: AbstractSet[T]) -> SearchStrategy[set[T]]:

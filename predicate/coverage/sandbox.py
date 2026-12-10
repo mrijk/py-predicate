@@ -127,8 +127,9 @@ def _exercise(fn: Callable[..., Any], calls: int) -> dict[str, Any]:
 
 def _load(file: str, name: str) -> Callable[..., Any]:
     from predicate.coverage.purity import load_module
+    from predicate.result import unwrap
 
-    return getattr(load_module(Path(file)), name)  # type: ignore[no-any-return]
+    return getattr(unwrap(load_module(Path(file))), name)  # type: ignore[no-any-return]
 
 
 def _worker(file: str, name: str, calls: int, allow_import_side_effects: bool) -> None:

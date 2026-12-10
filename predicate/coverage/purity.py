@@ -1,7 +1,7 @@
 import importlib.util
 import inspect
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from fnmatch import fnmatch
@@ -14,6 +14,7 @@ from more_itertools import takewhile_inclusive
 from predicate.coverage.sandbox import exercise_sandboxed
 from predicate.ge_predicate import ge_p
 from predicate.is_pure_predicate import find_impurity
+from predicate.result import Error, Ok, Result
 
 
 class ExerciseResult(TypedDict, total=False):
@@ -56,18 +57,44 @@ def _excluded(file: Path, patterns: tuple[str, ...] | list[str]) -> bool:
 
 
 def _package_name(file: Path) -> tuple[Path, str] | None:
-    """Return (root directory, dotted module name) if file lives in a package, otherwise None."""
-    packages: list[str] = []
-    directory = file.resolve().parent
-    while (directory / "__init__.py").exists():
-        packages.insert(0, directory.name)
-        directory = directory.parent
-    if not packages:
+    """Return (root directory, dotted module name) if file lives in a package, otherwise None.
+
+    Directories without an __init__.py (namespace packages) between the file and a package belong to its name:
+    foobar/api/api_v1/endpoints/address.py is foobar.api.api_v1.endpoints.address when api_v1 has no __init__.py.
+    """
+    if (found := _dotted(file.resolve().parent)) is None:
         return None
-    return directory, ".".join(packages if file.stem == "__init__" else [*packages, file.stem])
+    root, parts = found
+    return root, ".".join(parts if file.stem == "__init__" else (*parts, file.stem))
 
 
-def load_module(file: Path) -> ModuleType:
+type _Dotted = tuple[Path, tuple[str, ...]]  # the root directory, and the parts of a dotted name below it
+
+
+def _dotted(directory: Path) -> _Dotted | None:
+    """Return the root and dotted name of a directory in a package: a package itself, or a namespace one below it."""
+    parent = directory.parent
+    if (directory / "__init__.py").exists():
+        # a package continues the name of the package it is in; without one, it is where the name starts
+        root, parts = (_dotted(parent) if (parent / "__init__.py").exists() else None) or (parent, ())
+        return root, (*parts, directory.name)
+    if directory == parent:
+        return None  # the root of the file system, and no package on the way
+    if (above := _dotted(parent)) is None:
+        return None
+    root, parts = above
+    return root, (*parts, directory.name)
+
+
+def load_module(file: Path) -> Result[ModuleType, BaseException]:
+    """Import the file; the error is whatever the import raised, since importing user code can fail in any way."""
+    try:
+        return Ok(_import(file))
+    except BaseException as e:  # noqa: BLE001
+        return Error(e)
+
+
+def _import(file: Path) -> ModuleType:
     if (package := _package_name(file)) is not None:  # imported by name, so relative imports work
         root, name = package
         if str(root) not in sys.path:
@@ -106,12 +133,12 @@ def _function_entry(name: str, fn: FunctionType) -> FunctionInfo:
 
 
 def _analyze_file(file: Path) -> ModuleInfo:
-    try:
-        module = load_module(file)
-    except BaseException as e:  # noqa: BLE001 - importing user code can fail in any way
-        return ModuleInfo(path=str(file), file_name=file.name, error=f"{type(e).__name__}: {e}", functions=[])
-    functions = [_function_entry(name, fn) for name, fn in _public_functions(module)]
-    return ModuleInfo(path=str(file), file_name=file.name, functions=sorted(functions, key=lambda f: f["line"]))
+    match load_module(file):
+        case Error(e):
+            return ModuleInfo(path=str(file), file_name=file.name, error=f"{type(e).__name__}: {e}", functions=[])
+        case Ok(module):
+            functions = [_function_entry(name, fn) for name, fn in _public_functions(module)]
+            return ModuleInfo(path=str(file), file_name=file.name, functions=sorted(functions, key=lambda f: f["line"]))
 
 
 def _exercise_repeated(
@@ -214,9 +241,8 @@ def exercisable_percentage(modules: Sequence[ModuleInfo]) -> float:
 
 def by_package(modules: Sequence[ModuleInfo]) -> dict[str, dict[str, int]]:
     """Pure and total public functions per directory, the ones with the most impure functions first."""
-    packages: dict[str, dict[str, int]] = {}
+    functions: defaultdict[str, list[FunctionInfo]] = defaultdict(list)
     for m in modules:
-        counts = packages.setdefault(str(Path(m["path"]).parent), {"total": 0, "pure": 0})
-        counts["total"] += len(m["functions"])
-        counts["pure"] += sum(f["pure"] for f in m["functions"])
-    return dict(sorted(packages.items(), key=lambda item: (item[1]["pure"] - item[1]["total"], item[0])))
+        functions[str(Path(m["path"]).parent)].extend(m["functions"])
+    counts = {package: {"total": len(fns), "pure": sum(f["pure"] for f in fns)} for package, fns in functions.items()}
+    return dict(sorted(counts.items(), key=lambda item: (item[1]["pure"] - item[1]["total"], item[0])))

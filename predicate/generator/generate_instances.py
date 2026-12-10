@@ -3,6 +3,7 @@ import gc
 import inspect
 import random
 import re
+from collections import Counter
 from collections.abc import (
     AsyncGenerator,
     AsyncIterable,
@@ -27,7 +28,7 @@ from inspect import Parameter
 from itertools import chain
 from operator import or_
 from pathlib import PurePath
-from types import NoneType, UnionType
+from types import GenericAlias, NoneType, UnionType
 from typing import (
     Any,
     Final,
@@ -39,6 +40,7 @@ from typing import (
     SupportsIndex,
     SupportsInt,
     SupportsRound,
+    TypeVar,
     cast,
     get_args,
     get_origin,
@@ -67,6 +69,9 @@ from predicate.implements_protocol_predicate import ImplementsProtocolPredicate
 from predicate.is_named_tuple_predicate import is_named_tuple_class
 from predicate.predicate import ConstrainedT, Predicate, SupportsComparison
 from predicate.result import Error, Ok, Result
+from predicate.spec.annotation_predicates import annotation_to_predicate, param_predicate, type_arg_predicate
+from predicate.spec.signatures import resolved_signature
+from predicate.spec.type_vars import substitute_type_vars
 
 _supports_protocols: Final = (
     SupportsAbs,
@@ -79,7 +84,7 @@ _supports_protocols: Final = (
 )
 
 
-_abc_builtins: Final[dict[Any, Any]] = {
+_abc_builtins: Final[dict[type, type[Collection[Any]]]] = {
     Collection: list,
     Iterable: list,  # only generated: checking items would consume an iterator argument (#372)
     Sequence: list,
@@ -92,48 +97,48 @@ _abc_builtins: Final[dict[Any, Any]] = {
 }
 
 
-def _random_iterators(annotation: Any) -> Iterator[Iterator[Any]]:
-    from predicate.spec.annotation_predicates import annotation_to_predicate
-
-    # A fresh iterator per value: an iterator can only be consumed once. Generator[T, ...] yields T too.
-    item_type = first(get_args(annotation), Any)
-    lists = generate_true(annotation_to_predicate(list[item_type]))  # type: ignore[valid-type]
-    yield from ((item for item in items) for items in lists)
+def _generate(annotation: Any) -> Iterator[Any]:
+    yield from generate_true(annotation_to_predicate(annotation))
 
 
-def _random_async_iterators(annotation: Any) -> Iterator[AsyncIterator[Any]]:
-    from predicate.spec.annotation_predicates import annotation_to_predicate
-
-    # AsyncIterable[T]: a fresh async generator over a generated list[T] per value, like _random_iterators (#315)
-    item_type = first(get_args(annotation), Any)
-    lists = generate_true(annotation_to_predicate(list[item_type]))  # type: ignore[valid-type]
-    yield from (_async_iterator(items) for items in lists)
+def _item_type(annotation: Any) -> Any:
+    return first(get_args(annotation), Any)
 
 
-async def _async_iterator[T](items: Sequence[T]) -> AsyncIterator[T]:
+def _random_wrapped[T](annotation: Any, wrap: Callable[[list[Any]], T]) -> Iterator[T]:
+    """Return a fresh wrapper per generated list of the annotation's item type: Iterator[int] wraps a list[int].
+
+    A new one each time, because an iterator can only be consumed once.
+    """
+    return map(wrap, _generate(GenericAlias(list, (_item_type(annotation),))))
+
+
+def _generator_over[T](items: Iterable[T]) -> Iterator[T]:
+    # A real generator, not iter(items): Generator[T, ...] yields T too and must be satisfied
+    yield from items
+
+
+async def _async_iterator[T](items: Iterable[T]) -> AsyncIterator[T]:
     for item in items:
         yield item
 
 
 def _random_awaitables(annotation: Any) -> Iterator[Awaitable[Any]]:
-    from predicate.spec.annotation_predicates import annotation_to_predicate
-
     # Awaitable[T]: something that gives a generated T when awaited (#315)
-    values = generate_true(annotation_to_predicate(first(get_args(annotation), Any)))
-    yield from (_Ready(value) for value in values)
+    yield from (_Ready(value) for value in _generate(_item_type(annotation)))
 
 
-class _Ready:
+class _Ready[T]:
     """An awaitable that resolves to its value at once.
 
     Not a coroutine: an unused coroutine warns 'coroutine was never awaited' when it's garbage collected, and exercise
     generates values it never uses. This one can also be awaited more than once.
     """
 
-    def __init__(self, value: Any) -> None:
+    def __init__(self, value: T) -> None:
         self.value = value
 
-    def __await__(self) -> Generator[Any, None, Any]:
+    def __await__(self) -> Generator[Any, None, T]:
         return self.value
         yield  # makes __await__ a generator, as await requires
 
@@ -142,8 +147,6 @@ class _Ready:
 
 
 def _random_returning_callables(return_type: Any) -> Iterator[Callable[..., Any]]:
-    from predicate.spec.annotation_predicates import annotation_to_predicate
-
     # Callable[[A], R]: a function returning a fresh R on each call (#296); it accepts any arguments
     return_p = annotation_to_predicate(return_type)
     while True:
@@ -177,14 +180,19 @@ def _random_classes_with_metaclass(metaclass: type) -> Iterator[type]:
         yield random.choice(candidates)
 
 
+def _is_subclass(klass: Any, base: type) -> bool:
+    """Return whether klass is a class that derives from base; unlike issubclass, anything else is just False."""
+    return isinstance(klass, type) and issubclass(klass, base)
+
+
 def _typed_generator(klass: Any, annotation: Any) -> Iterator[Any] | None:
     """Return a generator for callables, metaclasses, async types and unions, or None."""
     if klass is Callable and (args := get_args(annotation)) and args[-1] is not Any:
         return _random_returning_callables(args[-1])
-    if isinstance(klass, type) and issubclass(klass, type) and klass is not type:
+    if _is_subclass(klass, type) and klass is not type:
         return _random_classes_with_metaclass(klass)
     if klass in (AsyncIterable, AsyncIterator, AsyncGenerator):
-        return _random_async_iterators(annotation)
+        return _random_wrapped(annotation, _async_iterator)  # a fresh async generator per list (#315)
     if klass is Awaitable:
         return _random_awaitables(annotation)
     if klass is UnionType:
@@ -206,9 +214,9 @@ def _family_generator(klass: Any, annotation: Any) -> Iterator[Any] | None:
     """Return a generator for a whole family of types (enums, paths, Supports* protocols, patterns, ...), or None."""
     if (values := _typed_generator(klass, annotation)) is not None:
         return values
-    if isinstance(klass, type) and issubclass(klass, Enum):
+    if _is_subclass(klass, Enum):
         return random_enum_members(klass)
-    if isinstance(klass, type) and issubclass(klass, PurePath):
+    if _is_subclass(klass, PurePath):
         return random_paths(klass)
     if klass in _supports_protocols:
         return random_supports(klass)
@@ -216,7 +224,7 @@ def _family_generator(klass: Any, annotation: Any) -> Iterator[Any] | None:
         return random_patterns(first(get_args(annotation), str))
     if is_named_tuple_class(klass):
         return random_named_tuple_instances(klass)
-    if isinstance(klass, type) and issubclass(klass, ast.AST):
+    if _is_subclass(klass, ast.AST):
         return random_ast_nodes(klass)
     return None
 
@@ -234,14 +242,33 @@ def _protocol_instances(protocol: Any) -> Iterator[Any]:
     return (implementation() for implementation in implementations)
 
 
-def _constructed_instances(klass: Any) -> Iterator[Any]:
-    """Return instances of a class built from its fully annotated __init__ (#305); the last resort for a class."""
+def _constructed_instances(klass: Any, args: Sequence[Any] = ()) -> Iterator[Any]:
+    """Return instances of a class built from its fully annotated __init__ (#305); the last resort for a class.
+
+    The args are the type arguments of a generic class, as in Box[int]: they take the place of its type parameters.
+    """
     if _is_protocol_class(klass):
         return _protocol_instances(klass)
-    candidates = [(c, params) for c in _constructible_classes(klass) if (params := _init_params(c)) is not None]
+    bindings = _type_var_bindings(klass, args)
+    candidates = [
+        # the arguments belong to klass itself, not to the subclasses that stand in for an abstract one
+        (c, _bind(params, bindings) if c is klass else params)
+        for c in _constructible_classes(klass)
+        if (params := _init_params(c)) is not None
+    ]
     if not candidates:
         raise ValueError(f"No generator found for {klass}")
     return _random_constructed(klass, candidates)
+
+
+def _type_var_bindings(klass: Any, args: Sequence[Any]) -> dict[TypeVar, Any]:
+    """Return the type arguments by the type parameter they fill in: for Box[int], T of Box is bound to int."""
+    parameters = getattr(klass, "__parameters__", ())
+    return {parameter: arg for parameter, arg in zip(parameters, args, strict=False) if isinstance(parameter, TypeVar)}
+
+
+def _bind(params: list[Parameter], bindings: Mapping[TypeVar, Any]) -> list[Parameter]:
+    return [param.replace(annotation=substitute_type_vars(param.annotation, bindings)) for param in params]
 
 
 def _constructible_classes(klass: Any) -> list[Any]:
@@ -264,8 +291,6 @@ def _init_params(klass: Any) -> list[Parameter] | None:
         return None
     if _construct_depth >= _MAX_CONSTRUCT_DEPTH:
         return None
-    from predicate.spec.signatures import resolved_signature
-
     try:
         # A class without its own __init__ has object's (self, /, *args, **kwargs): it's built without arguments
         init_signature = resolved_signature(klass.__init__)  # type: ignore[misc]
@@ -288,7 +313,7 @@ def _random_constructed(klass: type, candidates: Sequence[tuple[type, list[Param
                 yield value
             case Error(error):
                 errors.append(error)
-    most_common = max(set(errors), key=errors.count)
+    most_common = Counter(errors).most_common(1)[0][0]  # a tie goes to the first error, not to the set order
     what = "its constructor keeps" if [c for c, _ in candidates] == [klass] else "its subclasses keep"
     raise ValueError(f"No generator found for {klass}: {what} raising ({most_common})")
 
@@ -301,8 +326,6 @@ def _try_construct(klass: type, params: Sequence[Parameter]) -> Result[Any, str]
 
 
 def _construct(klass: type, params: Sequence[Parameter]) -> Any:
-    from predicate.spec.annotation_predicates import param_predicate
-
     global _construct_depth
     # Optional parameters are left out half the time, so the defaults are used too
     chosen = [param for param in params if param.default is Parameter.empty or random.random() < 0.5]
@@ -327,15 +350,8 @@ def _random_predicates_of_type(klass: type[Predicate[Any]], kwargs: Mapping[str,
     return generate_predicate(klass, **generator_kwargs)
 
 
-def _type_arg_predicate(arg: Any) -> Predicate[Any]:
-    from predicate.spec.annotation_predicates import type_arg_predicate
-
-    # Same rules as the check: TypeVar -> its bound, None -> NoneType, NamedTuple -> namedtuple classes, ...
-    return type_arg_predicate(arg)
-
-
 def _is_protocol_class(klass: Any) -> bool:
-    return isinstance(klass, type) and issubclass(klass, Protocol) and klass is not Protocol
+    return _is_subclass(klass, Protocol) and klass is not Protocol
 
 
 def generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterator[Any]:
@@ -345,14 +361,12 @@ def generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterato
     type_registry = get_type_registry()
 
     if klass in (Iterator, Generator):
-        yield from _random_iterators(annotation)
+        yield from _random_wrapped(annotation, _generator_over)
         return
 
     if (builtin := _abc_builtins.get(klass)) and (args := get_args(annotation)):
-        from predicate.spec.annotation_predicates import annotation_to_predicate
-
         # Sequence[int] -> list[int] etc., so the generated items have the requested types
-        yield from generate_true(annotation_to_predicate(builtin[args]))
+        yield from _generate(GenericAlias(builtin, args))
         return
 
     if (family_values := _family_generator(klass, annotation)) is not None:
@@ -365,7 +379,8 @@ def generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterato
 
     if klass is type:
         # For type[X] yield X and its subclasses, for plain type any class
-        yield from generate_true(_type_arg_predicate(first(get_args(annotation), object)))
+        # Same rules as the check: TypeVar -> its bound, None -> NoneType, NamedTuple -> namedtuple classes, ...
+        yield from generate_true(type_arg_predicate(first(get_args(annotation), object)))
         return
 
     if klass in (ConstrainedT, SupportsComparison):
@@ -373,8 +388,8 @@ def generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterato
         yield from random_first_from_iterables(*iterables)
         return
 
-    if isinstance(klass, type) and issubclass(klass, Predicate):
+    if _is_subclass(klass, Predicate):
         yield from _random_predicates_of_type(klass, kwargs)
         return
 
-    yield from _constructed_instances(klass)
+    yield from _constructed_instances(klass, get_args(annotation))
