@@ -14,6 +14,7 @@ from predicate import (
     set_instrumentation,
 )
 from predicate.result import unwrap
+from predicate.spec.exercise import exercise
 from predicate.spec.instrument import instrument, instrument_module
 from predicate.spec.instrument_function import _enabled_from_environment, enrich_spec
 from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError
@@ -782,3 +783,10 @@ def test_instrument_protocol_without_runtime_checkable():
     assert shutdown(File()) == "closed"
     with pytest.raises(SpecViolationError):
         shutdown(3)
+
+
+@pytest.mark.parametrize("f", [instrument_function, instrument])
+def test_instrumenting_functions_can_be_exercised(f):
+    # They give a function back for a callable object too, so they mustn't promise their argument's own type (F -> F):
+    # exercise checks a type variable's binding (#258) and reported instrument_function for it
+    assert len(list(exercise(f, n=5))) == 5

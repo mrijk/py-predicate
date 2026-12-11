@@ -262,9 +262,12 @@ def _make_wrapper(
     return wrap(func, before, on_exception, after)
 
 
-def instrument_function[F: Callable[..., Any]](func: F, spec: Spec, on_error: OnError = default_on_error) -> F:
-    # The wrapper is built with functools.wraps, so it has func's signature; a type checker can't see that
-    return cast(F, _instrument_function(func, spec, on_error))
+def instrument_function[**P, R](
+    func: Callable[P, R], spec: Spec, on_error: OnError = default_on_error
+) -> Callable[P, R]:
+    # The wrapper is built with functools.wraps, so it takes and returns what func does; a type checker can't see that.
+    # It is always a function, also for a callable object, so this promises the parameters and result, not func's type.
+    return cast(Callable[P, R], _instrument_function(func, spec, on_error))
 
 
 def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError) -> Callable[..., Any]:
