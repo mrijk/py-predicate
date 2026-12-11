@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796888281101,
+  "lastUpdate": 1797004073780,
   "repoUrl": "https://github.com/mrijk/py-predicate",
   "entries": {
     "Benchmark": [
@@ -47846,6 +47846,275 @@ window.BENCHMARK_DATA = {
             "unit": "iter/sec",
             "range": "stddev: 0.0000039520358007645445",
             "extra": "mean: 84.3594641953135 usec\nrounds: 4343"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "maurits.rijk@gmail.com",
+            "name": "Maurits",
+            "username": "mrijk"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "51319c99c5bf5153750ebd6e3d771451d7487d02",
+          "message": "Merge pull request #498 from mrijk/refactor/spec-cleanups\n\nSpec cleanups, recursive alias fix, is_tuple_of_p type check, typed instrument",
+          "timestamp": "2026-12-11T16:46:57+01:00",
+          "tree_id": "51beea982a0a08eec6ea8ca640d677d221e6ad06",
+          "url": "https://github.com/mrijk/py-predicate/commit/51319c99c5bf5153750ebd6e3d771451d7487d02"
+        },
+        "date": 1797004072875,
+        "tool": "pytest",
+        "benches": [
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_eq",
+            "value": 10903386.866376862,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6735776276239834e-8",
+            "extra": "mean: 91.71462154422251 nsec\nrounds: 105653"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_range",
+            "value": 9269804.237344913,
+            "unit": "iter/sec",
+            "range": "stddev: 1.6138534722613955e-8",
+            "extra": "mean: 107.87714329190874 nsec\nrounds: 92022"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_and_chain",
+            "value": 2324509.005007398,
+            "unit": "iter/sec",
+            "range": "stddev: 4.912065691728329e-8",
+            "extra": "mean: 430.19837645103786 nsec\nrounds: 112562"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_or_chain",
+            "value": 1673652.9966658794,
+            "unit": "iter/sec",
+            "range": "stddev: 5.481520503399719e-8",
+            "extra": "mean: 597.4954198941607 nsec\nrounds: 82116"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_not",
+            "value": 5902499.943528319,
+            "unit": "iter/sec",
+            "range": "stddev: 1.2892346630185796e-8",
+            "extra": "mean: 169.4197390203164 nsec\nrounds: 58357"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_in",
+            "value": 10232384.173798438,
+            "unit": "iter/sec",
+            "range": "stddev: 9.279480343312662e-9",
+            "extra": "mean: 97.72893423613343 nsec\nrounds: 99553"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_all_list",
+            "value": 159099.16227494445,
+            "unit": "iter/sec",
+            "range": "stddev: 7.278288533312891e-7",
+            "extra": "mean: 6.28538821764421 usec\nrounds: 98571"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_any_list",
+            "value": 91330.86629557941,
+            "unit": "iter/sec",
+            "range": "stddev: 9.18803482710947e-7",
+            "extra": "mean: 10.949200862320101 usec\nrounds: 69580"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_is_list_of",
+            "value": 86580.18332597919,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000010860951738689908",
+            "extra": "mean: 11.549987093870483 usec\nrounds: 53308"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_regex",
+            "value": 1994899.9553759065,
+            "unit": "iter/sec",
+            "range": "stddev: 1.8637690664375524e-7",
+            "extra": "mean: 501.2782707750206 nsec\nrounds: 123732"
+          },
+          {
+            "name": "benchmarks/test_eval_bench.py::test_eval_nested_and_or",
+            "value": 1638238.0949023196,
+            "unit": "iter/sec",
+            "range": "stddev: 5.583100132072562e-8",
+            "extra": "mean: 610.4118828097604 nsec\nrounds: 80587"
+          },
+          {
+            "name": "benchmarks/test_generator_bench.py::test_generate_true_eq",
+            "value": 543638.1474410815,
+            "unit": "iter/sec",
+            "range": "stddev: 3.3321939276352363e-7",
+            "extra": "mean: 1.8394588472259081 usec\nrounds: 45161"
+          },
+          {
+            "name": "benchmarks/test_generator_bench.py::test_generate_true_range",
+            "value": 82636.03495443301,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000011552831791785243",
+            "extra": "mean: 12.101258253150917 usec\nrounds: 21204"
+          },
+          {
+            "name": "benchmarks/test_generator_bench.py::test_generate_true_ge",
+            "value": 84831.682626215,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000013712943986697165",
+            "extra": "mean: 11.788048628083871 usec\nrounds: 36008"
+          },
+          {
+            "name": "benchmarks/test_generator_bench.py::test_generate_true_and",
+            "value": 10143.390794428751,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000005503320397574448",
+            "extra": "mean: 98.5863623187277 usec\nrounds: 138"
+          },
+          {
+            "name": "benchmarks/test_generator_bench.py::test_generate_true_or",
+            "value": 63993.32966173769,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000004456649774662652",
+            "extra": "mean: 15.626628670298913 usec\nrounds: 34091"
+          },
+          {
+            "name": "benchmarks/test_generator_bench.py::test_generate_true_in",
+            "value": 424950.2152262364,
+            "unit": "iter/sec",
+            "range": "stddev: 4.531930217425812e-7",
+            "extra": "mean: 2.353216833806324 usec\nrounds: 42581"
+          },
+          {
+            "name": "benchmarks/test_generator_bench.py::test_generate_true_list_of",
+            "value": 5596.968983855287,
+            "unit": "iter/sec",
+            "range": "stddev: 0.00001027122550846553",
+            "extra": "mean: 178.66813321362793 usec\nrounds: 3896"
+          },
+          {
+            "name": "benchmarks/test_generator_bench.py::test_generate_true_regex",
+            "value": 34185.338064767915,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000018926183731893702",
+            "extra": "mean: 29.25230688388657 usec\nrounds: 11418"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_idempotent_and",
+            "value": 158672.2944445351,
+            "unit": "iter/sec",
+            "range": "stddev: 7.617634416674308e-7",
+            "extra": "mean: 6.302297471027976 usec\nrounds: 16805"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_and_always_true",
+            "value": 163373.50373420608,
+            "unit": "iter/sec",
+            "range": "stddev: 8.295640149344105e-7",
+            "extra": "mean: 6.120943587198261 usec\nrounds: 16202"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_and_always_false",
+            "value": 180127.00935854134,
+            "unit": "iter/sec",
+            "range": "stddev: 7.721881635607926e-7",
+            "extra": "mean: 5.551638277686097 usec\nrounds: 23178"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_range_from_and",
+            "value": 91715.77576566981,
+            "unit": "iter/sec",
+            "range": "stddev: 9.807753760773138e-7",
+            "extra": "mean: 10.903249649819903 usec\nrounds: 21418"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_and_chain",
+            "value": 31891.34674675446,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000018085727751677974",
+            "extra": "mean: 31.356468196244133 usec\nrounds: 13206"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_in_intersection",
+            "value": 41623.72042687749,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000001923303769732422",
+            "extra": "mean: 24.024762557127755 usec\nrounds: 876"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_in_not_in",
+            "value": 46072.564883455474,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000016258324173344867",
+            "extra": "mean: 21.704891024182967 usec\nrounds: 13269"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_or_always_true",
+            "value": 168963.3651306119,
+            "unit": "iter/sec",
+            "range": "stddev: 7.411569987425954e-7",
+            "extra": "mean: 5.918442730037846 usec\nrounds: 22813"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_or_idempotent",
+            "value": 155065.85181667388,
+            "unit": "iter/sec",
+            "range": "stddev: 8.553629936102862e-7",
+            "extra": "mean: 6.448873096716658 usec\nrounds: 53198"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_not_always_false",
+            "value": 186844.75794811046,
+            "unit": "iter/sec",
+            "range": "stddev: 7.673578587235509e-7",
+            "extra": "mean: 5.352036690682619 usec\nrounds: 29299"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_not_not",
+            "value": 247291.92034115712,
+            "unit": "iter/sec",
+            "range": "stddev: 6.165510582798722e-7",
+            "extra": "mean: 4.043803770945801 usec\nrounds: 67834"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_all_and",
+            "value": 32129.596172891135,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000019818060312708034",
+            "extra": "mean: 31.12395171787858 usec\nrounds: 5530"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_deeply_nested",
+            "value": 9838.074276832958,
+            "unit": "iter/sec",
+            "range": "stddev: 0.000007790360866628158",
+            "extra": "mean: 101.64590872777156 usec\nrounds: 5007"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_is_list_of_and",
+            "value": 65623.29509059743,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000014422447617782596",
+            "extra": "mean: 15.238491127570356 usec\nrounds: 16061"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_complement_and",
+            "value": 92271.60062460246,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000013077939834343762",
+            "extra": "mean: 10.837570750163936 usec\nrounds: 23583"
+          },
+          {
+            "name": "benchmarks/test_optimizer_bench.py::test_optimize_absorption",
+            "value": 14866.903631447329,
+            "unit": "iter/sec",
+            "range": "stddev: 0.0000033930320160620617",
+            "extra": "mean: 67.26350185554055 usec\nrounds: 4581"
           }
         ]
       }
