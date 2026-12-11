@@ -64,11 +64,7 @@ def _hint_or_any(owner: Callable[..., Any], name: str, raw: Any, localns: Mappin
     probe = types.FunctionType(_empty_code, dict(getattr(inspect.unwrap(owner), "__globals__", {})), name)
     probe.__annotations__ = {name: raw}  # a function with just this one annotation
     probe.__module__ = owner.__module__
-    try:
-        return _type_hints(probe, localns)[name]
-    except _UNRESOLVABLE as e:
-        _warn_unresolved(owner, name, e)
-        return Any
+    return _evaluate_or_any(lambda: _type_hints(probe, localns)[name], owner, name)
 
 
 def _hints_or_any(owner: Callable[..., Any], localns: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -76,8 +72,19 @@ def _hints_or_any(owner: Callable[..., Any], localns: Mapping[str, Any]) -> Mapp
     return {name: _hint_or_any(owner, name, raw, localns) for name, raw in _raw_annotations(owner).items()}
 
 
-def _warn_unresolved(owner: Callable[..., Any], name: str, error: Exception) -> None:
-    message = f"Annotation of {name!r} in {owner.__qualname__} can't be evaluated at runtime ({error}); treated as Any"
+def _evaluate_or_any(evaluate: Callable[[], Any], owner: Callable[..., Any], name: str, kind: str = "") -> Any:
+    """Return what evaluate gives; if the annotation can't be evaluated at runtime, warn and return Any (#292)."""
+    try:
+        return evaluate()
+    except _UNRESOLVABLE as e:
+        _warn_unresolved(owner, name, e, kind)
+        return Any
+
+
+def _warn_unresolved(owner: Callable[..., Any], name: str, error: Exception, kind: str) -> None:
+    message = (
+        f"Annotation of {kind}{name!r} in {owner.__qualname__} can't be evaluated at runtime ({error}); treated as Any"
+    )
     _warn(message, getattr(inspect.unwrap(owner), "__code__", None), owner.__module__)
 
 
@@ -173,12 +180,6 @@ def class_hints(klass: type, include_extras: bool = False) -> Mapping[str, Any]:
 
 def _class_hint(klass: type, name: str, raw: Any, namespace: dict[str, Any], include_extras: bool) -> Any:
     probe = types.SimpleNamespace(__annotations__={name: raw}, __module__=klass.__module__, __mro__=())
-    try:
-        return get_type_hints(probe, globalns=namespace, include_extras=include_extras)[name]
-    except _UNRESOLVABLE as e:
-        _warn(
-            f"Annotation of field {name!r} in {klass.__qualname__} can't be evaluated at runtime ({e}); treated as Any",
-            None,
-            klass.__module__,
-        )
-        return Any
+    return _evaluate_or_any(
+        lambda: get_type_hints(probe, globalns=namespace, include_extras=include_extras)[name], klass, name, "field "
+    )
