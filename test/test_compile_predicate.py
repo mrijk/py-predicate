@@ -364,12 +364,16 @@ def test_compile_tuple_of():
     assert not cp(("hello", "world"))
     assert not cp((1,))
     assert not cp((1, "hello", True))
+    assert not cp([1, "hello"])
+    assert not cp(None)
 
 
 def test_compile_tuple_of_empty():
     cp = unwrap(compile_predicate(is_tuple_of_p()))
     assert cp(())
     assert not cp((1,))
+    assert not cp([])
+    assert not cp("")
 
 
 def test_compile_tuple_of_nested():
