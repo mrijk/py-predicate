@@ -7,6 +7,8 @@ from predicate import instrument_function
 from predicate.spec.spec import SpecViolationError
 
 T = TypeVar("T")
+K = TypeVar("K")
+V = TypeVar("V")
 
 
 def dup(x: T) -> T:
@@ -31,6 +33,14 @@ def widen(a: T, b: T) -> T:
 
 def bad_many(a: T, b: T, c: T, d: T, e: T) -> T:
     return None  # type: ignore[return-value]
+
+
+def first_value(d: dict[K, V]) -> V:
+    return next(iter(d.values()))
+
+
+def bad_first_value(d: dict[K, V]) -> V:
+    return "x"  # type: ignore[return-value]
 
 
 def same_or_callable(x: T) -> T | Callable[[T], int]:
@@ -70,6 +80,12 @@ def test_callable_arm_with_a_type_variable_is_still_checked():
     assert instrument_function(same_or_callable, {"args": {}})(1) is len
     with pytest.raises(SpecViolationError, match="T=int"):
         instrument_function(bad_same_or_callable, {"args": {}})(1)
+
+
+def test_dict_binds_keys_and_values():
+    assert instrument_function(first_value, {"args": {}})({"a": 1}) == 1
+    with pytest.raises(SpecViolationError, match=r"K=str, V=int\)"):
+        instrument_function(bad_first_value, {"args": {}})({"a": 1})
 
 
 def test_no_evidence():
