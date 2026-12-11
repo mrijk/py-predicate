@@ -1,6 +1,6 @@
 """Generate the arguments an exercised function is called with."""
 
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator
 from inspect import Parameter, Signature
 from itertools import islice, repeat, takewhile
 from typing import Annotated, Any
@@ -11,8 +11,9 @@ from predicate.always_true_predicate import always_true_p
 from predicate.dict_of_predicate import is_dict_of_p
 from predicate.ge_predicate import ge_p
 from predicate.generator.generate_true import generate_true
+from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, unwrap
-from predicate.spec.spec import InvalidSpecError, Spec
+from predicate.spec.spec import Arguments, InvalidSpecError, Spec
 
 _positional_kinds = (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD, Parameter.VAR_POSITIONAL)
 
@@ -25,7 +26,7 @@ def _keyword_items(param: Parameter, arg: Any) -> Iterator[tuple[str, Any]]:
     yield from arg.items() if param.kind == Parameter.VAR_KEYWORD else [(param.name, arg)]
 
 
-def call_args(sig: Signature, value: Mapping[str, Any]) -> tuple[list[Any], dict[str, Any]]:
+def call_args(sig: Signature, value: Arguments) -> tuple[list[Any], dict[str, Any]]:
     # Leading parameters go positionally (in signature order) so *args and positional-only parameters bind correctly
     positional = list(
         takewhile(lambda param: param.name in value and param.kind in _positional_kinds, sig.parameters.values())
@@ -36,7 +37,7 @@ def call_args(sig: Signature, value: Mapping[str, Any]) -> tuple[list[Any], dict
     return args, kwargs
 
 
-def _generate_with_pre_condition[T: Mapping[str, Any]](
+def _generate_with_pre_condition[T: Arguments](
     candidates: Iterable[T], *, pre: Callable[..., bool], n: int
 ) -> Result[list[T], InvalidSpecError]:
     max_attempts = 100 * n
@@ -47,7 +48,7 @@ def _generate_with_pre_condition[T: Mapping[str, Any]](
     return Ok(values)
 
 
-def generate_values(spec: Spec, n: Annotated[int, ge_p(0)]) -> tuple[Any, ...]:
+def generate_values(spec: Spec, n: Annotated[int, ge_p(0)]) -> tuple[Predicate[Any], list[Arguments]]:
     parameters = spec["args"]
     return_p = spec.get("ret", always_true_p)  # ret is optional: without one any result will do
     if predicates := tuple(parameters.items()):
@@ -61,7 +62,7 @@ def generate_values(spec: Spec, n: Annotated[int, ge_p(0)]) -> tuple[Any, ...]:
     return return_p, values
 
 
-def capture_old(spec: Spec, value: Mapping[str, Any]) -> Mapping[str, Any]:
+def capture_old(spec: Spec, value: Arguments) -> Arguments:
     """Capture the spec's snapshots of the argument values, to be taken before the call (#238).
 
     An argument that isn't generated (e.g. a parameter left to its default) has nothing to snapshot.

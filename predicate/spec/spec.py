@@ -32,6 +32,8 @@ Spec = TypedDict(
 )
 
 type SpecResult = Result[Spec, InvalidSpecError]
+type Arguments = Mapping[str, Any]
+"""Argument values by parameter name."""
 type ExerciseItem = tuple[tuple[Any, ...], Any]
 """What exercise yields per call: the generated arguments and the result (or the expected exception)."""
 
