@@ -1,3 +1,5 @@
+import pytest
+
 from predicate import explain, ge_p, is_bool_p, is_dict_of_p, is_int_p, is_str_p, is_tuple_of_p
 
 
@@ -33,3 +35,12 @@ def test_is_tuple_of_explain_incorrect_value():
     assert result["result"] is False
     assert result["index"] == 1
     assert result["value"] == 1
+
+
+@pytest.mark.parametrize("value", [None, 3, "ab", ["foo", 2], {"foo": 2}, [], ""])
+def test_is_tuple_of_rejects_non_tuples(value):
+    predicate = is_tuple_of_p(is_str_p, is_int_p)
+
+    assert not predicate(value)
+    assert not is_tuple_of_p()(value)
+    assert explain(predicate, value) == {"reason": f"{value} is not an instance of a tuple", "result": False}

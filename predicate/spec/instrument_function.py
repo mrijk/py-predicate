@@ -4,7 +4,7 @@ from collections.abc import AsyncIterable, AsyncIterator, Callable, Container, I
 from contextlib import suppress
 from functools import cache, wraps
 from inspect import Signature, isasyncgenfunction, isgeneratorfunction, signature, unwrap
-from typing import Any, NamedTuple, get_args
+from typing import Any, NamedTuple, cast, get_args
 
 from more_itertools import first, first_true, only, side_effect
 
@@ -262,9 +262,15 @@ def _make_wrapper(
     return wrap(func, before, on_exception, after)
 
 
-def instrument_function(
-    func: Callable[..., Any], spec: Spec, on_error: OnError = default_on_error
-) -> Callable[..., Any]:
+def instrument_function[**P, R](
+    func: Callable[P, R], spec: Spec, on_error: OnError = default_on_error
+) -> Callable[P, R]:
+    # The wrapper is built with functools.wraps, so it takes and returns what func does; a type checker can't see that.
+    # It is always a function, also for a callable object, so this promises the parameters and result, not func's type.
+    return cast(Callable[P, R], _instrument_function(func, spec, on_error))
+
+
+def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError) -> Callable[..., Any]:
     if is_instrumented(func):
         return func
     func = unwrap(func, stop=is_context_manager_function)

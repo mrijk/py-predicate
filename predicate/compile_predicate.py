@@ -442,8 +442,9 @@ def _(predicate: TupleOfPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
         ops=[ast.Eq()],
         comparators=[_const(n)],
     )
+    isinstance_check = ast.Call(func=_name("isinstance"), args=[_x(), _name("tuple")], keywords=[])
     if n == 0:
-        return len_check
+        return ast.BoolOp(op=ast.And(), values=[isinstance_check, len_check])
 
     def element_check(i: int, p: Predicate[Any]) -> ast.expr:
         key = f"_p{len(namespace)}"
@@ -455,7 +456,7 @@ def _(predicate: TupleOfPredicate[Any], namespace: dict[str, Any]) -> ast.expr:
         )
 
     element_checks = [element_check(i, p) for i, p in enumerate(predicate.predicates)]
-    return ast.BoolOp(op=ast.And(), values=[len_check, *element_checks])
+    return ast.BoolOp(op=ast.And(), values=[isinstance_check, len_check, *element_checks])
 
 
 def compile_predicate[T](predicate: Predicate[T]) -> Result[CompiledPredicate[T], NotCompilableError]:

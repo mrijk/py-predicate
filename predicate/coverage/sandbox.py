@@ -109,7 +109,7 @@ async def _consume_async(results: Any) -> int:
 def _exercise(fn: Callable[..., Any], calls: int) -> dict[str, Any]:
     from predicate.result import Error, Ok
     from predicate.spec.exercise import exercise
-    from predicate.spec.exercise_function import get_spec_from_function_annotation
+    from predicate.spec.exercise.function import get_spec_from_function_annotation
 
     match get_spec_from_function_annotation(fn):
         case Error(error):

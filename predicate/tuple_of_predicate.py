@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any, override
 
-from more_itertools import first, ilen
+from more_itertools import first
 
 from predicate.helpers import predicates_repr
 from predicate.predicate import Explanation, Predicate
@@ -14,8 +14,12 @@ class TupleOfPredicate[T](Predicate[T]):
 
     predicates: tuple[Predicate[Any], ...]
 
-    def __call__(self, x: tuple[Any, ...]) -> bool:
-        return ilen(x) == len(self.predicates) and all(p(v) for p, v in zip(self.predicates, x, strict=False))
+    def __call__(self, x: Any) -> bool:
+        match x:
+            case tuple(t):
+                return len(t) == len(self.predicates) and all(p(v) for p, v in zip(self.predicates, t, strict=False))
+            case _:
+                return False
 
     @override
     @property
@@ -26,14 +30,18 @@ class TupleOfPredicate[T](Predicate[T]):
         return f"is_tuple_of_p({predicates_repr(self.predicates)})"
 
     @override
-    def explain_failure(self, x: tuple[Any, ...]) -> Explanation:
-        if (actual_length := ilen(x)) != (expected_length := len(self.predicates)):
-            return {"reason": f"Incorrect tuple size, expected: {expected_length}, actual: {actual_length}"}
+    def explain_failure(self, x: Any) -> Explanation:
+        match x:
+            case tuple(t):
+                if (actual_length := len(t)) != (expected_length := len(self.predicates)):
+                    return {"reason": f"Incorrect tuple size, expected: {expected_length}, actual: {actual_length}"}
 
-        index, fail_p, fail_v = first(
-            (i, p, v) for i, (p, v) in enumerate(zip(self.predicates, x, strict=False)) if not p(v)
-        )
-        return {"index": index, "value": fail_v} | fail_p.explain_failure(fail_v)
+                index, fail_p, fail_v = first(
+                    (i, p, v) for i, (p, v) in enumerate(zip(self.predicates, t, strict=False)) if not p(v)
+                )
+                return {"index": index, "value": fail_v} | fail_p.explain_failure(fail_v)
+            case _:
+                return {"reason": f"{x} is not an instance of a tuple"}
 
 
 def is_tuple_of_p(*predicates: Predicate[Any]) -> Predicate[Any]:

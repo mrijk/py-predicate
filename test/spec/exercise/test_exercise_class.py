@@ -5,8 +5,8 @@ import pytest
 
 from predicate import ge_p, is_bool_p, is_float_p, is_int_p, is_list_of_p, pos_p, zero_p
 from predicate.predicate import Predicate
-from predicate.spec.exercise import Spec, exercise
-from predicate.spec.spec import InvalidSpecError, SpecViolationError
+from predicate.spec.exercise import exercise
+from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError
 
 
 def test_exercise_zero_p():
