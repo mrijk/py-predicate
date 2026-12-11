@@ -51,6 +51,9 @@ def bind_shared_type_vars(parameters: Mapping[str, Parameter]) -> Mapping[str, P
     }
 
 
+# ponytail: not type_vars_of on purpose. That one also finds the T in Callable[[T], int], inside the parameter list;
+# this one doesn't look there, since a Callable has no items to bind T from. Such an annotation is then checked as a
+# whole by annotation_to_predicate (is it callable?), where counting it as having a T would let any value through.
 def _has_type_var(annotation: object) -> bool:
     return isinstance(annotation, TypeVar) or any(_has_type_var(arg) for arg in get_args(annotation))
 
@@ -108,7 +111,8 @@ def type_var_failure(sig: Signature, arguments: Mapping[str, Any], result: Any) 
     bindings = {type_var: tuple(classes) for type_var, classes in bound.items()}
     if _conforms(sig.return_annotation, result, bindings):
         return None
-    names = ", ".join(f"{tv.__name__}={'|'.join(c.__name__ for c in cs)}" for tv, cs in bindings.items())
+    # sorted: the classes come from a set, and a class hashes by address, so their order changes between runs
+    names = ", ".join(f"{tv.__name__}={'|'.join(sorted(c.__name__ for c in cs))}" for tv, cs in bindings.items())
     return f"{result!r} doesn't match the type variables bound by the arguments ({names})"
 
 
