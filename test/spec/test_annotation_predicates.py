@@ -572,6 +572,8 @@ UserId = NewType("UserId", int)
 AdminId = NewType("AdminId", UserId)
 type IntList = list[int]
 type StrDict[V] = dict[str, V]
+type Nested = list[Nested] | int
+type Items[T] = list[Items[T]] | T
 
 
 @pytest.mark.parametrize(
@@ -585,6 +587,8 @@ type StrDict[V] = dict[str, V]
         (Annotated[IntList, "metadata"], [[1]], [["a"]]),
         (IntList, [[1, 2], []], [["a"], (1,)]),
         (StrDict[float], [{"a": 1.5}, {}], [{"a": "x"}, {1: 1.5}]),
+        (Nested, [1, [], [1, [2]]], ["a", (1,)]),
+        (Items[int], [1, [], [1, [2]]], ["a", (1,)]),
     ],
 )
 def test_annotation_to_predicate_aliases(annotation, accepted, rejected):

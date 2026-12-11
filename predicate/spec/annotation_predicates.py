@@ -5,6 +5,7 @@ import io
 import sys
 import types
 from collections.abc import Callable, Iterator, Mapping
+from contextvars import ContextVar
 from functools import reduce
 from inspect import Parameter, Signature
 from itertools import chain
@@ -62,7 +63,7 @@ from predicate.struct_predicate import is_struct_p
 from predicate.tuple_of_predicate import is_tuple_of_p
 from predicate.type_var_predicate import ConstrainedTypeVarPredicate, FreeTypeVarPredicate
 
-_type_narrowing_origins: frozenset[Any] = frozenset({TypeGuard})
+_type_narrowing_origins: frozenset[object] = frozenset({TypeGuard})
 
 
 if sys.version_info >= (3, 13):  # pragma: no cover
@@ -71,11 +72,11 @@ if sys.version_info >= (3, 13):  # pragma: no cover
     _type_narrowing_origins |= {TypeIs}
 
 
-union_origins: frozenset[Any] = frozenset({Union, types.UnionType})
+union_origins: frozenset[object] = frozenset({Union, types.UnionType})
 
 
 # Abstract collections whose single type argument is the item type; typing.Sequence etc. have the same origins
-_item_collection_origins: frozenset[Any] = frozenset(
+_item_collection_origins: frozenset[object] = frozenset(
     {
         collections.abc.Collection,
         collections.abc.MutableSequence,
@@ -87,7 +88,7 @@ _item_collection_origins: frozenset[Any] = frozenset(
 )
 
 
-_mapping_origins: frozenset[Any] = frozenset({collections.abc.Mapping, collections.abc.MutableMapping})
+_mapping_origins: frozenset[object] = frozenset({collections.abc.Mapping, collections.abc.MutableMapping})
 
 
 def _resolve(arg: Any, module_name: str, owner: str) -> Any:
@@ -303,7 +304,7 @@ def _tuple_predicate(annotation: Any, args: tuple[Any, ...]) -> Predicate[Any] |
     return None
 
 
-_ITEM_CONTAINERS: Mapping[Any, Callable[[Predicate[Any]], Predicate[Any]]] = {
+_ITEM_CONTAINERS: Mapping[type, Callable[[Predicate[Any]], Predicate[Any]]] = {
     list: is_list_of_p,
     set: is_set_of_p,
     frozenset: is_frozenset_of_p,
@@ -326,7 +327,32 @@ def _collection_predicate(annotation: Any) -> Predicate[Any] | None:
     return _tuple_predicate(annotation, args) if origin is tuple else None
 
 
+_aliases_in_progress: ContextVar[frozenset[TypeAliasType]] = ContextVar("aliases_in_progress", default=frozenset())
+
+
+def _alias_of(annotation: Any) -> TypeAliasType | None:
+    """Return the PEP 695 alias behind `Alias` or `Alias[int]`, else None."""
+    alias = annotation if isinstance(annotation, TypeAliasType) else get_origin(annotation)
+    return alias if isinstance(alias, TypeAliasType) else None
+
+
 def annotation_to_predicate(annotation: Any) -> Predicate[Any]:
+    alias = _alias_of(annotation)
+    if alias is None:
+        return _annotation_to_predicate(annotation)
+    active = _aliases_in_progress.get()
+    if alias in active:
+        # ponytail: a recursive alias (type Tree = list[Tree] | int) is checked one level deep, its inner occurrence
+        # accepts any value; recur_p could check it to full depth
+        return always_true_p
+    token = _aliases_in_progress.set(active | {alias})
+    try:
+        return _annotation_to_predicate(annotation)
+    finally:
+        _aliases_in_progress.reset(token)
+
+
+def _annotation_to_predicate(annotation: Any) -> Predicate[Any]:
     resolved = _unwrap_alias(annotation)
     if get_origin(resolved) is Annotated:
         # The type plus its annotated-types constraints, e.g. Annotated[int, Gt(0)] -> is_int_p & gt_p(0) (#384)
