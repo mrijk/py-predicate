@@ -1,0 +1,132 @@
+"""The checks an instrumented function's call goes through; each yields an error message or None."""
+
+from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterator
+from inspect import Signature
+from typing import Any, get_args
+
+from more_itertools import first_true, side_effect
+
+from predicate.explain import explain
+from predicate.predicate import Predicate
+from predicate.spec.annotation_predicates import annotation_to_predicate
+from predicate.spec.spec import Arguments, Spec, SpecViolationError
+from predicate.spec.spec_checking import ret_name
+from predicate.spec.type_vars import type_var_failure
+
+OnError = Callable[[str], None]
+
+
+def default_on_error(message: str) -> None:
+    raise SpecViolationError(message)
+
+
+def report(on_error: OnError, error: str | None) -> None:
+    if error:
+        on_error(error)
+
+
+def _get_reason(predicate: Predicate[Any], value: Any) -> str | None:
+    if predicate(value):
+        return None
+    result = explain(predicate, value)
+    return result.get("reason") or str(result)
+
+
+def check_args(spec: Spec, func_name: str, arguments: Arguments) -> str | None:
+    failures = (
+        (name, reason)
+        for name, predicate in spec["args"].items()
+        if name in arguments and (reason := _get_reason(predicate, value=arguments[name]))
+    )
+    if failure := first_true(failures):
+        name, reason = failure
+        return f"Parameter predicate for parameter '{name}' of function {func_name} failed. Reason: {reason}"
+
+    if (pre := spec.get("pre")) and not pre(**arguments):
+        args_str = ", ".join(f"{k}={v!r}" for k, v in arguments.items())
+        return f"pre condition for function {func_name} failed. Arguments: {args_str}"
+    return None
+
+
+def check_return_value(spec: Spec, func_name: str, result: object) -> str | None:
+    if (return_p := spec.get("ret")) and (reason := _get_reason(return_p, value=result)):
+        return f"Return predicate for function {func_name} failed. Reason: {reason}"
+    return None
+
+
+def check_type_vars(sig: Signature, func_name: str, arguments: Arguments, result: Any) -> str | None:
+    if reason := type_var_failure(sig, arguments, result):
+        return f"Type variable binding for function {func_name} failed. Reason: {reason}"
+    return None
+
+
+def _format_expected_exceptions(expected: type[BaseException] | tuple[type[BaseException], ...]) -> str:
+    if isinstance(expected, tuple):
+        return ", ".join(e.__name__ for e in expected)
+    return expected.__name__
+
+
+def check_exception(spec: Spec, func_name: str, exc: Exception) -> str | None:
+    expected = spec.get("raises")
+    if expected and not isinstance(exc, expected):
+        return (
+            f"Unexpected exception {type(exc).__name__} for function {func_name}. "
+            f"Expected: {_format_expected_exceptions(expected)}"
+        )
+    return None
+
+
+def _check_fn_constraints(
+    spec: Spec, func_name: str, arguments: Arguments, result: Any, old: Arguments
+) -> Iterator[str]:
+    if fn := spec.get("fn"):
+        kwargs = {**arguments, ret_name(spec): result}
+
+        if spec.get("snapshot"):
+            kwargs["old"] = old
+
+        if not fn(**kwargs):
+            args_str = ", ".join(f"{k}={v!r}" for k, v in arguments.items())
+            yield f"fn constraint for function {func_name} failed. Arguments: {args_str}, {ret_name(spec)}={result!r}"
+
+
+def _check_fn_p_constraints(
+    spec: Spec, func_name: str, arguments: Arguments, result: Any, old: Arguments
+) -> Iterator[str]:
+    if fn_p := spec.get("fn_p"):
+        kwargs = dict(arguments)  # a copy: arguments belongs to the caller
+
+        if spec.get("snapshot"):
+            kwargs["old"] = old
+
+        p = fn_p(**kwargs)
+        if reason := _get_reason(p, value=result):
+            yield f"fn_p constraint for function {func_name} failed. Reason: {reason}"
+
+
+def check_constraints(spec: Spec, func_name: str, arguments: Arguments, result: Any, old: Arguments) -> Iterator[str]:
+    yield from _check_fn_constraints(spec, func_name, arguments, result, old)
+    yield from _check_fn_p_constraints(spec, func_name, arguments, result, old)
+
+
+def item_predicate(sig: Signature) -> Predicate[Any] | None:
+    # Iterator[T], Generator[T, ...], AsyncIterator[T], ...: T is always the first argument
+    args = get_args(sig.return_annotation)
+    return annotation_to_predicate(args[0]) if args else None
+
+
+def _check_item(item_p: Predicate[Any], item: Any, func_name: str, on_error: OnError) -> None:
+    if reason := _get_reason(item_p, item):
+        on_error(f"Yield predicate for function {func_name} failed. Reason: {reason}")
+
+
+def checked_items[T](items: Iterator[T], item_p: Predicate[Any], func_name: str, on_error: OnError) -> Iterator[T]:
+    return side_effect(lambda item: _check_item(item_p, item, func_name, on_error), items)
+
+
+async def checked_async_items[T](
+    items: AsyncIterable[T], item_p: Predicate[Any], func_name: str, on_error: OnError
+) -> AsyncIterator[T]:
+    async for item in items:
+        _check_item(item_p, item, func_name, on_error)
+        yield item
