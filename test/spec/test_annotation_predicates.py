@@ -4,6 +4,7 @@ import io
 import sys
 import tempfile
 from collections.abc import Callable
+from threading import Thread
 from typing import (
     IO,
     AbstractSet,
@@ -41,7 +42,7 @@ from predicate import (
     is_str_p,
     is_struct_p,
 )
-from predicate.spec.annotation_predicates import annotation_to_predicate
+from predicate.spec.annotation_predicates import _expanding, annotation_to_predicate
 from predicate.spec.instrument import instrument
 from predicate.spec.spec import SpecViolationError
 from spec.test_functions.typed_dicts_postponed import Options
@@ -598,6 +599,22 @@ def test_annotation_to_predicate_aliases(annotation, accepted, rejected):
     assert not any(predicate(value) for value in rejected)
     assert all(predicate(value) for value in take(10, generate_true(predicate)))
     assert not any(predicate(value) for value in take(10, generate_false(predicate)))
+
+
+def test_typed_dict_expansion_is_per_thread():
+    class Point(TypedDict):
+        x: int
+
+    from_thread = []
+    with _expanding(Point):
+        thread = Thread(target=lambda: from_thread.append(annotation_to_predicate(Point)))
+        thread.start()
+        thread.join()
+
+        assert annotation_to_predicate(Point)({"x": "a"})  # this thread is mid-expansion: only checked to be a dict
+
+    assert from_thread[0]({"x": 1})
+    assert not from_thread[0]({"x": "a"})  # the other thread isn't: the full struct check
 
 
 def test_exercise_new_type_return():

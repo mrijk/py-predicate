@@ -5,6 +5,7 @@ import io
 import sys
 import types
 from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import reduce
 from inspect import Parameter, Signature
@@ -191,7 +192,18 @@ def _io_predicate(annotation: Any) -> Predicate[Any] | None:
     return None
 
 
-_typed_dicts_in_progress: set[type] = set()
+# The TypedDict classes and PEP 695 aliases being expanded further up the call stack, to stop recursive ones. A
+# ContextVar, so threads and async tasks don't see each other's entries.
+_in_progress: ContextVar[frozenset[object]] = ContextVar("in_progress", default=frozenset())
+
+
+@contextmanager
+def _expanding(key: object) -> Iterator[None]:
+    token = _in_progress.set(_in_progress.get() | {key})
+    try:
+        yield
+    finally:
+        _in_progress.reset(token)
 
 
 def _typed_dict_keys(klass: type, hints: Mapping[str, Any]) -> tuple[set[str], set[str]]:
@@ -206,15 +218,12 @@ def _typed_dict_keys(klass: type, hints: Mapping[str, Any]) -> tuple[set[str], s
 def _typed_dict_predicate(klass: type) -> Predicate[Any]:
     # ponytail: extra keys are rejected (like a dict literal for a type checker); a TypedDict subtype passed for its
     # base would fail. A recursive reference (children: list["Node"]) is only checked to be a dict.
-    if klass in _typed_dicts_in_progress:
+    if klass in _in_progress.get():
         return is_dict_p
-    _typed_dicts_in_progress.add(klass)
-    try:
+    with _expanding(klass):
         required, optional = _typed_dict_keys(klass, class_hints(klass, include_extras=True))
         hints = class_hints(klass)  # without Required / NotRequired / Annotated
         predicates = {key: annotation_to_predicate(hint) for key, hint in hints.items()}
-    finally:
-        _typed_dicts_in_progress.discard(klass)
     return is_struct_p(
         required={key: predicates[key] for key in required}, optional={key: predicates[key] for key in optional}
     )
@@ -327,9 +336,6 @@ def _collection_predicate(annotation: Any) -> Predicate[Any] | None:
     return _tuple_predicate(annotation, args) if origin is tuple else None
 
 
-_aliases_in_progress: ContextVar[frozenset[TypeAliasType]] = ContextVar("aliases_in_progress", default=frozenset())
-
-
 def _alias_of(annotation: Any) -> TypeAliasType | None:
     """Return the PEP 695 alias behind `Alias` or `Alias[int]`, else None."""
     alias = annotation if isinstance(annotation, TypeAliasType) else get_origin(annotation)
@@ -340,16 +346,12 @@ def annotation_to_predicate(annotation: Any) -> Predicate[Any]:
     alias = _alias_of(annotation)
     if alias is None:
         return _annotation_to_predicate(annotation)
-    active = _aliases_in_progress.get()
-    if alias in active:
+    if alias in _in_progress.get():
         # ponytail: a recursive alias (type Tree = list[Tree] | int) is checked one level deep, its inner occurrence
         # accepts any value; recur_p could check it to full depth
         return always_true_p
-    token = _aliases_in_progress.set(active | {alias})
-    try:
+    with _expanding(alias):
         return _annotation_to_predicate(annotation)
-    finally:
-        _aliases_in_progress.reset(token)
 
 
 def _annotation_to_predicate(annotation: Any) -> Predicate[Any]:
