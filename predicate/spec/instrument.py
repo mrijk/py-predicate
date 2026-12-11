@@ -1,8 +1,9 @@
 from collections.abc import Callable
 from fnmatch import fnmatch
+from functools import partial
 from inspect import getmembers, isclass, isfunction
-from types import ModuleType
-from typing import Any
+from types import FunctionType, ModuleType
+from typing import Any, overload
 
 from more_itertools import consume, side_effect
 
@@ -11,33 +12,37 @@ from predicate.spec.instrument_function import OnError, default_on_error, instru
 from predicate.spec.spec import EMPTY_SPEC, Spec
 
 
-def instrument(
-    spec_or_func: Spec | Callable[..., Any] | None = None,
+def _instrument[F: Callable[..., Any]](target: F, spec: Spec, on_error: OnError) -> F:
+    if isclass(target):
+        instrument_class(target, on_error=on_error)
+        return target
+    return instrument_function(target, spec, on_error)
+
+
+@overload
+def instrument[F: Callable[..., Any]](spec_or_func: F, *, on_error: OnError = ...) -> F: ...
+
+
+@overload
+def instrument[F: Callable[..., Any]](
+    spec_or_func: Spec | None = None, *, on_error: OnError = ...
+) -> Callable[[F], F]: ...
+
+
+def instrument[F: Callable[..., Any]](
+    spec_or_func: Spec | F | None = None,
     *,
     on_error: OnError = default_on_error,
-) -> Callable[..., Any]:
-    if isclass(spec_or_func):
-        instrument_class(spec_or_func, on_error=on_error)
-        return spec_or_func
-
-    if callable(spec_or_func):
-        return instrument_function(spec_or_func, EMPTY_SPEC, on_error)
-
-    spec = spec_or_func or EMPTY_SPEC
-
-    def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
-        if isclass(func):
-            instrument_class(func, on_error=on_error)
-            return func
-        return instrument_function(func, spec, on_error)
-
-    return decorator
+) -> F | Callable[[F], F]:
+    if callable(spec_or_func):  # a bare @instrument on a function or class
+        return _instrument(spec_or_func, EMPTY_SPEC, on_error)
+    return partial(_instrument, spec=spec_or_func or EMPTY_SPEC, on_error=on_error)
 
 
-def _include_in_module(func: Callable[..., Any], module: ModuleType, pattern: str | None) -> bool:
+def _include_in_module(func: FunctionType, module: ModuleType, pattern: str | None) -> bool:
     return func.__module__ == module.__name__ and (pattern is None or fnmatch(func.__name__, pattern))
 
 
 def instrument_module(module: ModuleType, pattern: str | None = None, on_error: OnError = default_on_error) -> None:
-    funcs = [func for _, func in getmembers(module, isfunction) if _include_in_module(func, module, pattern)]
-    consume(side_effect(lambda func: instrument_function(func, EMPTY_SPEC, on_error), funcs))
+    funcs = (func for _, func in getmembers(module, isfunction) if _include_in_module(func, module, pattern))
+    consume(side_effect(partial(instrument_function, spec=EMPTY_SPEC, on_error=on_error), funcs))
