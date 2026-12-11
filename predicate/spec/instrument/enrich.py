@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Container, Iterator
 from contextlib import suppress
-from inspect import Signature
+from inspect import Parameter, Signature
 from typing import Any
 
 from more_itertools import first
@@ -24,12 +24,20 @@ def _check_snapshot(sig: Signature, spec: Spec) -> Result[None, InvalidSpecError
     return Ok(None)
 
 
+def _predicate_or_none(param: Parameter) -> Predicate[Any] | None:
+    with suppress(Exception):  # not critical: a parameter without a predicate is left unchecked
+        return param_predicate(param)
+    return None
+
+
+def _needs_predicate(param: Parameter, known: Container[str]) -> bool:
+    return param.name not in known and param.annotation is not param.empty
+
+
 def _annotated_predicates(sig: Signature, known: Container[str]) -> Iterator[tuple[str, Predicate[Any]]]:
     """Yield (name, predicate) for the annotated parameters that aren't in known."""
-    for name, param in sig.parameters.items():
-        if name not in known and param.annotation is not param.empty:
-            with suppress(Exception):  # not critical: a parameter without a predicate is left unchecked
-                yield name, param_predicate(param)
+    candidates = (param for param in sig.parameters.values() if _needs_predicate(param, known))
+    return ((param.name, predicate) for param in candidates if (predicate := _predicate_or_none(param)) is not None)
 
 
 def _enriched(sig: Signature, spec: Spec) -> Spec:
