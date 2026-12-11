@@ -1001,8 +1001,8 @@ def generate_match_p(match_predicate: MatchPredicate[Any]) -> Iterator[Any]:
             if rest_predicates:
                 iter_first = generate_true(predicate)
                 iter_rest: Iterator[Any] = generate_true(MatchPredicate(predicates=rest_predicates))
-                for first, rest in zip(iter_first, iter_rest, strict=False):
-                    yield [first] + list(rest)
+                for head, rest in zip(iter_first, iter_rest, strict=False):
+                    yield [head] + list(rest)
             else:
                 yield from zip(generate_true(predicate), strict=False)
 
@@ -1029,8 +1029,8 @@ def generate_repeat(repeat_predicate: RepeatPredicate[Any], *, predicates: Seque
     if predicates:
         iter_first = generate_true(list_of_predicate, length_p=length_p)
         iter_rest = generate_true(MatchPredicate(predicates=predicates))
-        for first, rest in zip(iter_first, iter_rest, strict=False):
-            yield list(first) + list(rest)
+        for head, rest in zip(iter_first, iter_rest, strict=False):
+            yield list(head) + list(rest)
     else:
         yield from generate_true(list_of_predicate, length_p=length_p)
 
