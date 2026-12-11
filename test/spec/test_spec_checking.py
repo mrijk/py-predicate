@@ -26,7 +26,7 @@ def test_derived_spec_for_kwargs_is_a_constrained_annotation():
     from predicate import eq_p
     from predicate.result import unwrap
     from predicate.spec.exercise import exercise
-    from predicate.spec.exercise_function import get_spec_from_function_annotation
+    from predicate.spec.exercise.function import get_spec_from_function_annotation
     from predicate.spec.spec import InvalidSpecError
     from predicate.spec.spec_checking import check_signature_against_spec
 
