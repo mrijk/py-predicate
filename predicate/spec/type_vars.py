@@ -10,7 +10,7 @@ from typing import Any, Final, TypeVar, get_args, get_origin
 
 from more_itertools import map_reduce
 
-from predicate.spec.annotation_predicates import annotation_to_predicate, union_origins
+from predicate.spec.annotation import annotation_to_predicate, union_origins
 
 # ponytail: three candidate types; add more (e.g. bool, bytes) if the generators can build values and predicates for them
 SHARED_TYPE_VAR_CHOICES: Final = (int, str, float)

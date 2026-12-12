@@ -69,7 +69,7 @@ from predicate.implements_protocol_predicate import ImplementsProtocolPredicate
 from predicate.is_named_tuple_predicate import is_named_tuple_class
 from predicate.predicate import ConstrainedT, Predicate, SupportsComparison
 from predicate.result import Error, Ok, Result
-from predicate.spec.annotation_predicates import annotation_to_predicate, param_predicate, type_arg_predicate
+from predicate.spec.annotation import annotation_to_predicate, param_predicate, type_arg_predicate
 from predicate.spec.signatures import resolved_signature
 from predicate.spec.type_vars import substitute_type_vars
 

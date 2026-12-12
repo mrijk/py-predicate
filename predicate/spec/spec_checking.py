@@ -12,7 +12,7 @@ from predicate.implies import implies
 from predicate.is_predicate_of_p import IsPredicateOfPredicate
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect
-from predicate.spec.annotation_predicates import (
+from predicate.spec.annotation import (
     annotation_to_predicate,
     exercise_param_predicate,
     get_return_predicate,

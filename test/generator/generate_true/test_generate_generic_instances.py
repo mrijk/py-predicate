@@ -6,7 +6,7 @@ from more_itertools import take
 
 from predicate.generator.generate_true import generate_true
 from predicate.result import Error, Ok, unwrap
-from predicate.spec.annotation_predicates import annotation_to_predicate
+from predicate.spec.annotation import annotation_to_predicate
 
 E = TypeVar("E", bound=BaseException)
 

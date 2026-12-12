@@ -9,7 +9,7 @@ from more_itertools import first
 
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result
-from predicate.spec.annotation_predicates import get_return_predicate, param_predicate
+from predicate.spec.annotation import get_return_predicate, param_predicate
 from predicate.spec.signatures import resolved_signature as resolve_signature
 from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
 from predicate.spec.spec_checking import check_ret_name
