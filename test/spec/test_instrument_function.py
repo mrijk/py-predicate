@@ -16,7 +16,8 @@ from predicate import (
 from predicate.result import unwrap
 from predicate.spec.exercise import exercise
 from predicate.spec.instrument import instrument, instrument_module
-from predicate.spec.instrument_function import _enabled_from_environment, enrich_spec
+from predicate.spec.instrument.enrich import enrich_spec
+from predicate.spec.instrument.wrappers import _enabled_from_environment
 from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError
 
 
@@ -626,7 +627,7 @@ def test_instrument_forward_reference_without_future_import():
 
 
 def test_instrument_signature_computed_once(monkeypatch):
-    import predicate.spec.instrument_function as instrument_module_
+    import predicate.spec.instrument.function as instrument_module_
 
     calls = []
     original = instrument_module_.signature

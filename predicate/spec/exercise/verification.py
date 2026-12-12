@@ -1,7 +1,7 @@
 """Check what an exercised function returned, yielded or raised against its spec."""
 
 import inspect
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from inspect import Signature
 from typing import Any, get_args
 
@@ -12,7 +12,7 @@ from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.annotation_predicates import annotation_to_predicate
 from predicate.spec.signatures import resolved_signature
-from predicate.spec.spec import Spec, SpecViolationError
+from predicate.spec.spec import Arguments, Spec, SpecViolationError
 from predicate.spec.spec_checking import ret_name
 from predicate.spec.type_vars import type_var_failure
 
@@ -24,10 +24,10 @@ def _violation(message: object) -> Result[None, SpecViolationError]:
 def verify_result(
     spec: Spec,
     return_p: Predicate[Any],
-    value: Mapping[str, Any],
-    result: Any,
+    value: Arguments,
+    result: object,
     sig: Signature | None = None,
-    old: Mapping[str, Any] | None = None,
+    old: Arguments | None = None,
 ) -> Result[None, SpecViolationError]:
     if not return_p(result):
         return _violation(explain(return_p, result))
@@ -60,9 +60,7 @@ def yield_predicate(f: Callable[..., Any]) -> Predicate[Any] | None:
     return annotation_to_predicate(args[0]) if args else always_true_p
 
 
-def verify_items[T](
-    item_p: Predicate[Any], value: Mapping[str, Any], items: Sequence[T]
-) -> Result[None, SpecViolationError]:
+def verify_items[T](item_p: Predicate[Any], value: Arguments, items: Sequence[T]) -> Result[None, SpecViolationError]:
     """Check the items a generator function yielded for the inputs in value."""
     items_p = all_p(item_p)
     if not items_p(items):
@@ -74,12 +72,12 @@ def verified_result(
     spec: Spec,
     return_p: Predicate[Any],
     item_p: Predicate[Any] | None,
-    value: Mapping[str, Any],
+    value: Arguments,
     sig: Signature,
-    old: Mapping[str, Any],
-    result: Any,
-    items: Sequence[Any] | None,
-) -> Any:
+    old: Arguments,
+    result: object,
+    items: Sequence[object] | None,
+) -> object:
     """Check an exercised call's result (or the items of a generator's) against the spec, and return what to yield."""
     unwrap(verify_result(spec, return_p, value, result, sig, old))
     if item_p is None or items is None:
@@ -88,7 +86,7 @@ def verified_result(
     return items
 
 
-def check_exception(spec: Spec, value: Mapping[str, Any], exc: Exception) -> Result[Exception, Exception]:
+def check_exception(spec: Spec, value: Arguments, exc: Exception) -> Result[Exception, Exception]:
     expected = spec.get("raises")
     if not expected:
         return Error(exc)

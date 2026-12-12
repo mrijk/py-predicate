@@ -23,7 +23,7 @@ class CallableObject(Protocol):
 _VAR_KINDS = (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD)
 
 
-def _instance_predicate(f: Predicate[Any], annotation: Any) -> Predicate[Any]:
+def _instance_predicate(f: Predicate[Any], annotation: object) -> Predicate[Any]:
     try:
         return is_instance_p(f.klass)
     except NotImplementedError:
