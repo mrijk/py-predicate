@@ -80,6 +80,6 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
                 return result
 
     wrapped = make_wrapper(func, _before, _on_exception, _after)
-    wrapped.__spec__ = spec  # type: ignore
+    wrapped.__dict__["__spec__"] = spec
     replace_in_module(func, wrapped)
     return wrapped
