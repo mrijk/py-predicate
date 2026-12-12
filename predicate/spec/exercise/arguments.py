@@ -18,15 +18,15 @@ from predicate.spec.spec import Arguments, InvalidSpecError, Spec
 _positional_kinds = (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD, Parameter.VAR_POSITIONAL)
 
 
-def _positional_values(param: Parameter, arg: Any) -> Iterator[Any]:
+def _positional_values(param: Parameter, arg: Any) -> Iterator[object]:
     yield from arg if param.kind == Parameter.VAR_POSITIONAL else [arg]
 
 
-def _keyword_items(param: Parameter, arg: Any) -> Iterator[tuple[str, Any]]:
+def _keyword_items(param: Parameter, arg: Any) -> Iterator[tuple[str, object]]:
     yield from arg.items() if param.kind == Parameter.VAR_KEYWORD else [(param.name, arg)]
 
 
-def call_args(sig: Signature, value: Arguments) -> tuple[list[Any], dict[str, Any]]:
+def call_args(sig: Signature, value: Arguments) -> tuple[list[object], dict[str, object]]:
     # Leading parameters go positionally (in signature order) so *args and positional-only parameters bind correctly
     positional = list(
         takewhile(lambda param: param.name in value and param.kind in _positional_kinds, sig.parameters.values())

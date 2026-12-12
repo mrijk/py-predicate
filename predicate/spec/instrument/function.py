@@ -50,7 +50,7 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
     resolved_spec = cache(lambda: unwrap_result(enrich_spec(func, spec)))
     typed_signature = cache(lambda: resolve_signature(func))
 
-    def _before(args: tuple[Any, ...], kwargs: Mapping[str, Any]) -> BeforeContext:
+    def _before(args: tuple[object, ...], kwargs: Mapping[str, object]) -> BeforeContext:
         bound = resolved_signature().bind(*args, **kwargs)
         bound.apply_defaults()
 

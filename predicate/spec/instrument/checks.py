@@ -25,7 +25,7 @@ def report(on_error: OnError, error: str | None) -> None:
         on_error(error)
 
 
-def _get_reason(predicate: Predicate[Any], value: Any) -> str | None:
+def _get_reason(predicate: Predicate[Any], value: object) -> str | None:
     if predicate(value):
         return None
     result = explain(predicate, value)
@@ -54,7 +54,7 @@ def check_return_value(spec: Spec, func_name: str, result: object) -> str | None
     return None
 
 
-def check_type_vars(sig: Signature, func_name: str, arguments: Arguments, result: Any) -> str | None:
+def check_type_vars(sig: Signature, func_name: str, arguments: Arguments, result: object) -> str | None:
     if reason := type_var_failure(sig, arguments, result):
         return f"Type variable binding for function {func_name} failed. Reason: {reason}"
     return None
@@ -77,7 +77,7 @@ def check_exception(spec: Spec, func_name: str, exc: Exception) -> str | None:
 
 
 def _check_fn_constraints(
-    spec: Spec, func_name: str, arguments: Arguments, result: Any, old: Arguments
+    spec: Spec, func_name: str, arguments: Arguments, result: object, old: Arguments
 ) -> Iterator[str]:
     if fn := spec.get("fn"):
         kwargs = {**arguments, ret_name(spec): result}
@@ -91,7 +91,7 @@ def _check_fn_constraints(
 
 
 def _check_fn_p_constraints(
-    spec: Spec, func_name: str, arguments: Arguments, result: Any, old: Arguments
+    spec: Spec, func_name: str, arguments: Arguments, result: object, old: Arguments
 ) -> Iterator[str]:
     if fn_p := spec.get("fn_p"):
         kwargs = dict(arguments)  # a copy: arguments belongs to the caller
@@ -104,7 +104,9 @@ def _check_fn_p_constraints(
             yield f"fn_p constraint for function {func_name} failed. Reason: {reason}"
 
 
-def check_constraints(spec: Spec, func_name: str, arguments: Arguments, result: Any, old: Arguments) -> Iterator[str]:
+def check_constraints(
+    spec: Spec, func_name: str, arguments: Arguments, result: object, old: Arguments
+) -> Iterator[str]:
     yield from _check_fn_constraints(spec, func_name, arguments, result, old)
     yield from _check_fn_p_constraints(spec, func_name, arguments, result, old)
 
@@ -115,7 +117,7 @@ def item_predicate(sig: Signature) -> Predicate[Any] | None:
     return annotation_to_predicate(args[0]) if args else None
 
 
-def _check_item(item_p: Predicate[Any], item: Any, func_name: str, on_error: OnError) -> None:
+def _check_item(item_p: Predicate[Any], item: object, func_name: str, on_error: OnError) -> None:
     if reason := _get_reason(item_p, item):
         on_error(f"Yield predicate for function {func_name} failed. Reason: {reason}")
 

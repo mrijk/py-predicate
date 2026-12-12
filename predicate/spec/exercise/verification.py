@@ -25,7 +25,7 @@ def verify_result(
     spec: Spec,
     return_p: Predicate[Any],
     value: Arguments,
-    result: Any,
+    result: object,
     sig: Signature | None = None,
     old: Arguments | None = None,
 ) -> Result[None, SpecViolationError]:
@@ -75,9 +75,9 @@ def verified_result(
     value: Arguments,
     sig: Signature,
     old: Arguments,
-    result: Any,
-    items: Sequence[Any] | None,
-) -> Any:
+    result: object,
+    items: Sequence[object] | None,
+) -> object:
     """Check an exercised call's result (or the items of a generator's) against the spec, and return what to yield."""
     unwrap(verify_result(spec, return_p, value, result, sig, old))
     if item_p is None or items is None:

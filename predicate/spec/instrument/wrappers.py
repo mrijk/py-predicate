@@ -51,7 +51,7 @@ def _wrap_async(
     func: Callable[..., Any], before: _Before, on_exception: _OnException, after: _After
 ) -> Callable[..., Any]:
     @wraps(func)
-    async def wrapped(*args: Any, **kwargs: Any) -> Any:
+    async def wrapped(*args: object, **kwargs: object) -> Any:
         if not _enabled:
             return await func(*args, **kwargs)
         arguments = before(args, kwargs)
@@ -69,7 +69,7 @@ def _wrap_sync(
     func: Callable[..., Any], before: _Before, on_exception: _OnException, after: _After
 ) -> Callable[..., Any]:
     @wraps(func)
-    def wrapped(*args: Any, **kwargs: Any) -> Any:
+    def wrapped(*args: object, **kwargs: object) -> Any:
         if not _enabled:
             return func(*args, **kwargs)
         arguments = before(args, kwargs)
