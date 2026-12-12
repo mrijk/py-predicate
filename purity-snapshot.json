@@ -10,13 +10,13 @@
         "category": "system",
         "reason": "calls typer.echo (__main__.py:74) -> calls sys.getdefaultencoding (_compat.py:50)",
         "exercise": {
-          "status": "blocked",
-          "detail": "open vQ for writing",
+          "status": "failed",
+          "detail": "BadParameter: --failed, --min-exercisable and --allow-import-side-effects need --exercise",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "blocked": 4,
-            "failed": 1
+            "failed": 4,
+            "blocked": 1
           }
         }
       }
@@ -34,7 +34,7 @@
         "reason": "calls os.environ.get (sandbox.py:165)",
         "exercise": {
           "status": "blocked",
-          "detail": "open /tmp/1gp99__e for writing",
+          "detail": "open /tmp/fulkp1z_ for writing",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -110,11 +110,28 @@
         "reason": "calls random_anys (generate_false.py:856) -> calls random.randint (helpers.py:465)",
         "exercise": {
           "status": "failed",
-          "detail": "TypeError: '<' not supported between instances of 'generator' and 'int'",
+          "detail": "TypeError: '>' not supported between instances of 'generator' and 'int'",
           "runs": 5,
           "flaky": false,
           "statuses": {
             "failed": 5
+          }
+        }
+      },
+      {
+        "name": "generate_count",
+        "line": 909,
+        "pure": false,
+        "category": "randomness",
+        "reason": "calls random.choice (generate_false.py:923)",
+        "exercise": {
+          "status": "failed",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy le_p(0) ^ not_in_p(0, -1) | ne_p(0)",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "ok": 3,
+            "failed": 2
           }
         }
       },
@@ -124,11 +141,12 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "RuntimeError: generator raised StopIteration",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy le_p(0) | ~((~not_in_p(0, -1) ^ gt_p(0) ^ ne_p(0) & (ne_p(0) | ~in_p(0) ^ in_p(0))) & ge_p(0))",
           "runs": 5,
-          "flaky": false,
+          "flaky": true,
           "statuses": {
-            "failed": 5
+            "failed": 4,
+            "ok": 1
           }
         }
       }
@@ -161,23 +179,6 @@
     "file_name": "generate_true.py",
     "functions": [
       {
-        "name": "generate_and",
-        "line": 273,
-        "pure": false,
-        "category": "randomness",
-        "reason": "calls random_first_from_iterables (generate_true.py:298) -> calls random.choice (helpers.py:55)",
-        "exercise": {
-          "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy (ne_p(0) | (le_p(0) | in_p(0, 1)) ^ eq_p(0)) & ~(lt_p(0) ^ ~le_p(0))",
-          "runs": 5,
-          "flaky": true,
-          "statuses": {
-            "failed": 2,
-            "ok": 3
-          }
-        }
-      },
-      {
         "name": "generate_fn_p",
         "line": 597,
         "pure": true,
@@ -199,7 +200,7 @@
         "reason": "calls random_first_from_iterables (generate_true.py:845) -> calls random.choice (helpers.py:55)",
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: No generator found for <class 'async_generator'>: its constructor keeps raising (TypeError: cannot create 'async_generator' instances)",
+          "detail": "ValueError: No generator found for <class 'bytearray_iterator'>: its constructor keeps raising (TypeError: cannot create 'bytearray_iterator' instances)",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -213,12 +214,11 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "TypeError: '>=' not supported between instances of 'generator' and 'int'",
+          "detail": "TypeError: '<' not supported between instances of 'generator' and 'int'",
           "runs": 5,
-          "flaky": true,
+          "flaky": false,
           "statuses": {
-            "failed": 4,
-            "timeout": 1
+            "failed": 5
           }
         }
       }
@@ -236,7 +236,7 @@
         "reason": "calls _arguments (from_spec.py:27) -> calls exec (reflection.py:371)",
         "exercise": {
           "status": "blocked",
-          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp5gjp778d/.hypothesis/tmp', 511)",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp0fqd6rme/.hypothesis/tmp', 511)",
           "runs": 5,
           "flaky": true,
           "statuses": {
@@ -250,38 +250,36 @@
         "line": 30,
         "pure": false,
         "category": "system",
-        "reason": "calls _check_supported (from_spec.py:36) -> calls sys.modules.get (type_checking.py:194)",
+        "reason": "calls _check_supported (from_spec.py:36) -> calls sys.modules.get (namespace.py:194)",
         "exercise": {
           "status": "blocked",
-          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmpg7gm4l11/.hypothesis/tmp', 511)",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp55tcfvw_/.hypothesis/tmp', 511)",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "blocked": 4,
-            "failed": 1
+            "blocked": 3,
+            "failed": 2
           }
         }
       }
     ]
   },
   {
-    "path": "predicate/integrations/hypothesis/strategies.py",
-    "file_name": "strategies.py",
+    "path": "predicate/integrations/hypothesis/helpers.py",
+    "file_name": "helpers.py",
     "functions": [
       {
-        "name": "given_predicate",
-        "line": 103,
-        "pure": false,
-        "category": "global-state",
-        "reason": "calls given (strategies.py:107) -> nonlocal statement (core.py:2158)",
+        "name": "satisfying",
+        "line": 23,
+        "pure": true,
         "exercise": {
-          "status": "blocked",
-          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmpybkzsbjf/.hypothesis/tmp', 511)",
+          "status": "failed",
+          "detail": "InvalidArgument: Cannot call filter on a DataStrategy. You should probably be using @composite for whatever it is you're trying to do.",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "ok": 3,
-            "blocked": 2
+            "ok": 4,
+            "failed": 1
           }
         }
       }
@@ -297,7 +295,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "UnexpectedCharacters: No terminal matches '2' in the current parser context, at line 1 col 6\n\nTyrxO2BjEx\n     ^\nExpected one of: \n\t* AMPERSAND\n\t* VBAR\n\t* CIRCUMFLEX\n\t* __ANON_0\n",
+          "detail": "UnexpectedCharacters: No terminal matches '8' in the current parser context, at line 1 col 2\n\nr8D3r\n ^\nExpected one of: \n\t* __ANON_0\n\t* AMPERSAND\n\t* VBAR\n\t* CIRCUMFLEX\n",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -317,7 +315,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: repeat needs 0 <= m <= n, got m=2 and n=0",
+          "detail": "ValueError: repeat needs 0 <= m <= n, got m=8 and n=5",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -337,7 +335,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "KeyError: ''",
+          "detail": "TypeError: ",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -376,7 +374,7 @@
         "line": 23,
         "pure": false,
         "category": "dynamic-code",
-        "reason": "calls resolve_or_any (type_arg.py:25) -> calls eval (type_checking.py:201)",
+        "reason": "calls resolve_or_any (type_arg.py:25) -> calls eval (namespace.py:201)",
         "exercise": {
           "status": "failed",
           "detail": "SyntaxError: invalid syntax (<string>, line 0)",
@@ -392,7 +390,7 @@
         "line": 70,
         "pure": false,
         "category": "dynamic-code",
-        "reason": "calls _type_arg_classes (type_arg.py:72) -> calls eval (type_checking.py:201)",
+        "reason": "calls _type_arg_classes (type_arg.py:72) -> calls eval (namespace.py:201)",
         "exercise": {
           "status": "failed",
           "detail": "SyntaxError: invalid syntax (<string>, line 0)",
@@ -414,10 +412,10 @@
         "line": 15,
         "pure": false,
         "category": "system",
-        "reason": "calls async_exercise_function (api.py:24) -> calls sys.modules.get (type_checking.py:194)",
+        "reason": "calls async_exercise_function (api.py:24) -> calls sys.modules.get (namespace.py:194)",
         "exercise": {
           "status": "failed",
-          "detail": "InvalidSpecError: Cannot derive spec for '<lambda>': missing return annotation; pass a Spec or annotate it",
+          "detail": "InvalidSpecError: Unannotated parameter 'aa' not in spec",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -437,12 +435,12 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "InvalidSpecError: Could not generate values satisfying pre after 6600 attempts",
+          "detail": "InvalidSpecError: Could not generate values satisfying pre after 100 attempts",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "failed": 3,
-            "ok": 2
+            "failed": 2,
+            "ok": 3
           }
         }
       }
@@ -457,10 +455,10 @@
         "line": 33,
         "pure": false,
         "category": "system",
-        "reason": "calls resolved_signature (runner.py:36) -> calls sys.modules.get (type_checking.py:194)",
+        "reason": "calls resolved_signature (runner.py:36) -> calls sys.modules.get (namespace.py:194)",
         "exercise": {
           "status": "failed",
-          "detail": "SpecViolationError: Not conform spec: {'result': False, 'reason': 'None is not equal to False'}",
+          "detail": "SpecViolationError: Not conform spec: fn constraint failed for inputs {} -> None",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -473,10 +471,10 @@
         "line": 52,
         "pure": false,
         "category": "system",
-        "reason": "calls resolved_signature (runner.py:57) -> calls sys.modules.get (type_checking.py:194)",
+        "reason": "calls resolved_signature (runner.py:57) -> calls sys.modules.get (namespace.py:194)",
         "exercise": {
           "status": "failed",
-          "detail": "TypeError: object NoneType can't be used in 'await' expression",
+          "detail": "ValueError: Stop argument for islice() must be None or an integer: 0 <= x <= sys.maxsize.",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -496,7 +494,65 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "SpecViolationError: Not conform spec: {'result': False, 'left': {'result': False, 'predicate': {'result': True}, 'reason': 'not eq_p(False) | ne_p(False) | ~ne_p(False) | ne_p(False)'}, 'right': {'result': False, 'left': {'result': True}, 'right': {'result': True}}}",
+          "detail": "SpecViolationError: Not conform spec: {'result': False, 'reason': 'False is equal to False'}",
+          "runs": 5,
+          "flaky": false,
+          "statuses": {
+            "failed": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "path": "predicate/spec/hints/evaluation.py",
+    "file_name": "evaluation.py",
+    "functions": [
+      {
+        "name": "type_hints",
+        "line": 37,
+        "pure": true,
+        "exercise": {
+          "status": "failed",
+          "detail": "TypeError: <predicate.generator.helpers.CallableObject object at 0x10663ae40> is not a module, class, method, or function.",
+          "runs": 5,
+          "flaky": false,
+          "statuses": {
+            "failed": 5
+          }
+        }
+      },
+      {
+        "name": "resolve_or_any",
+        "line": 99,
+        "pure": false,
+        "category": "dynamic-code",
+        "reason": "calls resolve_forward_ref (evaluation.py:101) -> calls eval (namespace.py:201)",
+        "exercise": {
+          "status": "failed",
+          "detail": "SyntaxError: invalid syntax (<string>, line 0)",
+          "runs": 5,
+          "flaky": false,
+          "statuses": {
+            "failed": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "path": "predicate/spec/hints/namespace.py",
+    "file_name": "namespace.py",
+    "functions": [
+      {
+        "name": "resolve_forward_ref",
+        "line": 198,
+        "pure": false,
+        "category": "dynamic-code",
+        "reason": "calls eval (namespace.py:201)",
+        "exercise": {
+          "status": "failed",
+          "detail": "SyntaxError: invalid syntax (<string>, line 0)",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -517,50 +573,6 @@
         "exercise": {
           "status": "failed",
           "detail": "SpecViolationError: ",
-          "runs": 5,
-          "flaky": false,
-          "statuses": {
-            "failed": 5
-          }
-        }
-      }
-    ]
-  },
-  {
-    "path": "predicate/spec/signatures.py",
-    "file_name": "signatures.py",
-    "functions": [
-      {
-        "name": "resolve_or_any",
-        "line": 157,
-        "pure": false,
-        "category": "dynamic-code",
-        "reason": "calls resolve_forward_ref (signatures.py:159) -> calls eval (type_checking.py:201)",
-        "exercise": {
-          "status": "failed",
-          "detail": "SyntaxError: invalid syntax (<string>, line 0)",
-          "runs": 5,
-          "flaky": false,
-          "statuses": {
-            "failed": 5
-          }
-        }
-      }
-    ]
-  },
-  {
-    "path": "predicate/spec/type_checking.py",
-    "file_name": "type_checking.py",
-    "functions": [
-      {
-        "name": "resolve_forward_ref",
-        "line": 198,
-        "pure": false,
-        "category": "dynamic-code",
-        "reason": "calls eval (type_checking.py:201)",
-        "exercise": {
-          "status": "failed",
-          "detail": "SyntaxError: invalid syntax (<string>, line 0)",
           "runs": 5,
           "flaky": false,
           "statuses": {

@@ -18,7 +18,7 @@ from predicate.spec.annotation import (
     get_return_predicate,
     param_predicate,
 )
-from predicate.spec.signatures import resolved_signature
+from predicate.spec.hints import resolved_signature
 from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
 from predicate.spec.type_vars import (
     SHARED_TYPE_VAR_CHOICES,

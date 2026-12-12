@@ -17,7 +17,7 @@ from predicate.is_named_tuple_predicate import is_named_tuple_class
 from predicate.is_subclass_predicate import is_subclass_p
 from predicate.predicate import Predicate
 from predicate.spec.annotation.constants import union_origins
-from predicate.spec.signatures import resolve_or_any
+from predicate.spec.hints import resolve_or_any
 
 
 def resolve(arg: Any, module_name: str, owner: str) -> Any:

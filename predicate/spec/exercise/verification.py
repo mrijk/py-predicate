@@ -11,7 +11,7 @@ from predicate.explain import explain
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.annotation import annotation_to_predicate
-from predicate.spec.signatures import resolved_signature
+from predicate.spec.hints import resolved_signature
 from predicate.spec.spec import Arguments, Spec, SpecViolationError
 from predicate.spec.spec_checking import ret_name
 from predicate.spec.type_vars import type_var_failure

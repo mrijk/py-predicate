@@ -56,7 +56,7 @@ from predicate.spec.annotation.constants import (
     union_origins,
 )
 from predicate.spec.annotation.type_arg import bound_owner, is_typed_dict_class, resolve, type_arg_predicate
-from predicate.spec.signatures import class_hints
+from predicate.spec.hints import class_hints
 from predicate.struct_predicate import is_struct_p
 from predicate.tuple_of_predicate import is_tuple_of_p
 from predicate.type_var_predicate import ConstrainedTypeVarPredicate, FreeTypeVarPredicate
