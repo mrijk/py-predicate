@@ -9,8 +9,7 @@ from more_itertools import first_true, side_effect
 from predicate.explain import explain
 from predicate.predicate import Predicate
 from predicate.spec.annotation import annotation_to_predicate
-from predicate.spec.spec import Arguments, Spec, SpecViolationError
-from predicate.spec.spec_checking import ret_name
+from predicate.spec.spec import Arguments, Spec, SpecViolationError, ret_name
 from predicate.spec.type_vars import type_var_failure
 
 OnError = Callable[[str], None]

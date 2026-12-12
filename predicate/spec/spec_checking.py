@@ -19,7 +19,7 @@ from predicate.spec.annotation import (
     param_predicate,
 )
 from predicate.spec.hints import resolved_signature
-from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
+from predicate.spec.spec import InvalidSpecError, Spec, SpecResult, ret_name
 from predicate.spec.type_vars import (
     SHARED_TYPE_VAR_CHOICES,
     bind_shared_type_vars,
@@ -27,10 +27,6 @@ from predicate.spec.type_vars import (
     substitute_type_vars,
     type_vars_of,
 )
-
-
-def ret_name(spec: Spec) -> str:
-    return spec.get("ret_name", "ret")
 
 
 def check_ret_name(sig: Signature, spec: Spec) -> Result[None, InvalidSpecError]:

@@ -36,3 +36,7 @@ type Arguments = Mapping[str, object]
 """Argument values by parameter name."""
 
 EMPTY_SPEC: Spec = {"args": {}}
+
+
+def ret_name(spec: Spec) -> str:
+    return spec.get("ret_name", "ret")
