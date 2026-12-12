@@ -5,7 +5,8 @@ from typing import Any
 
 from more_itertools import consume, side_effect
 
-from predicate.spec.instrument_function import OnError, default_on_error, instrument_function, is_instrumented
+from predicate.spec.instrument.checks import OnError, default_on_error
+from predicate.spec.instrument.function import instrument_function, is_instrumented
 from predicate.spec.spec import EMPTY_SPEC
 
 

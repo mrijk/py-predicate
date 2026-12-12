@@ -8,9 +8,10 @@ from predicate.is_instance_predicate import is_instance_p
 from predicate.predicate import Predicate
 from predicate.result import Ok, Result
 from predicate.spec.annotation_predicates import exercise_param_predicate
+from predicate.spec.exercise.item import ExerciseItem
 from predicate.spec.exercise.runner import async_run_exercise, run_exercise
 from predicate.spec.signatures import resolved_signature
-from predicate.spec.spec import ExerciseItem, InvalidSpecError, Spec, SpecResult
+from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
 from predicate.spec.spec_checking import resolve_spec, spec_from_signature
 
 
@@ -23,7 +24,7 @@ class CallableObject(Protocol):
 _VAR_KINDS = (Parameter.VAR_POSITIONAL, Parameter.VAR_KEYWORD)
 
 
-def _instance_predicate(f: Predicate[Any], annotation: Any) -> Predicate[Any]:
+def _instance_predicate(f: Predicate[Any], annotation: object) -> Predicate[Any]:
     try:
         return is_instance_p(f.klass)
     except NotImplementedError:

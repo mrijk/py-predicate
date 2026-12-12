@@ -8,9 +8,10 @@ from more_itertools import take
 from predicate.ge_predicate import ge_p
 from predicate.result import unwrap
 from predicate.spec.exercise.arguments import call_args, capture_old, generate_values
+from predicate.spec.exercise.item import ExerciseItem
 from predicate.spec.exercise.verification import check_exception, verified_result, yield_predicate
 from predicate.spec.signatures import resolved_signature
-from predicate.spec.spec import ExerciseItem, Spec
+from predicate.spec.spec import Spec
 
 # ponytail: an item limit only. A generator that never yields hangs, like any exercised function that never returns
 GENERATOR_ITEMS: Final = 100

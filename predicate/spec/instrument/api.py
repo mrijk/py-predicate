@@ -7,8 +7,9 @@ from typing import Any, Protocol, overload
 
 from more_itertools import consume, side_effect
 
-from predicate.spec.instrument_class import instrument_class
-from predicate.spec.instrument_function import OnError, default_on_error, instrument_function
+from predicate.spec.instrument.checks import OnError, default_on_error
+from predicate.spec.instrument.class_ import instrument_class
+from predicate.spec.instrument.function import instrument_function
 from predicate.spec.spec import EMPTY_SPEC, Spec
 
 

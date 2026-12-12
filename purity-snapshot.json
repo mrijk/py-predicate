@@ -34,7 +34,7 @@
         "reason": "calls os.environ.get (sandbox.py:165)",
         "exercise": {
           "status": "blocked",
-          "detail": "open /tmp/j4m83bk6 for writing",
+          "detail": "open /tmp/8tmzu6zw for writing",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -89,6 +89,21 @@
     "file_name": "generate_false.py",
     "functions": [
       {
+        "name": "generate_has_key",
+        "line": 242,
+        "pure": true,
+        "exercise": {
+          "status": "failed",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy le_p(0) | (~le_p(0) & ~(in_p(0, -1) ^ (lt_p(0) ^ ~ne_p(0) & gt_p(0) & (ne_p(0) | (gt_p(0) & ge_p(0) | not_in_p(0, 1))))) | eq_p(0) ^ eq_p(0))",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "ok": 4,
+            "failed": 1
+          }
+        }
+      },
+      {
         "name": "generate_fn_p",
         "line": 458,
         "pure": true,
@@ -103,29 +118,14 @@
         }
       },
       {
-        "name": "generate_not",
-        "line": 595,
-        "pure": true,
-        "exercise": {
-          "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ~(not_in_p(0, 1) ^ (eq_p(0) ^ gt_p(0))) & lt_p(0)",
-          "runs": 5,
-          "flaky": true,
-          "statuses": {
-            "ok": 4,
-            "failed": 1
-          }
-        }
-      },
-      {
-        "name": "generate_list_of_p",
-        "line": 743,
+        "name": "generate_xor",
+        "line": 814,
         "pure": false,
         "category": "randomness",
-        "reason": "calls _generate_at_least_one_false (generate_false.py:754) -> calls random.randint (generate_false.py:843)",
+        "reason": "calls random_first_from_iterables (generate_false.py:829) -> calls random.choice (helpers.py:55)",
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy (gt_p(0) | lt_p(0)) & eq_p(0)",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy not_in_p(0) | lt_p(0) ^ (not_in_p(0, -1) ^ (ge_p(0) ^ ((ne_p(0) ^ eq_p(0)) & le_p(0) ^ eq_p(0))))",
           "runs": 5,
           "flaky": true,
           "statuses": {
@@ -142,26 +142,11 @@
         "reason": "calls random_anys (generate_false.py:856) -> calls random.randint (helpers.py:465)",
         "exercise": {
           "status": "failed",
-          "detail": "TypeError: '<=' not supported between instances of 'generator' and 'int'",
+          "detail": "TypeError: '>' not supported between instances of 'generator' and 'int'",
           "runs": 5,
           "flaky": false,
           "statuses": {
             "failed": 5
-          }
-        }
-      },
-      {
-        "name": "generate_exactly_n",
-        "line": 890,
-        "pure": true,
-        "exercise": {
-          "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy in_p(0) | eq_p(0) | ~gt_p(0) ^ ge_p(0)",
-          "runs": 5,
-          "flaky": true,
-          "statuses": {
-            "ok": 4,
-            "failed": 1
           }
         }
       },
@@ -171,7 +156,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy lt_p(0) | (in_p(0, 1) | gt_p(0))",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy le_p(0) | ge_p(1)",
           "runs": 5,
           "flaky": true,
           "statuses": {
@@ -216,12 +201,12 @@
         "reason": "calls random_first_from_iterables (generate_true.py:298) -> calls random.choice (helpers.py:55)",
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ~ne_p(0) & (lt_p(0) ^ (~gt_p(0) & in_p(0, 1) ^ gt_p(0) ^ le_p(0)))",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ((not_in_p(0, 1) | gt_p(0)) ^ not_in_p(0)) & in_p(0)",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "failed": 2,
-            "ok": 3
+            "failed": 1,
+            "ok": 4
           }
         }
       },
@@ -233,12 +218,12 @@
         "reason": "calls random_anys (generate_true.py:431) -> calls random.randint (helpers.py:465)",
         "exercise": {
           "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy (not_in_p(0, 1) | in_p(0)) & le_p(0) & ~gt_p(0) | ~lt_p(0)",
+          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ~~~ne_p(0) & (~(le_p(0) ^ in_p(0, -1)) ^ (in_p(0) | in_p(0)))",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "ok": 4,
-            "failed": 1
+            "ok": 3,
+            "failed": 2
           }
         }
       },
@@ -257,21 +242,6 @@
         }
       },
       {
-        "name": "generate_not",
-        "line": 737,
-        "pure": true,
-        "exercise": {
-          "status": "failed",
-          "detail": "NoValuesFoundError: Couldn't generate values that satisfy ne_p(0) | ~(ne_p(0) & (~le_p(0) ^ ~(gt_p(0) | ge_p(0)) & le_p(0)))",
-          "runs": 5,
-          "flaky": true,
-          "statuses": {
-            "ok": 4,
-            "failed": 1
-          }
-        }
-      },
-      {
         "name": "generate_is_instance_p",
         "line": 839,
         "pure": false,
@@ -279,7 +249,7 @@
         "reason": "calls random_first_from_iterables (generate_true.py:845) -> calls random.choice (helpers.py:55)",
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: No generator found for <class 'builtin_function_or_method'>: its subclasses keep raising (TypeError: cannot create 'builtin_method' instances)",
+          "detail": "ValueError: No generator found for <class 'bytes_iterator'>: its constructor keeps raising (TypeError: cannot create 'bytes_iterator' instances)",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -293,12 +263,12 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "TypeError: '>' not supported between instances of 'generator' and 'int'",
+          "detail": "RuntimeError: generator raised StopIteration",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "failed": 4,
-            "timeout": 1
+            "failed": 3,
+            "timeout": 2
           }
         }
       }
@@ -316,7 +286,7 @@
         "reason": "calls _arguments (from_spec.py:27) -> calls exec (reflection.py:371)",
         "exercise": {
           "status": "blocked",
-          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp09bf4lrv/.hypothesis/tmp', 511)",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp0l3tgzbo/.hypothesis/tmp', 511)",
           "runs": 5,
           "flaky": true,
           "statuses": {
@@ -333,33 +303,34 @@
         "reason": "calls _check_supported (from_spec.py:36) -> calls sys.modules.get (type_checking.py:194)",
         "exercise": {
           "status": "blocked",
-          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmp981x4kmp/.hypothesis/tmp', 511)",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmpv8__xhf_/.hypothesis/tmp', 511)",
           "runs": 5,
-          "flaky": true,
+          "flaky": false,
           "statuses": {
-            "blocked": 4,
-            "failed": 1
+            "blocked": 5
           }
         }
       }
     ]
   },
   {
-    "path": "predicate/integrations/hypothesis/helpers.py",
-    "file_name": "helpers.py",
+    "path": "predicate/integrations/hypothesis/strategies.py",
+    "file_name": "strategies.py",
     "functions": [
       {
-        "name": "satisfying",
-        "line": 23,
-        "pure": true,
+        "name": "given_predicate",
+        "line": 103,
+        "pure": false,
+        "category": "global-state",
+        "reason": "calls given (strategies.py:107) -> nonlocal statement (core.py:2158)",
         "exercise": {
-          "status": "failed",
-          "detail": "InvalidArgument: Cannot call filter on a DataStrategy. You should probably be using @composite for whatever it is you're trying to do.",
+          "status": "blocked",
+          "detail": "os.mkdir ('/private/var/folders/04/k8fzb_917tq2nxr723qmz_pm0000gn/T/tmpa998b49j/.hypothesis/tmp', 511)",
           "runs": 5,
           "flaky": true,
           "statuses": {
-            "failed": 2,
-            "ok": 3
+            "ok": 3,
+            "blocked": 2
           }
         }
       }
@@ -375,7 +346,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "UnexpectedCharacters: No terminal matches '5' in the current parser context, at line 1 col 3\n\nng5a\n  ^\nExpected one of: \n\t* AMPERSAND\n\t* CIRCUMFLEX\n\t* __ANON_0\n\t* VBAR\n",
+          "detail": "UnexpectedCharacters: No terminal matches '8' in the current parser context, at line 1 col 2\n\nz8frXXEL\n ^\nExpected one of: \n\t* __ANON_0\n\t* AMPERSAND\n\t* CIRCUMFLEX\n\t* VBAR\n",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -395,7 +366,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: repeat needs 0 <= m <= n, got m=5 and n=0",
+          "detail": "ValueError: repeat needs 0 <= m <= n, got m=7 and n=0",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -415,7 +386,7 @@
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "TypeError: ",
+          "detail": "RuntimeError: ",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -479,11 +450,32 @@
         "reason": "calls async_exercise_function (api.py:23) -> calls sys.modules.get (type_checking.py:194)",
         "exercise": {
           "status": "failed",
-          "detail": "InvalidSpecError: Parameter '' not in function signature",
+          "detail": "InvalidSpecError: Cannot derive spec for '<lambda>': missing return annotation; pass a Spec or annotate it",
           "runs": 5,
           "flaky": false,
           "statuses": {
             "failed": 5
+          }
+        }
+      }
+    ]
+  },
+  {
+    "path": "predicate/spec/exercise/arguments.py",
+    "file_name": "arguments.py",
+    "functions": [
+      {
+        "name": "generate_values",
+        "line": 51,
+        "pure": true,
+        "exercise": {
+          "status": "failed",
+          "detail": "InvalidSpecError: Could not generate values satisfying pre after 500 attempts",
+          "runs": 5,
+          "flaky": true,
+          "statuses": {
+            "ok": 4,
+            "failed": 1
           }
         }
       }
@@ -501,7 +493,7 @@
         "reason": "calls resolved_signature (runner.py:35) -> calls sys.modules.get (type_checking.py:194)",
         "exercise": {
           "status": "failed",
-          "detail": "SpecViolationError: Not conform spec: fn constraint failed for inputs {'9': False} -> None",
+          "detail": "ValueError: Stop argument for islice() must be None or an integer: 0 <= x <= sys.maxsize.",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -517,7 +509,7 @@
         "reason": "calls resolved_signature (runner.py:56) -> calls sys.modules.get (type_checking.py:194)",
         "exercise": {
           "status": "failed",
-          "detail": "ValueError: Stop argument for islice() must be None or an integer: 0 <= x <= sys.maxsize.",
+          "detail": "TypeError: object NoneType can't be used in 'await' expression",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -533,11 +525,11 @@
     "functions": [
       {
         "name": "verified_result",
-        "line": 73,
+        "line": 71,
         "pure": true,
         "exercise": {
           "status": "failed",
-          "detail": "SpecViolationError: Not conform spec: {'result': False, 'predicate': {'result': True}, 'reason': 'not eq_p(False)'}",
+          "detail": "SpecViolationError: Not conform spec: {'result': False, 'left': {'result': False, 'left': {'result': False, 'explanation': {'result': False, 'left': {'result': True}, 'right': {'result': True}}}}, 'right': {'result': False, 'left': {'result': False, 'explanation': {'result': False, 'reason': '0 is equal to False'}}}}",
           "runs": 5,
           "flaky": false,
           "statuses": {
@@ -548,12 +540,12 @@
     ]
   },
   {
-    "path": "predicate/spec/instrument_function.py",
-    "file_name": "instrument_function.py",
+    "path": "predicate/spec/instrument/checks.py",
+    "file_name": "checks.py",
     "functions": [
       {
         "name": "default_on_error",
-        "line": 87,
+        "line": 19,
         "pure": true,
         "exercise": {
           "status": "failed",

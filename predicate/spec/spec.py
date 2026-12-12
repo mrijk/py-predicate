@@ -27,12 +27,12 @@ Spec = TypedDict(
         "fn": NotRequired[Callable[..., bool]],
         "fn_p": NotRequired[Callable[..., Predicate[Any]]],
         "raises": NotRequired[type[Exception] | tuple[type[Exception], ...]],
-        "snapshot": NotRequired[Mapping[str, Callable[[Any], Any]]],
+        "snapshot": NotRequired[Mapping[str, Callable[[Any], object]]],
     },
 )
 
 type SpecResult = Result[Spec, InvalidSpecError]
-type ExerciseItem = tuple[tuple[Any, ...], Any]
-"""What exercise yields per call: the generated arguments and the result (or the expected exception)."""
+type Arguments = Mapping[str, object]
+"""Argument values by parameter name."""
 
 EMPTY_SPEC: Spec = {"args": {}}
