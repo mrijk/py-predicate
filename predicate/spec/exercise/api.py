@@ -8,7 +8,8 @@ from predicate.is_async_predicate import is_async_p
 from predicate.result import unwrap
 from predicate.spec.exercise.class_ import async_exercise_class, exercise_class
 from predicate.spec.exercise.function import async_exercise_function, exercise_function
-from predicate.spec.spec import ExerciseItem, Spec
+from predicate.spec.exercise.item import ExerciseItem
+from predicate.spec.spec import Spec
 
 
 def exercise(
