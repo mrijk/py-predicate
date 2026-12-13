@@ -1,17 +1,17 @@
 """Call a function with generated arguments and check what it returns."""
 
-from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterable, Iterator, Sequence
+from collections.abc import AsyncIterator, Callable, Iterable, Iterator, Sequence
 from functools import partial
 from inspect import Signature
-from typing import Annotated, Any, Final
+from typing import Any, Final
 
 from more_itertools import take
 
-from predicate.ge_predicate import ge_p
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.exercise.arguments import call_args, capture_old, generate_values
 from predicate.spec.exercise.item import ExerciseItem
+from predicate.spec.exercise.take_async import take_async
 from predicate.spec.exercise.verification import check_exception, verified_result, yield_predicate
 from predicate.spec.hints import resolved_signature
 from predicate.spec.spec import Arguments, Spec
@@ -19,18 +19,6 @@ from predicate.spec.spec import Arguments, Spec
 # ponytail: an item limit only. A generator that never yields hangs, like any exercised function that never returns
 GENERATOR_ITEMS: Final = 100
 """How many items exercise takes from a (async) generator function's result: enough to run its body (#380)."""
-
-
-async def take_async[T](values: AsyncIterable[T], n: Annotated[int, ge_p(0)]) -> Sequence[T]:
-    """Return the first n items of an async iterable, like take()."""
-    items: list[T] = []
-    iterator = aiter(values)
-    while len(items) < n:  # checked before pulling an item, so n == 0 doesn't consume an endless iterable
-        try:
-            items.append(await anext(iterator))
-        except StopAsyncIteration:
-            break
-    return items
 
 
 type Outcome = tuple[object, Sequence[object] | None]

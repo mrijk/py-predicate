@@ -1,4 +1,4 @@
-from predicate.spec.exercise.runner import take_async
+from predicate.spec.exercise.take_async import take_async
 
 
 async def _count_up():

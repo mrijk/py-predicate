@@ -3,7 +3,7 @@ from functools import cache
 from inspect import isasyncgenfunction, isgeneratorfunction, signature, unwrap
 from typing import Any, cast
 
-from more_itertools import only
+from more_itertools import consume, side_effect
 
 from predicate.helpers import callable_name
 from predicate.predicate import Predicate
@@ -70,7 +70,7 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
 
         report(on_error, check_return_value(resolved_spec(), func_name, result))
         report(on_error, check_type_vars(typed_signature(), func_name, arguments, result))
-        report(on_error, only(check_constraints(resolved_spec(), func_name, arguments, result, old)))
+        consume(side_effect(on_error, check_constraints(resolved_spec(), func_name, arguments, result, old)))
         match item_predicate(typed_signature()):
             case Predicate() as item_p if isgeneratorfunction(func):
                 return checked_items(result, item_p, func_name, on_error)
