@@ -8,6 +8,7 @@ from more_itertools import first_true, side_effect
 
 from predicate.explain import explain
 from predicate.predicate import Predicate
+from predicate.result import Error, Ok, Result
 from predicate.spec.annotation import annotation_to_predicate
 from predicate.spec.spec import Arguments, Spec, SpecViolationError, ret_name
 from predicate.spec.type_vars import type_var_failure
@@ -19,9 +20,14 @@ def default_on_error(message: str) -> None:
     raise SpecViolationError(message)
 
 
-def report(on_error: OnError, error: str | None) -> None:
-    if error:
-        on_error(error)
+def as_result(error: str | None) -> Result[None, str]:
+    # transitional: lets checks that still return a message feed report; drop when they all return a Result
+    return Error(error) if error else Ok(None)
+
+
+def report(on_error: OnError, result: Result[None, str]) -> None:
+    if isinstance(result, Error):
+        on_error(result.error)
 
 
 def _get_reason(predicate: Predicate[Any], value: object) -> str | None:
@@ -47,10 +53,10 @@ def check_args(spec: Spec, func_name: str, arguments: Arguments) -> str | None:
     return None
 
 
-def check_return_value(spec: Spec, func_name: str, result: object) -> str | None:
+def check_return_value(spec: Spec, func_name: str, result: object) -> Result[None, str]:
     if (return_p := spec.get("ret")) and (reason := _get_reason(return_p, value=result)):
-        return f"Return predicate for function {func_name} failed. Reason: {reason}"
-    return None
+        return Error(f"Return predicate for function {func_name} failed. Reason: {reason}")
+    return Ok(None)
 
 
 def check_type_vars(sig: Signature, func_name: str, arguments: Arguments, result: object) -> str | None:
