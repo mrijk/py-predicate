@@ -632,9 +632,9 @@ def test_instrument_signature_computed_once(monkeypatch):
     calls = []
     original = signatures_module.signature
 
-    def counting_signature(func):
+    def counting_signature(func, **kwargs):
         calls.append(func)
-        return original(func)
+        return original(func, **kwargs)
 
     monkeypatch.setattr(signatures_module, "signature", counting_signature)
 
