@@ -31,12 +31,12 @@ def _get_reason(predicate: Predicate[Any], value: object) -> str | None:
     return result.get("reason") or str(result)
 
 
+def _arg_reason(predicate: Predicate[Any], name: str, arguments: Arguments) -> str | None:
+    return _get_reason(predicate, value=arguments[name]) if name in arguments else None
+
+
 def check_args(spec: Spec, func_name: str, arguments: Arguments) -> str | None:
-    failures = (
-        (name, reason)
-        for name, predicate in spec["args"].items()
-        if name in arguments and (reason := _get_reason(predicate, value=arguments[name]))
-    )
+    failures = ((name, reason) for name, p in spec["args"].items() if (reason := _arg_reason(p, name, arguments)))
     if failure := first_true(failures):
         name, reason = failure
         return f"Parameter predicate for parameter '{name}' of function {func_name} failed. Reason: {reason}"
