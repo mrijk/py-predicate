@@ -1,25 +1,21 @@
-"""Resolve the signature of a function or callable object, with its annotations evaluated."""
+"""Evaluate annotations at runtime; one that can't be evaluated becomes Any, with a warning (#292)."""
 
-import contextlib
 import inspect
 import sys
 import types
 import warnings
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import AbstractAsyncContextManager, AbstractContextManager
-from inspect import Signature, isasyncgenfunction, isgeneratorfunction, isroutine, signature
 from typing import Any, ForwardRef, get_args, get_type_hints
 
-from predicate.spec.spec import UnresolvedAnnotationWarning
-from predicate.spec.type_checking import (
-    imported_namespace,
+from predicate.spec.hints.namespace import (
     imported_namespace_for_module,
     resolve_forward_ref,
     type_checking_namespace,
 )
+from predicate.spec.spec import UnresolvedAnnotationWarning
 
 # What evaluating an annotation at runtime raises when a name only exists under TYPE_CHECKING, or isn't subscriptable
-_UNRESOLVABLE = (NameError, TypeError, AttributeError)
+UNRESOLVABLE = (NameError, TypeError, AttributeError)
 
 
 def _empty() -> None: ...
@@ -30,15 +26,6 @@ _empty_code = _empty.__code__
 _unresolved_warning_registry: dict[str | tuple[str, type[Warning], int], int] = {}
 
 
-def _signature(f: Callable[..., Any]) -> Signature:
-    if sys.version_info >= (3, 14):  # pragma: no cover
-        from annotationlib import Format
-
-        # On 3.14 annotations are evaluated lazily, so a name that only exists under TYPE_CHECKING raises here too
-        return signature(f, annotation_format=Format.FORWARDREF)
-    return signature(f)  # pragma: no cover
-
-
 def _forward_refs(hint: Any) -> Iterator[ForwardRef]:
     # Also nested ones, e.g. int | ForwardRef("Fraction") from an alias in another module
     if isinstance(hint, ForwardRef):
@@ -47,7 +34,7 @@ def _forward_refs(hint: Any) -> Iterator[ForwardRef]:
         yield from _forward_refs(arg)
 
 
-def _type_hints(owner: Callable[..., Any], localns: Mapping[str, Any]) -> Mapping[str, Any]:
+def type_hints(owner: Callable[..., Any], localns: Mapping[str, Any]) -> Mapping[str, Any]:
     if sys.version_info >= (3, 14):  # pragma: no cover
         from annotationlib import Format
 
@@ -64,10 +51,10 @@ def _hint_or_any(owner: Callable[..., Any], name: str, raw: Any, localns: Mappin
     probe = types.FunctionType(_empty_code, dict(getattr(inspect.unwrap(owner), "__globals__", {})), name)
     probe.__annotations__ = {name: raw}  # a function with just this one annotation
     probe.__module__ = owner.__module__
-    return _evaluate_or_any(lambda: _type_hints(probe, localns)[name], owner, name)
+    return _evaluate_or_any(lambda: type_hints(probe, localns)[name], owner, name)
 
 
-def _hints_or_any(owner: Callable[..., Any], localns: Mapping[str, Any]) -> Mapping[str, Any]:
+def hints_or_any(owner: Callable[..., Any], localns: Mapping[str, Any]) -> Mapping[str, Any]:
     """Resolve each annotation on its own; one that can't be evaluated at runtime becomes Any, with a warning (#292)."""
     return {name: _hint_or_any(owner, name, raw, localns) for name, raw in _raw_annotations(owner).items()}
 
@@ -76,7 +63,7 @@ def _evaluate_or_any(evaluate: Callable[[], Any], owner: Callable[..., Any], nam
     """Return what evaluate gives; if the annotation can't be evaluated at runtime, warn and return Any (#292)."""
     try:
         return evaluate()
-    except _UNRESOLVABLE as e:
+    except UNRESOLVABLE as e:
         _warn_unresolved(owner, name, e, kind)
         return Any
 
@@ -109,55 +96,10 @@ def _raw_annotations(owner: Callable[..., Any]) -> Mapping[str, Any]:
     return dict(getattr(owner, "__annotations__", {}))  # pragma: no cover
 
 
-def is_context_manager_function(f: object) -> bool:
-    # contextlib doesn't mark the function, but __wrapped__ is the (async) generator function it decorated. Other
-    # decorators (singledispatch, functools.wraps) set __wrapped__ too, so also require the wrapper to come from contextlib
-    wrapped = getattr(f, "__wrapped__", None)
-    return (
-        (isgeneratorfunction(wrapped) or isasyncgenfunction(wrapped))
-        and not (isgeneratorfunction(f) or isasyncgenfunction(f))
-        and getattr(getattr(f, "__code__", None), "co_filename", None) == contextlib.__file__
-    )
-
-
-def _imported_hints(owner: Callable[..., Any]) -> Mapping[str, Any]:
-    # A quoted name inside an alias imported from another module, e.g. Union["DataTypeClass", ...] (#333)
-    try:
-        return _type_hints(owner, imported_namespace(owner))
-    except _UNRESOLVABLE:
-        return _hints_or_any(owner, imported_namespace(owner))
-
-
-def _resolved_hints(owner: Callable[..., Any]) -> Mapping[str, Any]:
-    # Names the module only imports under `if TYPE_CHECKING:` are re-imported into localns
-    try:
-        return _type_hints(owner, type_checking_namespace(owner))
-    except NameError:
-        return _imported_hints(owner)
-    except (TypeError, AttributeError):
-        # e.g. classmethod[Any, Any, Any]: only subscriptable for type checkers before 3.14
-        return _hints_or_any(owner, imported_namespace(owner))
-
-
-def resolved_signature(f: Callable[..., Any]) -> Signature:
-    # get_type_hints also resolves nested string annotations, e.g. x: "str" under `from __future__ import annotations`
-    sig = _signature(f)
-    # Python < 3.14 get_type_hints rejects callable instances, so read the hints from their __call__
-    owner = f if isroutine(f) else type(f).__call__
-    hints = _resolved_hints(owner)
-    parameters = [p.replace(annotation=hints.get(name, p.annotation)) for name, p in sig.parameters.items()]
-    ret = hints.get("return", sig.return_annotation)
-    if is_context_manager_function(f):
-        # The annotation describes the undecorated generator; the decorated function returns a context manager (#326)
-        is_async = isasyncgenfunction(getattr(f, "__wrapped__", None))
-        ret = AbstractAsyncContextManager if is_async else AbstractContextManager
-    return sig.replace(parameters=parameters, return_annotation=ret)
-
-
 def resolve_or_any(ref: str | ForwardRef, module_name: str, owner: str) -> Any:
     try:
         return resolve_forward_ref(ref, module_name)
-    except _UNRESOLVABLE as e:
+    except UNRESOLVABLE as e:
         # e.g. a TypeVar bound to a class that only exists under TYPE_CHECKING
         text = ref.__forward_arg__ if isinstance(ref, ForwardRef) else ref
         _warn(f"{text!r} in {owner} can't be evaluated at runtime ({e}); treated as Any", None, module_name)
@@ -169,7 +111,7 @@ def class_hints(klass: type, include_extras: bool = False) -> Mapping[str, Any]:
     localns = type_checking_namespace(klass)
     try:
         return get_type_hints(klass, localns=localns, include_extras=include_extras)
-    except _UNRESOLVABLE:
+    except UNRESOLVABLE:
         module = sys.modules.get(klass.__module__)
         globalns = {**imported_namespace_for_module(klass.__module__), **(vars(module) if module else {})}
         return {

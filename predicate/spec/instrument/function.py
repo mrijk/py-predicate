@@ -8,6 +8,8 @@ from more_itertools import only
 from predicate.helpers import callable_name
 from predicate.predicate import Predicate
 from predicate.result import unwrap as unwrap_result
+from predicate.spec.hints import is_context_manager_function
+from predicate.spec.hints import resolved_signature as resolve_signature
 from predicate.spec.instrument.checks import (
     OnError,
     check_args,
@@ -23,8 +25,6 @@ from predicate.spec.instrument.checks import (
 )
 from predicate.spec.instrument.enrich import enrich_spec
 from predicate.spec.instrument.wrappers import BeforeContext, make_wrapper, replace_in_module
-from predicate.spec.signatures import is_context_manager_function
-from predicate.spec.signatures import resolved_signature as resolve_signature
 from predicate.spec.spec import Spec
 
 
@@ -80,6 +80,6 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
                 return result
 
     wrapped = make_wrapper(func, _before, _on_exception, _after)
-    wrapped.__spec__ = spec  # type: ignore
+    wrapped.__dict__["__spec__"] = spec
     replace_in_module(func, wrapped)
     return wrapped

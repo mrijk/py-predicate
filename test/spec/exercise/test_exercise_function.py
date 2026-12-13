@@ -38,7 +38,7 @@ from predicate.comp_predicate import comp_p
 from predicate.list_of_predicate import is_list_of_p
 from predicate.predicate import Predicate
 from predicate.result import unwrap
-from predicate.spec.annotation_predicates import annotation_to_predicate
+from predicate.spec.annotation import annotation_to_predicate
 from predicate.spec.exercise import exercise
 from predicate.spec.exercise.function import get_spec_from_function_annotation
 from predicate.spec.exercise.runner import GENERATOR_ITEMS

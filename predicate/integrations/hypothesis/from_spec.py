@@ -17,7 +17,7 @@ from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.exercise.arguments import call_args
 from predicate.spec.exercise.function import get_spec_from_function_annotation
 from predicate.spec.exercise.verification import check_exception, verify_result, yield_predicate
-from predicate.spec.signatures import resolved_signature
+from predicate.spec.hints import resolved_signature
 from predicate.spec.spec import Spec, SpecResult
 from predicate.spec.spec_checking import check_signature_against_spec
 

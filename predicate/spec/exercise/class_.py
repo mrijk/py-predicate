@@ -7,10 +7,10 @@ from predicate.always_true_predicate import always_true_p
 from predicate.is_instance_predicate import is_instance_p
 from predicate.predicate import Predicate
 from predicate.result import Ok, Result
-from predicate.spec.annotation_predicates import exercise_param_predicate
+from predicate.spec.annotation import exercise_param_predicate
 from predicate.spec.exercise.item import ExerciseItem
 from predicate.spec.exercise.runner import async_run_exercise, run_exercise
-from predicate.spec.signatures import resolved_signature
+from predicate.spec.hints import resolved_signature
 from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
 from predicate.spec.spec_checking import resolve_spec, spec_from_signature
 

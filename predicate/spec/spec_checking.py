@@ -12,14 +12,14 @@ from predicate.implies import implies
 from predicate.is_predicate_of_p import IsPredicateOfPredicate
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect
-from predicate.spec.annotation_predicates import (
+from predicate.spec.annotation import (
     annotation_to_predicate,
     exercise_param_predicate,
     get_return_predicate,
     param_predicate,
 )
-from predicate.spec.signatures import resolved_signature
-from predicate.spec.spec import InvalidSpecError, Spec, SpecResult
+from predicate.spec.hints import resolved_signature
+from predicate.spec.spec import InvalidSpecError, Spec, SpecResult, ret_name
 from predicate.spec.type_vars import (
     SHARED_TYPE_VAR_CHOICES,
     bind_shared_type_vars,
@@ -27,10 +27,6 @@ from predicate.spec.type_vars import (
     substitute_type_vars,
     type_vars_of,
 )
-
-
-def ret_name(spec: Spec) -> str:
-    return spec.get("ret_name", "ret")
 
 
 def check_ret_name(sig: Signature, spec: Spec) -> Result[None, InvalidSpecError]:

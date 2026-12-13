@@ -551,8 +551,8 @@ _named_tuple_class_p: Final = fn_p(
 
 def random_named_tuple_instances(klass: Annotated[type, _named_tuple_class_p]) -> Iterator[tuple[Any, ...]]:
     from predicate import generate_true
-    from predicate.spec.annotation_predicates import annotation_to_predicate
-    from predicate.spec.signatures import class_hints
+    from predicate.spec.annotation import annotation_to_predicate
+    from predicate.spec.hints import class_hints
 
     # Fields without an annotation (collections.namedtuple) accept any value
     hints = class_hints(klass)

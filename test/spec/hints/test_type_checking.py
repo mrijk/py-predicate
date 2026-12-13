@@ -7,9 +7,8 @@ import pytest
 from more_itertools import take
 
 from predicate.spec.exercise import exercise
-from predicate.spec.signatures import resolved_signature
+from predicate.spec.hints import resolved_signature, type_checking_namespace
 from predicate.spec.spec import UnresolvedAnnotationWarning
-from predicate.spec.type_checking import type_checking_namespace
 from spec.test_functions import sample_module
 from spec.test_functions.runtime_unsubscriptable import is_dispatch_method, misspelt
 from spec.test_functions.type_checking_names import first, ratio

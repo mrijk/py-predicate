@@ -697,8 +697,8 @@ def recur_values(predicate: RecurPredicate[Any], length: Annotated[int, ge_p(0)]
 
 @generate_true.register(IsValidSpecPredicate)
 def generate_is_valid_spec(predicate: IsValidSpecPredicate) -> Iterator[Any]:
-    from predicate.spec.annotation_predicates import param_predicate
-    from predicate.spec.signatures import resolved_signature
+    from predicate.spec.annotation import param_predicate
+    from predicate.spec.hints import resolved_signature
     from predicate.spec.spec_checking import needs_spec_predicate
 
     sig = resolved_signature(predicate.function)

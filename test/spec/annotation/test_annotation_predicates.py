@@ -42,7 +42,8 @@ from predicate import (
     is_str_p,
     is_struct_p,
 )
-from predicate.spec.annotation_predicates import _expanding, annotation_to_predicate
+from predicate.spec.annotation import annotation_to_predicate
+from predicate.spec.annotation.predicates import _expanding
 from predicate.spec.instrument import instrument
 from predicate.spec.spec import SpecViolationError
 from spec.test_functions.typed_dicts_postponed import Options
