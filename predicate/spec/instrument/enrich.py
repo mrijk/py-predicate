@@ -49,8 +49,9 @@ def _enriched(sig: Signature, spec: Spec) -> Spec:
     return enriched
 
 
-def enrich_spec(func: Callable[..., Any], spec: Spec) -> SpecResult:
-    sig = resolve_signature(func)  # unresolvable annotations become Any, with an UnresolvedAnnotationWarning
+def enrich_spec(func: Callable[..., Any], spec: Spec, sig: Signature | None = None) -> SpecResult:
+    # unresolvable annotations become Any, with an UnresolvedAnnotationWarning
+    sig = sig or resolve_signature(func)
     return (
         _check_snapshot(sig, spec)
         .and_then(lambda _: check_ret_name(sig, spec))

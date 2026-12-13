@@ -627,16 +627,16 @@ def test_instrument_forward_reference_without_future_import():
 
 
 def test_instrument_signature_computed_once(monkeypatch):
-    import predicate.spec.instrument.function as instrument_module_
+    import predicate.spec.hints.signatures as signatures_module
 
     calls = []
-    original = instrument_module_.signature
+    original = signatures_module.signature
 
-    def counting_signature(func):
+    def counting_signature(func, **kwargs):
         calls.append(func)
-        return original(func)
+        return original(func, **kwargs)
 
-    monkeypatch.setattr(instrument_module_, "signature", counting_signature)
+    monkeypatch.setattr(signatures_module, "signature", counting_signature)
 
     @instrument
     def add(x: int, y: int) -> int:

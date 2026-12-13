@@ -1,6 +1,6 @@
 from collections.abc import Callable, Mapping
 from functools import cache
-from inspect import isasyncgenfunction, isgeneratorfunction, signature, unwrap
+from inspect import isasyncgenfunction, isgeneratorfunction, unwrap
 from typing import Any, cast
 
 from more_itertools import consume, side_effect
@@ -46,12 +46,11 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
     func = unwrap(func, stop=is_context_manager_function)
     func_name = callable_name(func)
     # resolved once, on first call, so forward references (e.g. the enclosing class) exist by then
-    resolved_signature = cache(lambda: signature(func))
-    resolved_spec = cache(lambda: unwrap_result(enrich_spec(func, spec)))
     typed_signature = cache(lambda: resolve_signature(func))
+    resolved_spec = cache(lambda: unwrap_result(enrich_spec(func, spec, typed_signature())))
 
     def _before(args: tuple[object, ...], kwargs: Mapping[str, object]) -> BeforeContext:
-        bound = resolved_signature().bind(*args, **kwargs)
+        bound = typed_signature().bind(*args, **kwargs)
         bound.apply_defaults()
 
         arguments = bound.arguments
