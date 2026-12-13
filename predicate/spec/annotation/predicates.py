@@ -42,6 +42,7 @@ from predicate.has_length_predicate import is_empty_p
 from predicate.in_predicate import in_p
 from predicate.is_instance_predicate import is_dict_p, is_instance_p, is_str_p, is_tuple_p
 from predicate.is_none_predicate import is_none_p
+from predicate.is_not_none_predicate import is_not_none_p
 from predicate.is_predicate_of_p import is_predicate_of_p
 from predicate.list_of_predicate import is_list_of_p
 from predicate.or_predicate import or_p
@@ -260,5 +261,5 @@ def _annotation_to_predicate(annotation: Any) -> Predicate[Any]:
         constraints = chain.from_iterable(map(constraint_predicates, resolved.__metadata__))
         return reduce(and_, constraints, annotation_to_predicate(resolved.__origin__))
     stages = (_simple_predicate, _special_form_predicate, _collection_predicate)
-    found = first_true((stage(resolved) for stage in stages), pred=lambda predicate: predicate is not None)
+    found = first_true((stage(resolved) for stage in stages), pred=is_not_none_p)
     return found if found is not None else is_instance_p(resolved)
