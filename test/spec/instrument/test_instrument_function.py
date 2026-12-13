@@ -791,3 +791,24 @@ def test_instrumenting_functions_can_be_exercised(f):
     # They give a function back for a callable object too, so they mustn't promise their argument's own type (F -> F):
     # exercise checks a type variable's binding (#258) and reported instrument_function for it
     assert len(list(exercise(f, n=5))) == 5
+
+
+def test_fn_and_fn_p_both_failing_report_both():
+    errors = []
+    f = instrument_function(
+        lambda x: x,
+        {"args": {"x": is_int_p}, "fn": lambda x, ret: False, "fn_p": lambda x: is_int_p & ~is_int_p},
+        on_error=errors.append,
+    )
+    f(1)
+    assert len(errors) == 2
+    assert "fn constraint" in errors[0]
+    assert "fn_p constraint" in errors[1]
+
+
+def test_fn_and_fn_p_both_failing_raise_spec_violation():
+    f = instrument_function(
+        lambda x: x, {"args": {"x": is_int_p}, "fn": lambda x, ret: False, "fn_p": lambda x: is_int_p & ~is_int_p}
+    )
+    with pytest.raises(SpecViolationError):
+        f(1)
