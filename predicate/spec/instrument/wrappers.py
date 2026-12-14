@@ -2,13 +2,14 @@
 
 import os
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from functools import partial, wraps
 from typing import Any, NamedTuple
 
 from more_itertools import consume, side_effect
 
 from predicate.is_async_predicate import is_async_p
+from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.instrument.checks import (
     Checked,
     CheckedAsync,
@@ -72,6 +73,38 @@ def _returned(after: _After, context: BeforeContext, result: Any, on_error: OnEr
             return value
 
 
+def _call(func: Callable[..., Any], args: tuple[object, ...], kwargs: Mapping[str, object]) -> Result[Any, Exception]:
+    try:
+        return Ok(func(*args, **kwargs))
+    except Exception as exc:
+        return Error(exc)
+
+
+async def _call_async(
+    func: Callable[..., Any], args: tuple[object, ...], kwargs: Mapping[str, object]
+) -> Result[Any, Exception]:
+    try:
+        return Ok(await func(*args, **kwargs))
+    except Exception as exc:
+        return Error(exc)
+
+
+def _finished(
+    outcome: Result[Any, Exception],
+    after: _After,
+    on_exception: _OnException,
+    context: BeforeContext,
+    on_error: OnError | None,
+) -> Any:
+    """Return the checked value of an Ok; report an Error, then raise the original exception."""
+    match outcome:
+        case Ok(value):
+            return _returned(after, context, value, on_error)
+        case Error(exc):
+            report(on_error, on_exception(exc))
+            return unwrap(outcome)
+
+
 def _wrap_async(
     func: Callable[..., Any],
     before: _Before,
@@ -87,12 +120,8 @@ def _wrap_async(
         arguments, args_result = before(args, kwargs)
         report(on_error, args_result)
         context = snapshot(arguments)
-        try:
-            result = await func(*args, **kwargs)
-        except Exception as exc:
-            report(on_error, on_exception(exc))
-            raise
-        return _returned(after, context, result, on_error)
+        outcome = await _call_async(func, args, kwargs)
+        return _finished(outcome, after, on_exception, context, on_error)
 
     return wrapped
 
@@ -112,12 +141,8 @@ def _wrap_sync(
         arguments, args_result = before(args, kwargs)
         report(on_error, args_result)
         context = snapshot(arguments)
-        try:
-            result = func(*args, **kwargs)
-        except Exception as exc:
-            report(on_error, on_exception(exc))
-            raise
-        return _returned(after, context, result, on_error)
+        outcome = _call(func, args, kwargs)
+        return _finished(outcome, after, on_exception, context, on_error)
 
     return wrapped
 
