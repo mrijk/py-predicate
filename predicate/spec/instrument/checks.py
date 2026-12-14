@@ -14,18 +14,14 @@ from predicate.spec.spec import Arguments, Spec, SpecViolationError, ret_name
 from predicate.spec.type_vars import type_var_failure
 
 OnError = Callable[[str], None]
+type CheckResult = Result[None, str]
 
 
 def default_on_error(message: str) -> None:
     raise SpecViolationError(message)
 
 
-def as_result(error: str | None) -> Result[None, str]:
-    # transitional: lets checks that still return a message feed report; drop when they all return a Result
-    return Error(error) if error else Ok(None)
-
-
-def report(on_error: OnError, result: Result[None, str]) -> None:
+def report(on_error: OnError, result: CheckResult) -> None:
     if isinstance(result, Error):
         on_error(result.error)
 
@@ -41,28 +37,35 @@ def _arg_reason(predicate: Predicate[Any], name: str, arguments: Arguments) -> s
     return _get_reason(predicate, value=arguments[name]) if name in arguments else None
 
 
-def check_args(spec: Spec, func_name: str, arguments: Arguments) -> str | None:
+def _check_parameters(spec: Spec, func_name: str, arguments: Arguments) -> CheckResult:
     failures = ((name, reason) for name, p in spec["args"].items() if (reason := _arg_reason(p, name, arguments)))
     if failure := first_true(failures):
         name, reason = failure
-        return f"Parameter predicate for parameter '{name}' of function {func_name} failed. Reason: {reason}"
+        return Error(f"Parameter predicate for parameter '{name}' of function {func_name} failed. Reason: {reason}")
+    return Ok(None)
 
+
+def _check_pre(spec: Spec, func_name: str, arguments: Arguments) -> CheckResult:
     if (pre := spec.get("pre")) and not pre(**arguments):
         args_str = ", ".join(f"{k}={v!r}" for k, v in arguments.items())
-        return f"pre condition for function {func_name} failed. Arguments: {args_str}"
-    return None
+        return Error(f"pre condition for function {func_name} failed. Arguments: {args_str}")
+    return Ok(None)
 
 
-def check_return_value(spec: Spec, func_name: str, result: object) -> Result[None, str]:
+def check_args(spec: Spec, func_name: str, arguments: Arguments) -> CheckResult:
+    return _check_parameters(spec, func_name, arguments).and_then(lambda _: _check_pre(spec, func_name, arguments))
+
+
+def check_return_value(spec: Spec, func_name: str, result: object) -> CheckResult:
     if (return_p := spec.get("ret")) and (reason := _get_reason(return_p, value=result)):
         return Error(f"Return predicate for function {func_name} failed. Reason: {reason}")
     return Ok(None)
 
 
-def check_type_vars(sig: Signature, func_name: str, arguments: Arguments, result: object) -> str | None:
+def check_type_vars(sig: Signature, func_name: str, arguments: Arguments, result: object) -> CheckResult:
     if reason := type_var_failure(sig, arguments, result):
-        return f"Type variable binding for function {func_name} failed. Reason: {reason}"
-    return None
+        return Error(f"Type variable binding for function {func_name} failed. Reason: {reason}")
+    return Ok(None)
 
 
 def _format_expected_exceptions(expected: type[BaseException] | tuple[type[BaseException], ...]) -> str:
@@ -71,14 +74,14 @@ def _format_expected_exceptions(expected: type[BaseException] | tuple[type[BaseE
     return expected.__name__
 
 
-def check_exception(spec: Spec, func_name: str, exc: Exception) -> str | None:
+def check_exception(spec: Spec, func_name: str, exc: Exception) -> CheckResult:
     expected = spec.get("raises")
     if expected and not isinstance(exc, expected):
-        return (
+        return Error(
             f"Unexpected exception {type(exc).__name__} for function {func_name}. "
             f"Expected: {_format_expected_exceptions(expected)}"
         )
-    return None
+    return Ok(None)
 
 
 def _check_fn_constraints(
@@ -122,18 +125,19 @@ def item_predicate(sig: Signature) -> Predicate[Any] | None:
     return annotation_to_predicate(args[0]) if args else None
 
 
-def _check_item(item_p: Predicate[Any], item: object, func_name: str, on_error: OnError) -> None:
+def _check_item(item_p: Predicate[Any], item: object, func_name: str) -> CheckResult:
     if reason := _get_reason(item_p, item):
-        on_error(f"Yield predicate for function {func_name} failed. Reason: {reason}")
+        return Error(f"Yield predicate for function {func_name} failed. Reason: {reason}")
+    return Ok(None)
 
 
 def checked_items[T](items: Iterator[T], item_p: Predicate[Any], func_name: str, on_error: OnError) -> Iterator[T]:
-    return side_effect(lambda item: _check_item(item_p, item, func_name, on_error), items)
+    return side_effect(lambda item: report(on_error, _check_item(item_p, item, func_name)), items)
 
 
 async def checked_async_items[T](
     items: AsyncIterable[T], item_p: Predicate[Any], func_name: str, on_error: OnError
 ) -> AsyncIterator[T]:
     async for item in items:
-        _check_item(item_p, item, func_name, on_error)
+        report(on_error, _check_item(item_p, item, func_name))
         yield item
