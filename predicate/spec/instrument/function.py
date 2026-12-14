@@ -12,11 +12,9 @@ from predicate.spec.hints import is_context_manager_function
 from predicate.spec.hints import resolved_signature as resolve_signature
 from predicate.spec.instrument.checks import (
     OnError,
+    check_after,
     check_args,
-    check_constraints,
     check_exception,
-    check_return_value,
-    check_type_vars,
     checked_async_items,
     checked_items,
     default_on_error,
@@ -67,13 +65,8 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
     def _after(context: BeforeContext, result: Any) -> Any:
         arguments, old = context
 
-        report(on_error, check_return_value(resolved_spec(), func_name, result))
-        report(on_error, check_type_vars(typed_signature(), func_name, arguments, result))
-        consume(
-            side_effect(
-                partial(report, on_error), check_constraints(resolved_spec(), func_name, arguments, result, old)
-            )
-        )
+        results = check_after(resolved_spec(), typed_signature(), func_name, arguments, result, old)
+        consume(side_effect(partial(report, on_error), results))
         match item_predicate(typed_signature()):
             case Predicate() as item_p if isgeneratorfunction(func):
                 return checked_items(result, item_p, func_name, on_error)

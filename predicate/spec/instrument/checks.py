@@ -123,6 +123,15 @@ def check_constraints(
     yield _check_fn_p_constraints(spec, func_name, arguments, result, old)
 
 
+def check_after(
+    spec: Spec, sig: Signature, func_name: str, arguments: Arguments, result: object, old: Arguments
+) -> Iterator[CheckResult]:
+    # lazy: with a raising on_error the first failure stops the checks after it
+    yield check_return_value(spec, func_name, result)
+    yield check_type_vars(sig, func_name, arguments, result)
+    yield from check_constraints(spec, func_name, arguments, result, old)
+
+
 def item_predicate(sig: Signature) -> Predicate[Any] | None:
     # Iterator[T], Generator[T, ...], AsyncIterator[T], ...: T is always the first argument
     args = get_args(sig.return_annotation)
