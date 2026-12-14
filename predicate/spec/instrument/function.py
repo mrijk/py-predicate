@@ -1,5 +1,5 @@
 from collections.abc import Callable, Mapping
-from functools import cache
+from functools import cache, partial
 from inspect import isasyncgenfunction, isgeneratorfunction, unwrap
 from typing import Any, cast
 
@@ -69,7 +69,11 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
 
         report(on_error, check_return_value(resolved_spec(), func_name, result))
         report(on_error, check_type_vars(typed_signature(), func_name, arguments, result))
-        consume(side_effect(on_error, check_constraints(resolved_spec(), func_name, arguments, result, old)))
+        consume(
+            side_effect(
+                partial(report, on_error), check_constraints(resolved_spec(), func_name, arguments, result, old)
+            )
+        )
         match item_predicate(typed_signature()):
             case Predicate() as item_p if isgeneratorfunction(func):
                 return checked_items(result, item_p, func_name, on_error)

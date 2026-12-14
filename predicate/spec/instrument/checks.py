@@ -86,7 +86,7 @@ def check_exception(spec: Spec, func_name: str, exc: Exception) -> CheckResult:
 
 def _check_fn_constraints(
     spec: Spec, func_name: str, arguments: Arguments, result: object, old: Arguments
-) -> Iterator[str]:
+) -> CheckResult:
     if fn := spec.get("fn"):
         kwargs = {**arguments, ret_name(spec): result}
 
@@ -95,12 +95,15 @@ def _check_fn_constraints(
 
         if not fn(**kwargs):
             args_str = ", ".join(f"{k}={v!r}" for k, v in arguments.items())
-            yield f"fn constraint for function {func_name} failed. Arguments: {args_str}, {ret_name(spec)}={result!r}"
+            return Error(
+                f"fn constraint for function {func_name} failed. Arguments: {args_str}, {ret_name(spec)}={result!r}"
+            )
+    return Ok(None)
 
 
 def _check_fn_p_constraints(
     spec: Spec, func_name: str, arguments: Arguments, result: object, old: Arguments
-) -> Iterator[str]:
+) -> CheckResult:
     if fn_p := spec.get("fn_p"):
         kwargs = dict(arguments)  # a copy: arguments belongs to the caller
 
@@ -109,14 +112,15 @@ def _check_fn_p_constraints(
 
         p = fn_p(**kwargs)
         if reason := _get_reason(p, value=result):
-            yield f"fn_p constraint for function {func_name} failed. Reason: {reason}"
+            return Error(f"fn_p constraint for function {func_name} failed. Reason: {reason}")
+    return Ok(None)
 
 
 def check_constraints(
     spec: Spec, func_name: str, arguments: Arguments, result: object, old: Arguments
-) -> Iterator[str]:
-    yield from _check_fn_constraints(spec, func_name, arguments, result, old)
-    yield from _check_fn_p_constraints(spec, func_name, arguments, result, old)
+) -> Iterator[CheckResult]:
+    yield _check_fn_constraints(spec, func_name, arguments, result, old)
+    yield _check_fn_p_constraints(spec, func_name, arguments, result, old)
 
 
 def item_predicate(sig: Signature) -> Predicate[Any] | None:
