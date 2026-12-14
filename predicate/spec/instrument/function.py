@@ -44,11 +44,13 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
     typed_signature = cache(lambda: resolve_signature(func))
     resolved_spec = cache(lambda: unwrap_result(enrich_spec(func, spec, typed_signature())))
 
-    def _before(args: tuple[object, ...], kwargs: Mapping[str, object]) -> tuple[Arguments, CheckResult]:
+    def _bind(args: tuple[object, ...], kwargs: Mapping[str, object]) -> Arguments:
         bound = typed_signature().bind(*args, **kwargs)
         bound.apply_defaults()
+        return bound.arguments
 
-        return bound.arguments, check_args(resolved_spec(), func_name, bound.arguments)
+    def _check(arguments: Arguments) -> CheckResult:
+        return check_args(resolved_spec(), func_name, arguments)
 
     def _snapshot(arguments: Arguments) -> BeforeContext:
         # after the argument check is reported: a snapshot function may not cope with an invalid argument
@@ -72,7 +74,7 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
         checks = check_after(resolved_spec(), typed_signature(), func_name, arguments, result, old)
         return _returned(result), checks
 
-    wrapped = make_wrapper(func, _before, _snapshot, _on_exception, _after, on_error)
+    wrapped = make_wrapper(func, _bind, _check, _snapshot, _on_exception, _after, on_error)
     wrapped.__dict__["__spec__"] = spec
     replace_in_module(func, wrapped)
     return wrapped

@@ -54,7 +54,8 @@ def replace_in_module(func: Callable[..., Any], wrapped: Callable[..., Any]) -> 
         setattr(module, name, wrapped)
 
 
-type _Before = Callable[..., tuple[Arguments, CheckResult]]
+type _Bind = Callable[..., Arguments]
+type _Check = Callable[[Arguments], CheckResult]
 type _Snapshot = Callable[[Arguments], BeforeContext]
 type _OnException = Callable[[Exception], CheckResult]
 type _After = Callable[[BeforeContext, Any], tuple[Any, Iterator[CheckResult]]]
@@ -71,6 +72,23 @@ def _returned(after: _After, context: BeforeContext, result: Any, on_error: OnEr
             return reported_async(pairs, on_error)
         case _:
             return value
+
+
+def _before(
+    bind: _Bind,
+    check: _Check,
+    snapshot: _Snapshot,
+    on_error: OnError | None,
+    args: tuple[object, ...],
+    kwargs: Mapping[str, object],
+) -> BeforeContext:
+    """Bind, report the argument check, then snapshot: the check is reported before a snapshot function can fail."""
+
+    def checked(arguments: Arguments) -> Arguments:
+        report(on_error, check(arguments))
+        return arguments
+
+    return Ok(bind(args, kwargs)).map(checked).map(snapshot).value
 
 
 def _call(func: Callable[..., Any], args: tuple[object, ...], kwargs: Mapping[str, object]) -> Result[Any, Exception]:
@@ -107,7 +125,8 @@ def _finished(
 
 def _wrap_async(
     func: Callable[..., Any],
-    before: _Before,
+    bind: _Bind,
+    check: _Check,
     snapshot: _Snapshot,
     on_exception: _OnException,
     after: _After,
@@ -117,9 +136,7 @@ def _wrap_async(
     async def wrapped(*args: object, **kwargs: object) -> Any:
         if not _enabled:
             return await func(*args, **kwargs)
-        arguments, args_result = before(args, kwargs)
-        report(on_error, args_result)
-        context = snapshot(arguments)
+        context = _before(bind, check, snapshot, on_error, args, kwargs)
         outcome = await _call_async(func, args, kwargs)
         return _finished(outcome, after, on_exception, context, on_error)
 
@@ -128,7 +145,8 @@ def _wrap_async(
 
 def _wrap_sync(
     func: Callable[..., Any],
-    before: _Before,
+    bind: _Bind,
+    check: _Check,
     snapshot: _Snapshot,
     on_exception: _OnException,
     after: _After,
@@ -138,9 +156,7 @@ def _wrap_sync(
     def wrapped(*args: object, **kwargs: object) -> Any:
         if not _enabled:
             return func(*args, **kwargs)
-        arguments, args_result = before(args, kwargs)
-        report(on_error, args_result)
-        context = snapshot(arguments)
+        context = _before(bind, check, snapshot, on_error, args, kwargs)
         outcome = _call(func, args, kwargs)
         return _finished(outcome, after, on_exception, context, on_error)
 
@@ -149,11 +165,12 @@ def _wrap_sync(
 
 def make_wrapper(
     func: Callable[..., Any],
-    before: _Before,
+    bind: _Bind,
+    check: _Check,
     snapshot: _Snapshot,
     on_exception: _OnException,
     after: _After,
     on_error: OnError | None,
 ) -> Callable[..., Any]:
     wrap = _wrap_async if is_async_p(func) else _wrap_sync
-    return wrap(func, before, snapshot, on_exception, after, on_error)
+    return wrap(func, bind, check, snapshot, on_exception, after, on_error)
