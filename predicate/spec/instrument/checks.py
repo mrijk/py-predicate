@@ -1,6 +1,7 @@
 """The checks an instrumented function's call goes through; each yields an error message or None."""
 
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterator
+from dataclasses import dataclass
 from inspect import Signature
 from typing import Any, get_args
 
@@ -147,6 +148,20 @@ def _check_item(item_p: Predicate[Any], item: object, func_name: str) -> CheckRe
     return _get_reason(item_p, item).map_error(
         lambda reason: f"Yield predicate for function {func_name} failed. Reason: {reason}"
     )
+
+
+@dataclass(frozen=True, slots=True)
+class Checked[T]:
+    """A yielded-items stream paired with its checks: what the wrapper reports as the caller consumes it."""
+
+    pairs: Iterator[tuple[T, CheckResult]]
+
+
+@dataclass(frozen=True, slots=True)
+class CheckedAsync[T]:
+    """Like Checked, for an async generator."""
+
+    pairs: AsyncIterator[tuple[T, CheckResult]]
 
 
 def checked_items[T](items: Iterator[T], item_p: Predicate[Any], func_name: str) -> Iterator[tuple[T, CheckResult]]:

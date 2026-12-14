@@ -11,6 +11,7 @@ from predicate import (
     is_instrumentation_enabled,
     is_instrumented,
     is_int_p,
+    is_str_p,
     set_instrumentation,
 )
 from predicate.result import unwrap
@@ -812,3 +813,12 @@ def test_fn_and_fn_p_both_failing_raise_spec_violation():
     )
     with pytest.raises(SpecViolationError):
         f(1)
+
+
+def test_invalid_argument_is_reported_before_snapshot_is_taken():
+    @instrument({"args": {"items": is_str_p}, "snapshot": {"items": len}})
+    def f(items):
+        return items
+
+    with pytest.raises(SpecViolationError):
+        f(5)  # len(5) would raise a TypeError if the snapshot came first

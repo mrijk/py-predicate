@@ -1,9 +1,7 @@
-from collections.abc import Callable, Mapping
-from functools import cache, partial
+from collections.abc import Callable, Iterator, Mapping
+from functools import cache
 from inspect import isasyncgenfunction, isgeneratorfunction, unwrap
 from typing import Any, cast
-
-from more_itertools import consume, side_effect
 
 from predicate.helpers import callable_name
 from predicate.predicate import Predicate
@@ -11,6 +9,9 @@ from predicate.result import unwrap as unwrap_result
 from predicate.spec.hints import is_context_manager_function
 from predicate.spec.hints import resolved_signature as resolve_signature
 from predicate.spec.instrument.checks import (
+    Checked,
+    CheckedAsync,
+    CheckResult,
     OnError,
     check_after,
     check_args,
@@ -18,13 +19,10 @@ from predicate.spec.instrument.checks import (
     checked_async_items,
     checked_items,
     item_predicate,
-    report,
-    reported,
-    reported_async,
 )
 from predicate.spec.instrument.enrich import enrich_spec
 from predicate.spec.instrument.wrappers import BeforeContext, make_wrapper, replace_in_module
-from predicate.spec.spec import Spec
+from predicate.spec.spec import Arguments, Spec
 
 
 def is_instrumented(func: Callable[..., Any]) -> bool:
@@ -46,35 +44,35 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
     typed_signature = cache(lambda: resolve_signature(func))
     resolved_spec = cache(lambda: unwrap_result(enrich_spec(func, spec, typed_signature())))
 
-    def _before(args: tuple[object, ...], kwargs: Mapping[str, object]) -> BeforeContext:
+    def _before(args: tuple[object, ...], kwargs: Mapping[str, object]) -> tuple[Arguments, CheckResult]:
         bound = typed_signature().bind(*args, **kwargs)
         bound.apply_defaults()
 
-        arguments = bound.arguments
+        return bound.arguments, check_args(resolved_spec(), func_name, bound.arguments)
 
-        report(on_error, check_args(resolved_spec(), func_name, arguments))
-
+    def _snapshot(arguments: Arguments) -> BeforeContext:
+        # after the argument check is reported: a snapshot function may not cope with an invalid argument
         old = {name: capture(arguments[name]) for name, capture in resolved_spec().get("snapshot", {}).items()}
-
         return BeforeContext(arguments, old)
 
-    def _on_exception(exc: Exception) -> None:
-        report(on_error, check_exception(resolved_spec(), func_name, exc))
+    def _on_exception(exc: Exception) -> CheckResult:
+        return check_exception(resolved_spec(), func_name, exc)
 
-    def _after(context: BeforeContext, result: Any) -> Any:
-        arguments, old = context
-
-        results = check_after(resolved_spec(), typed_signature(), func_name, arguments, result, old)
-        consume(side_effect(partial(report, on_error), results))
+    def _returned(result: Any) -> Any:
         match item_predicate(typed_signature()):
             case Predicate() as item_p if isgeneratorfunction(func):
-                return reported(checked_items(result, item_p, func_name), on_error)
+                return Checked(checked_items(result, item_p, func_name))
             case Predicate() as item_p if isasyncgenfunction(func):
-                return reported_async(checked_async_items(result, item_p, func_name), on_error)
+                return CheckedAsync(checked_async_items(result, item_p, func_name))
             case _:
                 return result
 
-    wrapped = make_wrapper(func, _before, _on_exception, _after)
+    def _after(context: BeforeContext, result: Any) -> tuple[Any, Iterator[CheckResult]]:
+        arguments, old = context
+        checks = check_after(resolved_spec(), typed_signature(), func_name, arguments, result, old)
+        return _returned(result), checks
+
+    wrapped = make_wrapper(func, _before, _snapshot, _on_exception, _after, on_error)
     wrapped.__dict__["__spec__"] = spec
     replace_in_module(func, wrapped)
     return wrapped
