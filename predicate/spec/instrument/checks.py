@@ -8,7 +8,7 @@ from more_itertools import first_true, side_effect
 
 from predicate.explain import explain
 from predicate.predicate import Predicate
-from predicate.result import Error, Ok, Result
+from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.annotation import annotation_to_predicate
 from predicate.spec.spec import Arguments, Spec, SpecViolationError, ret_name
 from predicate.spec.type_vars import type_var_failure
@@ -17,32 +17,35 @@ OnError = Callable[[str], None]
 type CheckResult = Result[None, str]
 
 
-def default_on_error(message: str) -> None:
-    raise SpecViolationError(message)
-
-
-def report(on_error: OnError, result: CheckResult) -> None:
-    if isinstance(result, Error):
+def report(on_error: OnError | None, result: CheckResult) -> None:
+    """Hand an Error to on_error; without one, raise it as a SpecViolationError."""
+    if on_error is None:
+        unwrap(result.map_error(SpecViolationError))
+    elif isinstance(result, Error):
         on_error(result.error)
 
 
-def _get_reason(predicate: Predicate[Any], value: object) -> str | None:
+def _get_reason(predicate: Predicate[Any], value: object) -> CheckResult:
+    """Ok if the predicate holds, otherwise an Error holding the reason."""
     if predicate(value):
-        return None
+        return Ok(None)
     result = explain(predicate, value)
-    return result.get("reason") or str(result)
+    return Error(result.get("reason") or str(result))
 
 
-def _arg_reason(predicate: Predicate[Any], name: str, arguments: Arguments) -> str | None:
-    return _get_reason(predicate, value=arguments[name]) if name in arguments else None
+def _arg_reason(predicate: Predicate[Any], name: str, arguments: Arguments) -> CheckResult:
+    return _get_reason(predicate, value=arguments[name]) if name in arguments else Ok(None)
+
+
+def _check_parameter(p: Predicate[Any], name: str, func_name: str, arguments: Arguments) -> CheckResult:
+    return _arg_reason(p, name, arguments).map_error(
+        lambda reason: f"Parameter predicate for parameter '{name}' of function {func_name} failed. Reason: {reason}"
+    )
 
 
 def _check_parameters(spec: Spec, func_name: str, arguments: Arguments) -> CheckResult:
-    failures = ((name, reason) for name, p in spec["args"].items() if (reason := _arg_reason(p, name, arguments)))
-    if failure := first_true(failures):
-        name, reason = failure
-        return Error(f"Parameter predicate for parameter '{name}' of function {func_name} failed. Reason: {reason}")
-    return Ok(None)
+    results = (_check_parameter(p, name, func_name, arguments) for name, p in spec["args"].items())
+    return first_true(results, Ok(None), lambda r: isinstance(r, Error))
 
 
 def _check_pre(spec: Spec, func_name: str, arguments: Arguments) -> CheckResult:
@@ -57,15 +60,17 @@ def check_args(spec: Spec, func_name: str, arguments: Arguments) -> CheckResult:
 
 
 def check_return_value(spec: Spec, func_name: str, result: object) -> CheckResult:
-    if (return_p := spec.get("ret")) and (reason := _get_reason(return_p, value=result)):
-        return Error(f"Return predicate for function {func_name} failed. Reason: {reason}")
-    return Ok(None)
+    if not (return_p := spec.get("ret")):
+        return Ok(None)
+    return _get_reason(return_p, value=result).map_error(
+        lambda reason: f"Return predicate for function {func_name} failed. Reason: {reason}"
+    )
 
 
 def check_type_vars(sig: Signature, func_name: str, arguments: Arguments, result: object) -> CheckResult:
-    if reason := type_var_failure(sig, arguments, result):
-        return Error(f"Type variable binding for function {func_name} failed. Reason: {reason}")
-    return Ok(None)
+    return type_var_failure(sig, arguments, result).map_error(
+        lambda reason: f"Type variable binding for function {func_name} failed. Reason: {reason}"
+    )
 
 
 def _format_expected_exceptions(expected: type[BaseException] | tuple[type[BaseException], ...]) -> str:
@@ -110,9 +115,9 @@ def _check_fn_p_constraints(
         if spec.get("snapshot"):
             kwargs["old"] = old
 
-        p = fn_p(**kwargs)
-        if reason := _get_reason(p, value=result):
-            return Error(f"fn_p constraint for function {func_name} failed. Reason: {reason}")
+        return _get_reason(fn_p(**kwargs), value=result).map_error(
+            lambda reason: f"fn_p constraint for function {func_name} failed. Reason: {reason}"
+        )
     return Ok(None)
 
 
@@ -139,18 +144,30 @@ def item_predicate(sig: Signature) -> Predicate[Any] | None:
 
 
 def _check_item(item_p: Predicate[Any], item: object, func_name: str) -> CheckResult:
-    if reason := _get_reason(item_p, item):
-        return Error(f"Yield predicate for function {func_name} failed. Reason: {reason}")
-    return Ok(None)
+    return _get_reason(item_p, item).map_error(
+        lambda reason: f"Yield predicate for function {func_name} failed. Reason: {reason}"
+    )
 
 
-def checked_items[T](items: Iterator[T], item_p: Predicate[Any], func_name: str, on_error: OnError) -> Iterator[T]:
-    return side_effect(lambda item: report(on_error, _check_item(item_p, item, func_name)), items)
+def checked_items[T](items: Iterator[T], item_p: Predicate[Any], func_name: str) -> Iterator[tuple[T, CheckResult]]:
+    return ((item, _check_item(item_p, item, func_name)) for item in items)
 
 
 async def checked_async_items[T](
-    items: AsyncIterable[T], item_p: Predicate[Any], func_name: str, on_error: OnError
-) -> AsyncIterator[T]:
+    items: AsyncIterable[T], item_p: Predicate[Any], func_name: str
+) -> AsyncIterator[tuple[T, CheckResult]]:
     async for item in items:
-        report(on_error, _check_item(item_p, item, func_name))
+        yield item, _check_item(item_p, item, func_name)
+
+
+def reported[T](checked: Iterator[tuple[T, CheckResult]], on_error: OnError | None) -> Iterator[T]:
+    """Report each item's check result as the item is consumed, then yield the item."""
+    return (item for item, _ in side_effect(lambda pair: report(on_error, pair[1]), checked))
+
+
+async def reported_async[T](
+    checked: AsyncIterator[tuple[T, CheckResult]], on_error: OnError | None
+) -> AsyncIterator[T]:
+    async for item, result in checked:
+        report(on_error, result)
         yield item
