@@ -1,14 +1,11 @@
 import pytest
 
-from predicate import (
-    is_float_p,
-    is_int_p,
-)
+from predicate import is_float_p, is_int_p
 from predicate.spec.exercise import exercise
 from predicate.spec.spec import Spec, SpecViolationError
 
 
-def test_exercise_raises_spec_violation():
+async def test_exercise_raises_spec_violation(collect_all):
     from predicate import SpecViolationError
 
     def double(x):
@@ -17,10 +14,10 @@ def test_exercise_raises_spec_violation():
     spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn": lambda x, ret: ret == x * 2}
 
     with pytest.raises(SpecViolationError, match="fn constraint failed"):
-        list(exercise(double, spec=spec))
+        await collect_all(exercise(double, spec=spec))
 
 
-def test_exercise_raises_expected():
+async def test_exercise_raises_expected(collect_all):
     def inverse(x):
         if x == 0:
             raise ZeroDivisionError
@@ -28,26 +25,26 @@ def test_exercise_raises_expected():
 
     spec: Spec = {"args": {"x": is_int_p}, "ret": is_float_p, "raises": ZeroDivisionError}
 
-    result = list(exercise(inverse, spec=spec, n=50))
+    result = await collect_all(exercise(inverse, spec=spec, n=50))
 
     assert any(isinstance(r, ZeroDivisionError) for _, r in result)
 
 
-def test_exercise_raises_unexpected():
+async def test_exercise_raises_unexpected(collect_all):
     def fail(x):
         raise KeyError
 
     spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "raises": ValueError}
 
     with pytest.raises(SpecViolationError, match="unexpected exception KeyError"):
-        list(exercise(fail, spec=spec))
+        await collect_all(exercise(fail, spec=spec))
 
 
-def test_exercise_raises_without_spec():
+async def test_exercise_raises_without_spec(collect_all):
     def fail(x):
         raise KeyError
 
     spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p}
 
     with pytest.raises(KeyError):
-        list(exercise(fail, spec=spec))
+        await collect_all(exercise(fail, spec=spec))
