@@ -3,26 +3,33 @@ from typing import Any, TypeGuard, TypeVar
 
 import pytest
 
-from predicate import ge_p, is_bool_p, is_float_p, is_int_p, is_list_of_p, pos_p, zero_p
+from predicate import eq_p, is_bool_p, is_float_p, is_int_p, is_list_of_p, pos_p, zero_p
 from predicate.predicate import Predicate
 from predicate.spec.exercise import exercise
 from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError
 
 
+async def _collect(items):
+    # exercise gives an iterator for a sync callable and an async iterator for an async one
+    if hasattr(items, "__aiter__"):
+        return [item async for item in items]
+    return list(items)
+
+
 def test_exercise_zero_p():
     spec: Spec = {"args": {"x": is_int_p}, "ret": is_bool_p}
 
-    result = list(exercise(zero_p, spec=spec))
+    [((x,), result)] = list(exercise(zero_p, spec=spec, n=1))
 
-    assert result
+    assert result == (x == 0)
 
 
 def test_exercise_pos_p():
     spec: Spec = {"args": {"x": is_int_p | is_float_p}, "ret": is_bool_p}
 
-    result = list(exercise(pos_p, spec=spec))
+    [((x,), result)] = list(exercise(pos_p, spec=spec, n=1))
 
-    assert result
+    assert result == (x > 0)
 
 
 def test_exercise_class_with_generator_call():
@@ -31,7 +38,9 @@ def test_exercise_class_with_generator_call():
         def __call__(self, n: int) -> Iterator[str]:
             yield from ["x"] * max(n, 0)
 
-    assert all(result == ["x"] * max(args[0], 0) for args, result in exercise(Repeat(), n=5))
+    [((n,), result)] = list(exercise(Repeat(), n=1))
+
+    assert result == ["x"] * max(n, 0)
 
 
 def test_exercise_class_with_call():
@@ -39,9 +48,9 @@ def test_exercise_class_with_call():
         def __call__(self, x: int) -> bool:
             return True
 
-    result = list(exercise(Foo()))
+    [(_, result)] = list(exercise(Foo(), n=1))
 
-    assert result
+    assert result is True
 
 
 # --- exercise_class: no return annotation → InvalidSpecError ---
@@ -64,8 +73,9 @@ def test_exercise_class_with_var_positional():
         def __call__(self, *args) -> int:  # unannotated *args is skipped
             return 42
 
-    result = list(exercise(VarArgs()))
-    assert result
+    [(_, result)] = list(exercise(VarArgs(), n=1))
+
+    assert result == 42
 
 
 def test_exercise_class_with_var_keyword():
@@ -73,8 +83,9 @@ def test_exercise_class_with_var_keyword():
         def __call__(self, **kwargs) -> int:  # unannotated **kwargs is skipped
             return 42
 
-    result = list(exercise(VarKwargs()))
-    assert result
+    [(_, result)] = list(exercise(VarKwargs(), n=1))
+
+    assert result == 42
 
 
 # --- exercise_class: unannotated non-variadic param → InvalidSpecError ---
@@ -93,8 +104,9 @@ def test_exercise_class_unannotated_param():
 
 
 def test_exercise_predicate_without_spec():
-    result = list(exercise(zero_p))
-    assert result
+    [((x,), result)] = list(exercise(zero_p, n=1))
+
+    assert result == (x == 0)
 
 
 # --- exercise_class: no parameters ---
@@ -105,8 +117,9 @@ def test_exercise_class_no_params():
         def __call__(self) -> int:
             return 42
 
-    result = list(exercise(Answer()))
-    assert result
+    [(_, result)] = list(exercise(Answer(), n=1))
+
+    assert result == 42
 
 
 # --- exercise_class: wrong return type ---
@@ -117,58 +130,62 @@ def test_exercise_class_wrong_return():
         def __call__(self, x: int) -> int:
             return None  # type: ignore[return-value]
 
-    with pytest.raises(SpecViolationError):
+    with pytest.raises(SpecViolationError, match="None is not an instance of type int"):
         list(exercise(BadReturn()))
 
 
-# --- exercise_class: fn in spec ---
+# --- exercise_class: fn and fn_p in spec ---
 
 
-def test_exercise_class_with_fn_happy():
-    class Doubler:
-        def __call__(self, x: int) -> int:
-            return x * 2
-
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn": lambda x, ret: ret == x * 2}
-
-    result = list(exercise(Doubler(), spec=spec))
-    assert result
+class _Doubler:
+    def __call__(self, x: int) -> int:
+        return x * 2
 
 
-def test_exercise_class_with_fn_fail():
-    class Doubler:
-        def __call__(self, x: int) -> int:
-            return x * 3  # wrong
-
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn": lambda x, ret: ret == x * 2}
-
-    with pytest.raises(SpecViolationError, match="^Not conform spec: fn constraint failed for inputs"):
-        list(exercise(Doubler(), spec=spec))
+class _AsyncDoubler:
+    async def __call__(self, x: int) -> int:
+        return x * 2
 
 
-# --- exercise_class: fn_p in spec ---
+class _WrongDoubler:
+    def __call__(self, x: int) -> int:
+        return -abs(x) - 1  # wrong
 
 
-def test_exercise_class_with_fn_p_happy():
-    class Doubler:
-        def __call__(self, x: int) -> int:
-            return x * 2
-
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn_p": lambda x: is_int_p}
-
-    result = list(exercise(Doubler(), spec=spec))
-    assert result
+class _AsyncWrongDoubler:
+    async def __call__(self, x: int) -> int:
+        return -abs(x) - 1  # wrong
 
 
-def test_exercise_class_with_fn_p_fail():
-    class Doubler:
-        def __call__(self, x: int) -> int:
-            return -abs(x) - 1  # always less than x
+_FN = {"fn": lambda x, ret: ret == x * 2}
+_FN_P = {"fn_p": lambda x: eq_p(x * 2)}
 
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn_p": lambda x: ge_p(x)}
 
-    with pytest.raises(SpecViolationError, match="^Not conform spec:"):
-        list(exercise(Doubler(), spec=spec))
+@pytest.mark.parametrize("doubler", [pytest.param(_Doubler(), id="sync"), pytest.param(_AsyncDoubler(), id="async")])
+@pytest.mark.parametrize("constraint", [pytest.param(_FN, id="fn"), pytest.param(_FN_P, id="fn_p")])
+async def test_exercise_class_satisfies_constraint(doubler, constraint):
+    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, **constraint}
+
+    [((x,), result)] = await _collect(exercise(doubler, spec=spec, n=1))
+
+    assert result == x * 2
+
+
+@pytest.mark.parametrize(
+    "wrong", [pytest.param(_WrongDoubler(), id="sync"), pytest.param(_AsyncWrongDoubler(), id="async")]
+)
+@pytest.mark.parametrize(
+    "constraint, message",
+    [
+        pytest.param(_FN, "^Not conform spec: fn constraint failed for inputs", id="fn"),
+        pytest.param(_FN_P, "^Not conform spec:", id="fn_p"),
+    ],
+)
+async def test_exercise_class_violates_constraint(wrong, constraint, message):
+    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, **constraint}
+
+    with pytest.raises(SpecViolationError, match=message):
+        await _collect(exercise(wrong, spec=spec))
 
 
 def test_exercise_predicate_klass_not_implemented():
@@ -178,8 +195,9 @@ def test_exercise_predicate_klass_not_implemented():
 
         # no get_klass() override → .klass raises NotImplementedError
 
-    result = list(exercise(MyPred()))
-    assert result
+    [(_, result)] = list(exercise(MyPred(), n=1))
+
+    assert result is True
 
 
 def test_exercise_class_typeguard_return():
@@ -187,8 +205,9 @@ def test_exercise_class_typeguard_return():
         def __call__(self, x: int) -> TypeGuard[int]:
             return x > 0
 
-    result = list(exercise(MyCallable()))
-    assert result
+    [((x,), result)] = list(exercise(MyCallable(), n=1))
+
+    assert result == (x > 0)
 
 
 def test_exercise_class_typevar_param():
@@ -198,8 +217,9 @@ def test_exercise_class_typevar_param():
         def __call__(self, x: T) -> bool:
             return True
 
-    result = list(exercise(MyCallable()))
-    assert result
+    [(_, result)] = list(exercise(MyCallable(), n=1))
+
+    assert result is True
 
 
 async def test_exercise_async_class_with_call():
@@ -207,8 +227,9 @@ async def test_exercise_async_class_with_call():
         async def __call__(self, x: int) -> int:
             return x + 1
 
-    result = [r async for r in exercise(AsyncAdder())]
-    assert result
+    [((x,), result)] = await _collect(exercise(AsyncAdder(), n=1))
+
+    assert result == x + 1
 
 
 async def test_exercise_async_class_no_return_annotation():
@@ -217,8 +238,7 @@ async def test_exercise_async_class_no_return_annotation():
             return x
 
     with pytest.raises(InvalidSpecError, match="Cannot derive spec for 'AsyncNoReturn': missing return annotation"):
-        async for _ in exercise(AsyncNoReturn()):
-            pass
+        await _collect(exercise(AsyncNoReturn()))
 
 
 async def test_exercise_async_class_with_spec():
@@ -228,8 +248,9 @@ async def test_exercise_async_class_with_spec():
 
     spec: Spec = {"args": {"x": is_int_p, "y": is_int_p}, "ret": is_int_p}
 
-    result = [r async for r in exercise(AsyncAdder(), spec=spec)]
-    assert result
+    [((x, y), result)] = await _collect(exercise(AsyncAdder(), spec=spec, n=1))
+
+    assert result == x + y
 
 
 async def test_exercise_async_class_no_params():
@@ -237,8 +258,9 @@ async def test_exercise_async_class_no_params():
         async def __call__(self) -> int:
             return 42
 
-    result = [r async for r in exercise(AsyncAnswer())]
-    assert result
+    [(_, result)] = await _collect(exercise(AsyncAnswer(), n=1))
+
+    assert result == 42
 
 
 async def test_exercise_async_class_wrong_return():
@@ -246,55 +268,8 @@ async def test_exercise_async_class_wrong_return():
         async def __call__(self, x: int) -> int:
             return None  # type: ignore[return-value]
 
-    with pytest.raises(SpecViolationError):
-        async for _ in exercise(AsyncBadReturn()):
-            pass
-
-
-async def test_exercise_async_class_with_fn():
-    class AsyncDoubler:
-        async def __call__(self, x: int) -> int:
-            return x * 2
-
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn": lambda x, ret: ret == x * 2}
-
-    result = [r async for r in exercise(AsyncDoubler(), spec=spec)]
-    assert result
-
-
-async def test_exercise_async_class_with_fn_fail():
-    class AsyncDoubler:
-        async def __call__(self, x: int) -> int:
-            return x * 3  # wrong
-
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn": lambda x, ret: ret == x * 2}
-
-    with pytest.raises(SpecViolationError, match="^Not conform spec: fn constraint failed for inputs"):
-        async for _ in exercise(AsyncDoubler(), spec=spec):
-            pass
-
-
-async def test_exercise_async_class_with_fn_p():
-    class AsyncDoubler:
-        async def __call__(self, x: int) -> int:
-            return x * 2
-
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn_p": lambda x: is_int_p}
-
-    result = [r async for r in exercise(AsyncDoubler(), spec=spec)]
-    assert result
-
-
-async def test_exercise_async_class_with_fn_p_fail():
-    class AsyncDoubler:
-        async def __call__(self, x: int) -> int:
-            return -abs(x) - 1
-
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn_p": lambda x: ge_p(x)}
-
-    with pytest.raises(SpecViolationError, match="^Not conform spec:"):
-        async for _ in exercise(AsyncDoubler(), spec=spec):
-            pass
+    with pytest.raises(SpecViolationError, match="None is not an instance of type int"):
+        await _collect(exercise(AsyncBadReturn()))
 
 
 def test_exercise_class_raises_expected():
@@ -304,9 +279,9 @@ def test_exercise_class_raises_expected():
 
     spec: Spec = {"args": {"x": is_int_p}, "ret": is_bool_p, "raises": ValueError}
 
-    result = list(exercise(Foo(), spec=spec))
+    [(_, error)] = list(exercise(Foo(), spec=spec, n=1))
 
-    assert all(isinstance(r, ValueError) for _, r in result)
+    assert type(error) is ValueError
 
 
 async def test_exercise_async_class_raises_unexpected():
@@ -316,8 +291,8 @@ async def test_exercise_async_class_raises_unexpected():
 
     spec: Spec = {"args": {"x": is_int_p}, "ret": is_bool_p, "raises": ValueError}
 
-    with pytest.raises(SpecViolationError):
-        [r async for r in exercise(Foo(), spec=spec)]
+    with pytest.raises(SpecViolationError, match="unexpected exception KeyError"):
+        await _collect(exercise(Foo(), spec=spec))
 
 
 def test_exercise_class_passes_old_to_fn_with_snapshot():
