@@ -210,6 +210,18 @@ def test_annotation_to_predicate_tuple(annotation, value, expected):
     assert annotation_to_predicate(annotation)(value) is expected
 
 
+@pytest.mark.parametrize(
+    ("annotation", "value", "expected"),
+    [
+        (list[int], [1, 2], True),
+        (list[int], [], True),
+        (list[int], ["a"], False),
+    ],
+)
+def test_annotation_to_predicate_list_checks_elements(annotation, value, expected):
+    assert annotation_to_predicate(annotation)(value) is expected
+
+
 @pytest.mark.parametrize("annotation", [tuple[int, ...], tuple[()]])
 def test_annotation_to_predicate_tuple_generators(annotation):
     predicate = annotation_to_predicate(annotation)
