@@ -1,6 +1,6 @@
 import pytest
 
-from predicate import is_float_p, is_int_p
+from predicate import eq_p, is_float_p, is_int_p
 from predicate.spec.exercise import exercise
 from predicate.spec.spec import Spec, SpecViolationError
 
@@ -11,11 +11,11 @@ async def test_exercise_raises_expected(collect_all):
             raise ZeroDivisionError
         return 1 / x
 
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_float_p, "raises": ZeroDivisionError}
+    spec: Spec = {"args": {"x": eq_p(0)}, "ret": is_float_p, "raises": ZeroDivisionError}
 
-    result = await collect_all(exercise(inverse, spec=spec, n=50))
+    [(_, error)] = await collect_all(exercise(inverse, spec=spec, n=1))
 
-    assert any(isinstance(r, ZeroDivisionError) for _, r in result)
+    assert type(error) is ZeroDivisionError
 
 
 async def test_exercise_raises_unexpected(collect_all):

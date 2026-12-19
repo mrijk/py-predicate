@@ -1,5 +1,3 @@
-import re
-
 import pytest
 
 from predicate import ge_p, is_int_p, is_str_p, pos_p
@@ -58,24 +56,82 @@ async def test_exercise_function_violates_constraint(wrong, constraint, message,
         await collect_all(exercise(wrong, spec=spec, n=100))
 
 
-async def test_exercise_missing_return_annotation_in_spec(collect_all):
-    def adder(x, y):
-        return x + y
-
-    spec: Spec = {  # type: ignore
-        "args": {"x": is_int_p, "y": is_int_p},
-    }
-
-    with pytest.raises(InvalidSpecError, match="Return annotation not in spec"):
-        await collect_all(exercise(adder, spec=spec))
+def _add_unannotated(x, y):
+    return x + y
 
 
-async def test_exercise_no_types_defined(collect_all):
-    def dup(x):
-        return x
+def _identity(x):
+    return x
 
-    with pytest.raises(InvalidSpecError, match="Cannot derive spec for 'dup': missing return annotation"):
-        await collect_all(exercise(dup))
+
+def _add_with_unannotated_y(x: int, y) -> int:
+    return x + y
+
+
+def _add_annotated(x: int, y: int) -> int:
+    return x + y
+
+
+def _takes_a_parameter_named_ret(x: int, ret: int) -> int:
+    return x
+
+
+@pytest.mark.parametrize(
+    "fn, spec, message",
+    [
+        pytest.param(
+            _add_unannotated,
+            {"args": {"x": is_int_p, "y": is_int_p}},
+            "Return annotation not in spec",
+            id="spec_without_return_annotation",
+        ),
+        pytest.param(
+            _identity,
+            None,
+            "Cannot derive spec for '_identity': missing return annotation",
+            id="no_spec_and_no_annotations",
+        ),
+        pytest.param(
+            _add_unannotated,
+            {"args": {"x": is_int_p}, "ret": is_int_p},
+            "Unannotated parameter 'y' not in spec",
+            id="unannotated_parameter_missing_from_spec",
+        ),
+        pytest.param(
+            _add_unannotated,
+            {"args": {"x": is_int_p, "z": is_int_p}, "ret": is_int_p},
+            "Parameter 'z' not in function signature",
+            id="spec_parameter_not_in_signature",
+        ),
+        pytest.param(
+            _add_annotated,
+            {"args": {"x": is_int_p, "y": is_int_p | is_str_p}, "ret": is_int_p},
+            "Spec predicate is not a constrained annotation",
+            id="spec_predicate_widens_the_annotation",
+        ),
+        pytest.param(
+            _add_with_unannotated_y,
+            None,
+            "Cannot derive spec for '_add_with_unannotated_y': parameter 'y' has no annotation",
+            id="no_spec_and_partial_annotations",
+        ),
+        pytest.param(
+            _identity,
+            {"args": {"x": is_int_p}, "ret": is_int_p, "pre": lambda x: False},
+            "Could not generate values satisfying pre after 1000 attempts",
+            id="unsatisfiable_pre",
+        ),
+        pytest.param(
+            _takes_a_parameter_named_ret,
+            {"args": {}, "fn": lambda x, ret: True},
+            "Parameter 'ret' clashes",
+            id="parameter_named_like_the_return_value",
+        ),
+    ],
+)
+async def test_exercise_invalid_spec(fn, spec, message, collect_all):
+    with pytest.raises(InvalidSpecError, match=message):
+        await collect_all(exercise(fn, spec=spec))
 
 
 async def test_exercise_generic_return_annotation(collect_all):
@@ -85,31 +141,6 @@ async def test_exercise_generic_return_annotation(collect_all):
     [((x,), result)] = await collect_all(exercise(dup, n=1))
 
     assert result == x
-
-
-async def test_exercise_unannotated_parameter_in_spec(collect_all):
-    def adder(x, y):
-        return x + y
-
-    spec: Spec = {
-        "args": {
-            "x": is_int_p,
-        },
-        "ret": is_int_p,
-    }
-
-    with pytest.raises(InvalidSpecError, match="Unannotated parameter 'y' not in spec"):
-        await collect_all(exercise(adder, spec=spec))
-
-
-async def test_exercise_wrong_parameter_name(collect_all):
-    def adder(x, y):
-        return x + y
-
-    spec: Spec = {"args": {"x": is_int_p, "z": is_int_p}, "ret": is_int_p}
-
-    with pytest.raises(InvalidSpecError, match="Parameter 'z' not in function signature"):
-        await collect_all(exercise(adder, spec=spec))
 
 
 async def test_exercise_wrong_return(collect_all):
@@ -124,10 +155,7 @@ async def test_exercise_wrong_return(collect_all):
         "ret": is_int_p,
     }
 
-    with pytest.raises(
-        SpecViolationError,
-        match=re.escape("Not conform spec: {'result': False, 'reason': 'None is not an instance of type int'}"),
-    ):
+    with pytest.raises(SpecViolationError, match="None is not an instance of type int"):
         await collect_all(exercise(adder, spec=spec))
 
 
@@ -166,22 +194,6 @@ async def test_exercise_with_constrained_spec(collect_all):
     assert all(x > 0 for (x, _), _ in calls)
 
 
-async def test_exercise_with_constrained_spec_fail(collect_all):
-    def adder(x: int, y: int) -> int:
-        return x + y
-
-    spec: Spec = {
-        "args": {
-            "x": is_int_p,
-            "y": is_int_p | is_str_p,
-        },
-        "ret": is_int_p,
-    }
-
-    with pytest.raises(InvalidSpecError, match="Spec predicate is not a constrained annotation"):
-        await collect_all(exercise(adder, spec=spec))
-
-
 async def test_exercise_annotated_without_spec(collect_all):
     def adder(x: int, y: int) -> int:
         return x + y
@@ -190,14 +202,6 @@ async def test_exercise_annotated_without_spec(collect_all):
 
     assert calls
     assert all(result == x + y for (x, y), result in calls)
-
-
-async def test_exercise_partially_annotate_without_spec(collect_all):
-    def adder(x: int, y) -> int:
-        return x + y
-
-    with pytest.raises(InvalidSpecError, match="Cannot derive spec for 'adder': parameter 'y' has no annotation"):
-        await collect_all(exercise(adder))
 
 
 async def test_exercise_infer_ret_from_annotation(collect_all):
@@ -224,16 +228,6 @@ async def test_exercise_with_pre(collect_all):
     assert all(ret >= 0 for _, ret in results)
 
 
-async def test_exercise_with_unsatisfiable_pre(collect_all):
-    def identity(x):
-        return x
-
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "pre": lambda x: False}
-
-    with pytest.raises(InvalidSpecError, match="Could not generate values satisfying pre after 1000 attempts"):
-        await collect_all(exercise(identity, spec=spec))
-
-
 async def test_exercise_with_fn_ret_name(collect_all):
     def r(x: int, ret: int) -> int:
         return x
@@ -244,16 +238,6 @@ async def test_exercise_with_fn_ret_name(collect_all):
 
     assert calls
     assert all(result == x for (x, _), result in calls)
-
-
-async def test_exercise_with_fn_ret_name_clash(collect_all):
-    def r(x: int, ret: int) -> int:
-        return x
-
-    spec: Spec = {"args": {}, "fn": lambda x, ret: True}
-
-    with pytest.raises(InvalidSpecError, match="Parameter 'ret' clashes"):
-        await collect_all(exercise(r, spec=spec, n=5))
 
 
 async def test_exercise_passes_old_to_fn_with_snapshot(collect_all):
