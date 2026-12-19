@@ -1,5 +1,6 @@
 import re
 from typing import Any
+from unittest.mock import create_autospec
 
 from predicate import all_p, is_dict_of_p, is_dict_p, is_empty_p, is_int_p, is_str_p
 from predicate.spec.exercise import exercise
@@ -72,8 +73,11 @@ async def test_exercise_var_keyword_defaults_to_no_keywords(collect_all):
     assert args[-1] == {}
 
 
+is_kwargs_type_p = is_dict_p & (is_empty_p | is_dict_of_p((is_str_p, is_int_p)))
+
+
 async def test_exercise_var_keyword_named_in_spec(collect_all):
-    spec: Spec = {"args": {"kwargs": is_dict_p & (is_empty_p | is_dict_of_p((is_str_p, is_int_p)))}, "ret": is_int_p}
+    spec: Spec = {"args": {"kwargs": is_kwargs_type_p}, "ret": is_int_p}
 
     calls = await collect_all(exercise(sum_keyword_values, spec=spec, n=10))
 
@@ -91,20 +95,24 @@ async def test_exercise_var_keyword_narrowed_in_spec(collect_all):
 
 async def test_exercise_unannotated_var_args(collect_all):
     def f(x: int, *args, **kwargs) -> int:
-        assert args == ()
-        assert kwargs == {}
         return x
 
-    assert len(await collect_all(exercise(f, n=3))) == 3
+    spy = create_autospec(f, side_effect=f)
+
+    [((x,), _)] = await collect_all(exercise(spy, n=1))
+
+    spy.assert_called_once_with(x)  # no varargs or keywords were passed
 
 
 async def test_exercise_skips_private_parameters_with_default(collect_all):
     def snake(name: str, _pattern: re.Pattern[str] = re.compile("[a-z][A-Z]")) -> str:
         return _pattern.sub(lambda match: f"{match[0][0]}_{match[0][1]}", name)
 
-    [(args, _)] = await collect_all(exercise(snake, n=1))
+    spy = create_autospec(snake, side_effect=snake)
 
-    assert len(args) == 1  # only `name` is generated
+    [((name,), _)] = await collect_all(exercise(spy, n=1))
+
+    spy.assert_called_once_with(name)  # `_pattern` keeps its default
 
 
 async def test_exercise_generates_private_parameter_without_default(collect_all):
