@@ -16,9 +16,14 @@ async def _collect(items):
     return list(items)
 
 
-async def test_exercise_zero_p():
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_bool_p}
-
+@pytest.mark.parametrize(
+    "spec",
+    [
+        pytest.param({"args": {"x": is_int_p}, "ret": is_bool_p}, id="explicit_spec"),
+        pytest.param(None, id="derived_spec"),
+    ],
+)
+async def test_exercise_zero_p(spec):
     [((x,), result)] = await _collect(exercise(zero_p, spec=spec, n=1))
 
     assert result == (x == 0)
@@ -71,22 +76,19 @@ async def test_exercise_class_no_return_annotation(obj):
         await _collect(exercise(obj))
 
 
-async def test_exercise_class_with_var_positional():
-    class VarArgs:
-        def __call__(self, *args) -> int:  # unannotated *args is skipped
-            return 42
-
-    [(_, result)] = await _collect(exercise(VarArgs(), n=1))
-
-    assert result == 42
+class _VarArgs:
+    def __call__(self, *args) -> int:  # unannotated *args is skipped
+        return 42
 
 
-async def test_exercise_class_with_var_keyword():
-    class VarKwargs:
-        def __call__(self, **kwargs) -> int:  # unannotated **kwargs is skipped
-            return 42
+class _VarKwargs:
+    def __call__(self, **kwargs) -> int:  # unannotated **kwargs is skipped
+        return 42
 
-    [(_, result)] = await _collect(exercise(VarKwargs(), n=1))
+
+@pytest.mark.parametrize("obj", [pytest.param(_VarArgs(), id="args"), pytest.param(_VarKwargs(), id="kwargs")])
+async def test_exercise_class_with_variadic_parameter(obj):
+    [(_, result)] = await _collect(exercise(obj, n=1))
 
     assert result == 42
 
@@ -98,12 +100,6 @@ async def test_exercise_class_unannotated_param():
 
     with pytest.raises(InvalidSpecError, match="Cannot derive spec for 'BadSig': parameter 'x' has no annotation"):
         await _collect(exercise(BadSig()))
-
-
-async def test_exercise_predicate_without_spec():
-    [((x,), result)] = await _collect(exercise(zero_p, n=1))
-
-    assert result == (x == 0)
 
 
 class _Answer:
