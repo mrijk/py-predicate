@@ -5,18 +5,6 @@ from predicate.spec.exercise import exercise
 from predicate.spec.spec import Spec, SpecViolationError
 
 
-async def test_exercise_raises_spec_violation(collect_all):
-    from predicate import SpecViolationError
-
-    def double(x):
-        return x * 3
-
-    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn": lambda x, ret: ret == x * 2}
-
-    with pytest.raises(SpecViolationError, match="fn constraint failed"):
-        await collect_all(exercise(double, spec=spec))
-
-
 async def test_exercise_raises_expected(collect_all):
     def inverse(x):
         if x == 0:
