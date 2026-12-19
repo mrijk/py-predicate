@@ -65,7 +65,7 @@ from predicate.generator.helpers import (
     random_supports,
 )
 from predicate.generator.type_registry import get_type_registry
-from predicate.implements_protocol_predicate import ImplementsProtocolPredicate
+from predicate.implements_protocol_predicate import ImplementsProtocolPredicate, protocol_members
 from predicate.is_named_tuple_predicate import is_named_tuple_class
 from predicate.predicate import ConstrainedT, Predicate, SupportsComparison
 from predicate.result import Error, Ok, Result
@@ -354,6 +354,14 @@ def _is_protocol_class(klass: Any) -> bool:
     return _is_subclass(klass, Protocol) and klass is not Protocol
 
 
+def _is_comparison_protocol(klass: Any) -> bool:
+    """Return whether the protocol requires only ordering methods."""
+    if not getattr(klass, "_is_protocol", False):
+        return False
+    members = protocol_members(klass)
+    return bool(members) and members <= protocol_members(SupportsComparison)
+
+
 def generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterator[Any]:
     # Generic aliases such as Predicate[int], typing.Callable and Iterable[int] map to their origin class
     klass = get_origin(annotation) or annotation
@@ -383,7 +391,8 @@ def generate_instances_of(annotation: Any, kwargs: Mapping[str, Any]) -> Iterato
         yield from generate_true(type_arg_predicate(first(get_args(annotation), object)))
         return
 
-    if klass in (ConstrainedT, SupportsComparison):
+    if klass is ConstrainedT or _is_comparison_protocol(klass):
+        # Use the same ordering for both sides of a union like SupportsLT | SupportsGT (#469).
         iterables = [random_ints()]
         yield from random_first_from_iterables(*iterables)
         return

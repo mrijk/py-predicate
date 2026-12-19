@@ -4,6 +4,7 @@ import io
 import sys
 import tempfile
 from collections.abc import Callable
+from itertools import pairwise
 from threading import Thread
 from typing import (
     IO,
@@ -82,6 +83,33 @@ def test_annotation_to_predicate_collection_of_protocol():
 
     assert predicate([_File()])
     assert not predicate([3])
+
+
+class _SupportsLT(Protocol):
+    def __lt__(self, other: Any, /) -> bool: ...
+
+
+class _SupportsGT(Protocol):
+    def __gt__(self, other: Any, /) -> bool: ...
+
+
+@pytest.mark.parametrize("item_type", [_SupportsLT, _SupportsGT, _SupportsLT | _SupportsGT])
+def test_generated_comparison_protocols_sort_with_floats(item_type):
+    # A sort can compare values from either side of the union with each other and with floats (#469).
+    predicate = annotation_to_predicate(collections.abc.Iterable[item_type])
+    values = [item for batch in take(5, generate_true(predicate)) for item in batch]
+
+    assert values
+    ordered = sorted([1.0, *values, -1.0])
+    assert all(left <= right for left, right in pairwise(ordered))
+
+
+def test_generated_comparison_protocol_keeps_other_members():
+    class Named(_SupportsLT, Protocol):
+        name: str
+
+    predicate = annotation_to_predicate(Named)
+    assert predicate(next(generate_true(predicate)))
 
 
 def test_annotation_to_predicate_set():
