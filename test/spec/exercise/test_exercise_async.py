@@ -17,8 +17,9 @@ async def test_exercise_async_happy():
     async def adder(x: int, y: int) -> int:
         return x + y
 
-    result = [r async for r in exercise(adder)]
-    assert result
+    [((x, y), result)] = await _drain(exercise(adder, n=1))
+
+    assert result == x + y
 
 
 async def test_exercise_async_iterable_argument():
@@ -52,6 +53,8 @@ async def test_generated_async_generator_items():
 
     items = [[item async for item in value] for value in values]
 
+    assert len(items) == 5
+    assert any(items)
     assert all(isinstance(item, str) for value in items for item in value)
 
 
@@ -62,6 +65,7 @@ async def test_exercise_async_generator_function_items():
 
     results = [result async for _, result in exercise(count, n=5)]
 
+    assert len(results) == 5
     assert all(isinstance(result, list) for result in results)
 
 
@@ -79,8 +83,9 @@ async def test_exercise_async_with_spec():
 
     spec: Spec = {"args": {"x": is_int_p, "y": is_int_p}, "ret": is_int_p}
 
-    result = [r async for r in exercise(adder, spec=spec)]
-    assert result
+    [((x, y), result)] = await _drain(exercise(adder, spec=spec, n=1))
+
+    assert result == x + y
 
 
 async def test_exercise_async_no_params():
@@ -89,8 +94,9 @@ async def test_exercise_async_no_params():
 
     spec: Spec = {"args": {}, "ret": is_int_p}
 
-    result = [r async for r in exercise(answer, spec=spec)]
-    assert result
+    [((), result)] = await _drain(exercise(answer, spec=spec, n=1))
+
+    assert result == 42
 
 
 async def test_exercise_async_wrong_return():
@@ -119,8 +125,9 @@ async def test_exercise_async_function_with_fn():
         "fn": lambda x, y, ret: ret >= x and ret >= y,
     }
 
-    result = [r async for r in exercise(max_int, spec=spec)]
-    assert result
+    [((x, y), result)] = await _drain(exercise(max_int, spec=spec, n=1))
+
+    assert result == max(x, y)
 
 
 async def test_exercise_async_function_with_fn_fail():
@@ -143,8 +150,9 @@ async def test_exercise_async_function_with_fn_p():
 
     spec: Spec = {"args": {"x": is_int_p, "y": is_int_p}, "ret": is_int_p, "fn_p": lambda x, y: ge_p(x) & ge_p(y)}
 
-    result = [r async for r in exercise(max_int, spec=spec)]
-    assert result
+    [((x, y), result)] = await _drain(exercise(max_int, spec=spec, n=1))
+
+    assert result == max(x, y)
 
 
 async def test_exercise_async_function_with_fn_p_fail():
@@ -163,6 +171,6 @@ async def test_exercise_async_raises_expected():
 
     spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p, "raises": (KeyError, ValueError)}
 
-    result = [r async for r in exercise(fail, spec=spec)]
+    [(_, error)] = await _drain(exercise(fail, spec=spec, n=1))
 
-    assert all(isinstance(r, ValueError) for _, r in result)
+    assert type(error) is ValueError
