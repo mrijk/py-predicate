@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from typing import cast
 
 from more_itertools import first
 
@@ -139,9 +140,9 @@ def _or_of_quantifiers[T](left: Predicate[T], right: Predicate[T]) -> Predicate[
 
     match left, right:
         case AllPredicate(left_all), AnyPredicate(right_any) if left_all == right_any:
-            return OrPredicate(left=is_empty_p, right=right)
+            return OrPredicate(left=cast(Predicate[T], is_empty_p), right=right)
         case AnyPredicate(left_any), AllPredicate(right_all) if left_any == right_all:
-            return OrPredicate(left=is_empty_p, right=left)
+            return OrPredicate(left=cast(Predicate[T], is_empty_p), right=left)
         case AnyPredicate(left_any), AnyPredicate(right_any):
             return AnyPredicate(optimize(OrPredicate(left=left_any, right=right_any)))
     return None

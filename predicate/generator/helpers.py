@@ -329,7 +329,7 @@ def set_operation_candidates[T](v: AbstractSet[T], results: Iterator[object]) ->
     # Stops after _SEED_ATTEMPTS results in a row that are no usable collection, so a predicate that only accepts
     # e.g. None or floats can't make roundrobin wait forever for a seed
     converted = satisfying((_as_sets(r) for r in results), bool, _SEED_ATTEMPTS)
-    seeds = (c for [s] in converted for c in (s, s | v, s - v, s ^ v))
+    seeds = (set(c) for [s] in converted for c in (s, s | v, s - v, s ^ v))
     yield from roundrobin(random_sets_around(v), seeds)
 
 
