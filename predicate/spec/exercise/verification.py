@@ -31,8 +31,8 @@ def verify_result(
     if not return_p(result):
         return _violation(explain(return_p, result))
 
-    if sig is not None and (reason := type_var_failure(sig, value, result)):
-        return _violation(reason)
+    if sig is not None and isinstance(failure := type_var_failure(sig, value, result), Error):
+        return _violation(failure.error)
 
     extra = {"old": old or {}} if spec.get("snapshot") else {}
 

@@ -10,6 +10,7 @@ from typing import Any, Final, TypeVar, get_args, get_origin
 
 from more_itertools import map_reduce
 
+from predicate.result import Error, Ok, Result
 from predicate.spec.annotation import annotation_to_predicate, union_origins
 
 # ponytail: three candidate types; add more (e.g. bool, bytes) if the generators can build values and predicates for them
@@ -122,17 +123,17 @@ def _bindings_from_arguments(sig: Signature, arguments: Mapping[str, Any]) -> Ma
     )
 
 
-def type_var_failure(sig: Signature, arguments: Mapping[str, Any], result: Any) -> str | None:
-    """Return why result isn't an instance of the types the arguments bind the return's type variables to (#258).
+def type_var_failure(sig: Signature, arguments: Mapping[str, Any], result: Any) -> Result[None, str]:
+    """Return an Error with why result isn't an instance of the types the arguments bind the return's type variables to (#258).
 
     No evidence (an empty container, T only in the return) means no check. Arguments needn't share one type.
     """
     if sig.return_annotation is sig.empty or not _has_type_var(sig.return_annotation):
-        return None
+        return Ok(None)
 
     bindings = _bindings_from_arguments(sig, arguments)
     if _conforms(sig.return_annotation, result, bindings):
-        return None
+        return Ok(None)
     # sorted: the classes come from a set, and a class hashes by address, so their order changes between runs
     names = ", ".join(f"{tv.__name__}={'|'.join(sorted(c.__name__ for c in cs))}" for tv, cs in bindings.items())
-    return f"{result!r} doesn't match the type variables bound by the arguments ({names})"
+    return Error(f"{result!r} doesn't match the type variables bound by the arguments ({names})")
