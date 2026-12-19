@@ -72,6 +72,14 @@ def _add_annotated(x: int, y: int) -> int:
     return x + y
 
 
+def _ignores_a_type_var_argument[T](x: T) -> int:
+    return 0
+
+
+def _sum_of_ints(xs: list[int]) -> int:
+    return sum(xs)
+
+
 def _takes_a_parameter_named_ret(x: int, ret: int) -> int:
     return x
 
@@ -120,6 +128,18 @@ def _takes_a_parameter_named_ret(x: int, ret: int) -> int:
             {"args": {"x": is_int_p}, "ret": is_int_p, "pre": lambda x: False},
             "Could not generate values satisfying pre after 1000 attempts",
             id="unsatisfiable_pre",
+        ),
+        pytest.param(
+            _sum_of_ints,
+            {"args": {"xs": is_list_of_p(is_str_p)}, "ret": is_int_p},
+            "Spec predicate is not a constrained annotation",
+            id="element_spec_does_not_constrain_the_annotation",
+        ),
+        pytest.param(
+            _ignores_a_type_var_argument,
+            {"args": {}, "ret": is_int_p},
+            "Unannotated parameter 'x' not in spec",
+            id="type_var_parameter_missing_from_spec",
         ),
         pytest.param(
             _takes_a_parameter_named_ret,
