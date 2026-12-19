@@ -65,14 +65,6 @@ async def test_exercise_async_generator_function_items(collect_all):
     assert isinstance(result, list)
 
 
-async def test_exercise_async_generator_function_wrong_items(collect_all):
-    async def wrong(n: int) -> AsyncIterator[int]:
-        yield "wrong"  # type: ignore[misc]  # the wrong item type is the point
-
-    with pytest.raises(SpecViolationError, match="yielded"):
-        await collect_all(exercise(wrong, n=1))
-
-
 async def test_exercise_async_with_spec(collect_all):
     async def adder(x, y):
         return x + y

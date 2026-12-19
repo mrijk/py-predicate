@@ -1,5 +1,5 @@
 import itertools
-from collections.abc import Generator, Iterator
+from collections.abc import AsyncIterator, Generator, Iterator
 
 import pytest
 
@@ -21,28 +21,36 @@ async def test_exercise_generator_function_items(collect_all):
     assert result == list(range(n, 0, -1))
 
 
-async def test_exercise_generator_function_wrong_items(collect_all):
-    def wrong(n: int) -> Iterator[int]:
-        yield "not an int"  # type: ignore[misc]  # the wrong item type is the point
+def _yields_wrong_item(n: int) -> Iterator[int]:
+    yield "not an int"  # type: ignore[misc]  # the wrong item type is the point
 
+
+async def _async_yields_wrong_item(n: int) -> AsyncIterator[int]:
+    yield "not an int"  # type: ignore[misc]  # the wrong item type is the point
+
+
+@pytest.mark.parametrize(
+    "wrong", [pytest.param(_yields_wrong_item, id="sync"), pytest.param(_async_yields_wrong_item, id="async")]
+)
+async def test_exercise_generator_function_wrong_items(wrong, collect_all):
     with pytest.raises(SpecViolationError, match="yielded"):
         await collect_all(exercise(wrong, n=1))
 
 
-def _broken(n: int) -> Iterator[int]:
+def _yields_then_fails(n: int) -> Iterator[int]:
     yield 1
     raise ValueError("fails while iterating")
 
 
 async def test_exercise_generator_function_raises_while_iterating(collect_all):
     with pytest.raises(ValueError, match="fails while iterating"):
-        await collect_all(exercise(_broken, n=1))
+        await collect_all(exercise(_yields_then_fails, n=1))
 
 
 async def test_exercise_generator_function_expected_exception(collect_all):
     spec: Spec = {"args": {"n": is_int_p}, "ret": all_p(is_int_p), "raises": ValueError}
 
-    [(_, error)] = await collect_all(exercise(_broken, spec=spec, n=1))
+    [(_, error)] = await collect_all(exercise(_yields_then_fails, spec=spec, n=1))
 
     assert type(error) is ValueError
 
