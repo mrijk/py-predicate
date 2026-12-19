@@ -202,7 +202,6 @@ def test_exercise_class_typevar_param():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_with_call():
     class AsyncAdder:
         async def __call__(self, x: int) -> int:
@@ -212,7 +211,6 @@ async def test_exercise_async_class_with_call():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_no_return_annotation():
     class AsyncNoReturn:
         async def __call__(self, x: int):
@@ -223,7 +221,6 @@ async def test_exercise_async_class_no_return_annotation():
             pass
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_with_spec():
     class AsyncAdder:
         async def __call__(self, x, y):
@@ -235,7 +232,6 @@ async def test_exercise_async_class_with_spec():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_no_params():
     class AsyncAnswer:
         async def __call__(self) -> int:
@@ -245,7 +241,6 @@ async def test_exercise_async_class_no_params():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_wrong_return():
     class AsyncBadReturn:
         async def __call__(self, x: int) -> int:
@@ -256,7 +251,6 @@ async def test_exercise_async_class_wrong_return():
             pass
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_with_fn():
     class AsyncDoubler:
         async def __call__(self, x: int) -> int:
@@ -268,7 +262,6 @@ async def test_exercise_async_class_with_fn():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_with_fn_fail():
     class AsyncDoubler:
         async def __call__(self, x: int) -> int:
@@ -281,7 +274,6 @@ async def test_exercise_async_class_with_fn_fail():
             pass
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_with_fn_p():
     class AsyncDoubler:
         async def __call__(self, x: int) -> int:
@@ -293,7 +285,6 @@ async def test_exercise_async_class_with_fn_p():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_with_fn_p_fail():
     class AsyncDoubler:
         async def __call__(self, x: int) -> int:
@@ -318,7 +309,6 @@ def test_exercise_class_raises_expected():
     assert all(isinstance(r, ValueError) for _, r in result)
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_class_raises_unexpected():
     class Foo:
         async def __call__(self, x: int) -> bool:

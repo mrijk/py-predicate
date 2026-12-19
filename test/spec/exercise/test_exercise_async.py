@@ -1,24 +1,18 @@
-from collections.abc import (
-    AsyncGenerator,
-    AsyncIterable,
-    AsyncIterator,
-    Awaitable,
-)
+from collections.abc import AsyncGenerator, AsyncIterable, AsyncIterator, Awaitable
 
 import pytest
 from more_itertools import first, take
 
-from predicate import (
-    ge_p,
-    generate_true,
-    is_int_p,
-)
+from predicate import ge_p, generate_true, is_int_p
 from predicate.spec.annotation import annotation_to_predicate
 from predicate.spec.exercise import exercise
 from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError
 
 
-@pytest.mark.asyncio
+async def _drain(items):
+    return [item async for item in items]
+
+
 async def test_exercise_async_happy():
     async def adder(x: int, y: int) -> int:
         return x + y
@@ -27,7 +21,6 @@ async def test_exercise_async_happy():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_iterable_argument():
     # #315: no generator for AsyncIterable[T] / Awaitable[T]
     async def collect(xs: AsyncIterable[int]) -> list[int]:
@@ -39,7 +32,6 @@ async def test_exercise_async_iterable_argument():
     assert all(isinstance(x, int) for result in results for x in result)
 
 
-@pytest.mark.asyncio
 async def test_exercise_awaitable_argument():
     async def wait(x: Awaitable[int]) -> int:
         return await x
@@ -49,14 +41,12 @@ async def test_exercise_awaitable_argument():
     assert len(results) == 5
 
 
-@pytest.mark.asyncio
 async def test_generated_awaitable_can_be_awaited_twice():
     awaitable = first(generate_true(annotation_to_predicate(Awaitable[str])))
 
     assert await awaitable == await awaitable
 
 
-@pytest.mark.asyncio
 async def test_generated_async_generator_items():
     values = take(5, generate_true(annotation_to_predicate(AsyncGenerator[str, None])))
 
@@ -65,7 +55,6 @@ async def test_generated_async_generator_items():
     assert all(isinstance(item, str) for value in items for item in value)
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_generator_function_items():
     async def count(n: int) -> AsyncIterator[int]:
         for i in range(min(n, 3)):
@@ -76,7 +65,6 @@ async def test_exercise_async_generator_function_items():
     assert all(isinstance(result, list) for result in results)
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_generator_function_wrong_items():
     async def wrong(n: int) -> AsyncIterator[int]:
         yield "wrong"  # type: ignore[misc]  # the wrong item type is the point
@@ -85,7 +73,6 @@ async def test_exercise_async_generator_function_wrong_items():
         [result async for _, result in exercise(wrong, n=3)]
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_with_spec():
     async def adder(x, y):
         return x + y
@@ -96,7 +83,6 @@ async def test_exercise_async_with_spec():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_no_params():
     async def answer() -> int:
         return 42
@@ -107,27 +93,22 @@ async def test_exercise_async_no_params():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_wrong_return():
     async def adder(x: int, y: int) -> int:
         return None  # type: ignore[return-value]
 
-    with pytest.raises(SpecViolationError):
-        async for _ in exercise(adder):
-            pass
+    with pytest.raises(SpecViolationError, match="None is not an instance of type int"):
+        await _drain(exercise(adder))
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_function_no_annotation():
     async def dup(x):
         return x
 
     with pytest.raises(InvalidSpecError, match="Cannot derive spec for 'dup': missing return annotation"):
-        async for _ in exercise(dup):
-            pass
+        await _drain(exercise(dup))
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_function_with_fn():
     async def max_int(x: int, y: int) -> int:
         return max(x, y)
@@ -142,7 +123,6 @@ async def test_exercise_async_function_with_fn():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_function_with_fn_fail():
     async def max_int(x: int, y: int) -> int:
         return x if x >= y else y - 1  # wrong
@@ -154,11 +134,9 @@ async def test_exercise_async_function_with_fn_fail():
     }
 
     with pytest.raises(SpecViolationError, match="^Not conform spec: fn constraint failed for inputs"):
-        async for _ in exercise(max_int, spec=spec, n=100):
-            pass
+        await _drain(exercise(max_int, spec=spec, n=100))
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_function_with_fn_p():
     async def max_int(x: int, y: int) -> int:
         return max(x, y)
@@ -169,7 +147,6 @@ async def test_exercise_async_function_with_fn_p():
     assert result
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_function_with_fn_p_fail():
     async def max_int(x: int, y: int) -> int:
         return x if x >= y else y - 1  # wrong
@@ -177,11 +154,9 @@ async def test_exercise_async_function_with_fn_p_fail():
     spec: Spec = {"args": {"x": is_int_p, "y": is_int_p}, "ret": is_int_p, "fn_p": lambda x, y: ge_p(x) & ge_p(y)}
 
     with pytest.raises(SpecViolationError, match="^Not conform spec:"):
-        async for _ in exercise(max_int, spec=spec, n=100):
-            pass
+        await _drain(exercise(max_int, spec=spec, n=100))
 
 
-@pytest.mark.asyncio
 async def test_exercise_async_raises_expected():
     async def fail(x):
         raise ValueError
