@@ -27,7 +27,7 @@ async def test_exercise_async_iterable_argument():
     async def collect(xs: AsyncIterable[int]) -> list[int]:
         return [x async for x in xs]
 
-    results = [result async for _, result in exercise(collect, n=5)]
+    results = [result async for _, result in exercise(collect, n=5)]  # n=5: sampling, one list could be empty
 
     assert len(results) == 5
     assert all(isinstance(x, int) for result in results for x in result)
@@ -37,9 +37,9 @@ async def test_exercise_awaitable_argument():
     async def wait(x: Awaitable[int]) -> int:
         return await x
 
-    results = [result async for _, result in exercise(wait, n=5)]
+    [((awaitable,), result)] = await _drain(exercise(wait, n=1))
 
-    assert len(results) == 5
+    assert result == await awaitable
 
 
 async def test_generated_awaitable_can_be_awaited_twice():
@@ -49,6 +49,7 @@ async def test_generated_awaitable_can_be_awaited_twice():
 
 
 async def test_generated_async_generator_items():
+    # Sampling on purpose: check the items of several generated generators
     values = take(5, generate_true(annotation_to_predicate(AsyncGenerator[str, None])))
 
     items = [[item async for item in value] for value in values]
@@ -63,10 +64,9 @@ async def test_exercise_async_generator_function_items():
         for i in range(min(n, 3)):
             yield i
 
-    results = [result async for _, result in exercise(count, n=5)]
+    [(_, result)] = await _drain(exercise(count, n=1))
 
-    assert len(results) == 5
-    assert all(isinstance(result, list) for result in results)
+    assert isinstance(result, list)
 
 
 async def test_exercise_async_generator_function_wrong_items():
@@ -74,7 +74,7 @@ async def test_exercise_async_generator_function_wrong_items():
         yield "wrong"  # type: ignore[misc]  # the wrong item type is the point
 
     with pytest.raises(SpecViolationError, match="yielded"):
-        [result async for _, result in exercise(wrong, n=3)]
+        await _drain(exercise(wrong, n=1))
 
 
 async def test_exercise_async_with_spec():
@@ -115,54 +115,39 @@ async def test_exercise_async_function_no_annotation():
         await _drain(exercise(dup))
 
 
-async def test_exercise_async_function_with_fn():
-    async def max_int(x: int, y: int) -> int:
-        return max(x, y)
-
-    spec: Spec = {
-        "args": {"x": is_int_p, "y": is_int_p},
-        "ret": is_int_p,
-        "fn": lambda x, y, ret: ret >= x and ret >= y,
-    }
-
-    [((x, y), result)] = await _drain(exercise(max_int, spec=spec, n=1))
-
-    assert result == max(x, y)
+async def _max_int(x: int, y: int) -> int:
+    return max(x, y)
 
 
-async def test_exercise_async_function_with_fn_fail():
-    async def max_int(x: int, y: int) -> int:
-        return x if x >= y else y - 1  # wrong
-
-    spec: Spec = {
-        "args": {"x": is_int_p, "y": is_int_p},
-        "ret": is_int_p,
-        "fn": lambda x, y, ret: ret >= x and ret >= y,
-    }
-
-    with pytest.raises(SpecViolationError, match="^Not conform spec: fn constraint failed for inputs"):
-        await _drain(exercise(max_int, spec=spec, n=100))
+async def _wrong_max_int(x: int, y: int) -> int:
+    return x if x >= y else y - 1  # wrong
 
 
-async def test_exercise_async_function_with_fn_p():
-    async def max_int(x: int, y: int) -> int:
-        return max(x, y)
+_FN = {"fn": lambda x, y, ret: ret >= x and ret >= y}
+_FN_P = {"fn_p": lambda x, y: ge_p(x) & ge_p(y)}
 
-    spec: Spec = {"args": {"x": is_int_p, "y": is_int_p}, "ret": is_int_p, "fn_p": lambda x, y: ge_p(x) & ge_p(y)}
 
-    [((x, y), result)] = await _drain(exercise(max_int, spec=spec, n=1))
+@pytest.mark.parametrize("constraint", [pytest.param(_FN, id="fn"), pytest.param(_FN_P, id="fn_p")])
+async def test_exercise_async_function_satisfies_constraint(constraint):
+    spec: Spec = {"args": {"x": is_int_p, "y": is_int_p}, "ret": is_int_p, **constraint}
+
+    [((x, y), result)] = await _drain(exercise(_max_int, spec=spec, n=1))
 
     assert result == max(x, y)
 
 
-async def test_exercise_async_function_with_fn_p_fail():
-    async def max_int(x: int, y: int) -> int:
-        return x if x >= y else y - 1  # wrong
+@pytest.mark.parametrize(
+    "constraint, message",
+    [
+        pytest.param(_FN, "^Not conform spec: fn constraint failed for inputs", id="fn"),
+        pytest.param(_FN_P, "^Not conform spec:", id="fn_p"),
+    ],
+)
+async def test_exercise_async_function_violates_constraint(constraint, message):
+    spec: Spec = {"args": {"x": is_int_p, "y": is_int_p}, "ret": is_int_p, **constraint}
 
-    spec: Spec = {"args": {"x": is_int_p, "y": is_int_p}, "ret": is_int_p, "fn_p": lambda x, y: ge_p(x) & ge_p(y)}
-
-    with pytest.raises(SpecViolationError, match="^Not conform spec:"):
-        await _drain(exercise(max_int, spec=spec, n=100))
+    with pytest.raises(SpecViolationError, match=message):
+        await _drain(exercise(_wrong_max_int, spec=spec, n=100))
 
 
 async def test_exercise_async_raises_expected():
