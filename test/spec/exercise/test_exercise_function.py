@@ -9,11 +9,7 @@ from typing import ForwardRef
 
 import pytest
 
-from predicate import (
-    ge_p,
-    is_int_p,
-    is_str_p,
-)
+from predicate import ge_p, is_int_p, is_str_p
 from predicate.list_of_predicate import is_list_of_p
 from predicate.result import unwrap
 from predicate.spec.exercise import exercise

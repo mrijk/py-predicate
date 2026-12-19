@@ -2,12 +2,7 @@ import re
 
 import pytest
 
-from predicate import (
-    ge_p,
-    is_int_p,
-    is_str_p,
-    pos_p,
-)
+from predicate import ge_p, is_int_p, is_str_p, pos_p
 from predicate.list_of_predicate import is_list_of_p
 from predicate.spec.exercise import exercise
 from predicate.spec.spec import InvalidSpecError, Spec, SpecViolationError

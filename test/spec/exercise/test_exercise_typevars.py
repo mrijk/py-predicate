@@ -1,14 +1,9 @@
-from collections.abc import (
-    Callable,
-    Iterable,
-)
+from collections.abc import Callable, Iterable
 from typing import TypeVar
 
 import pytest
 
-from predicate import (
-    is_int_p,
-)
+from predicate import is_int_p
 from predicate.comp_predicate import comp_p
 from predicate.predicate import Predicate
 from predicate.result import unwrap

@@ -1,14 +1,7 @@
 import re
 from typing import Any
 
-from predicate import (
-    all_p,
-    is_dict_of_p,
-    is_dict_p,
-    is_empty_p,
-    is_int_p,
-    is_str_p,
-)
+from predicate import all_p, is_dict_of_p, is_dict_p, is_empty_p, is_int_p, is_str_p
 from predicate.spec.exercise import exercise
 from predicate.spec.spec import Spec
 
