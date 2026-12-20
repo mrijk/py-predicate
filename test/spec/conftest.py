@@ -7,8 +7,8 @@ from predicate import exercise
 
 @pytest.fixture
 def exercised():
-    def exercised(f, n=5):
-        items = exercise(f, n=n)
+    def exercised(f, spec=None, n=5):
+        items = exercise(f, spec, n)
         assert isinstance(items, Iterator)
         return list(items)
 

@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from predicate.spec.exercise import exercise
 from predicate.spec.instrument import instrument
 from predicate.spec.spec import SpecViolationError, UnresolvedAnnotationWarning
 
@@ -99,8 +98,8 @@ def test_instrument_type_checking_type_alias():
         type_checking_type_alias("1")
 
 
-def test_exercise_type_checking_import():
-    assert list(exercise(type_checking_module_alias.__wrapped__, n=3))
+def test_exercise_type_checking_import(exercised):
+    assert len(exercised(type_checking_module_alias.__wrapped__, n=3)) == 3
 
 
 def test_instrument_postponed_unresolvable():
@@ -109,11 +108,11 @@ def test_instrument_postponed_unresolvable():
         assert unresolvable(0) == 0
 
 
-def test_exercise_postponed():
+def test_exercise_postponed(exercised):
     def adder(x: int, y: int) -> int:
         return x + y
 
-    assert list(exercise(adder, n=3))
+    assert len(exercised(adder, n=3)) == 3
 
 
 def test_instrument_postponed_quoted_annotations():

@@ -22,10 +22,9 @@ def test_get_return_spec_uses_annotation():
     assert unwrap(get_return_spec(g, {"args": {}}))["ret"](None) is False
 
 
-def test_derived_spec_for_kwargs_is_a_constrained_annotation():
+def test_derived_spec_for_kwargs_is_a_constrained_annotation(exercised):
     from predicate import eq_p
     from predicate.result import unwrap
-    from predicate.spec.exercise import exercise
     from predicate.spec.exercise.function import get_spec_from_function_annotation
     from predicate.spec.spec import InvalidSpecError
     from predicate.spec.spec_checking import check_signature_against_spec
@@ -35,7 +34,7 @@ def test_derived_spec_for_kwargs_is_a_constrained_annotation():
 
     # the spec exercise derives itself (eq_p({}) for **kwargs) must pass the check it is given to again
     spec = unwrap(get_spec_from_function_annotation(f))
-    assert len(list(exercise(f, spec, 5))) == 5
+    assert len(exercised(f, spec, 5)) == 5
 
     # a spec that isn't a narrowing of the annotation is still rejected
     with pytest.raises(InvalidSpecError, match="not a constrained annotation"):
