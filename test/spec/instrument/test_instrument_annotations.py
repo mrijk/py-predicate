@@ -130,6 +130,7 @@ def test_instrument_quoted_annotations():
 
 @pytest.mark.skipif(sys.version_info < (3, 14), reason="needs deferred evaluation of annotations (PEP 649)")
 def test_instrument_forward_reference_without_future_import():
+    # imported here: the module only imports on Python 3.14+, where annotations are evaluated lazily
     from spec.test_functions.forward_reference import Node
 
     assert isinstance(Node().child(Node()), Node)

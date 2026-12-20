@@ -329,10 +329,10 @@ def test_postcondition_receives_snapshot_of_original_argument():
 
 
 @pytest.mark.parametrize("f", [instrument_function, instrument])
-def test_instrumenting_functions_can_be_exercised(f):
+def test_instrumenting_functions_can_be_exercised(f, exercised):
     # They give a function back for a callable object too, so they mustn't promise their argument's own type (F -> F):
     # exercise checks a type variable's binding (#258) and reported instrument_function for it
-    assert len(list(exercise(f, n=5))) == 5
+    assert len(exercised(f, n=5)) == 5
 
 
 def test_fn_and_fn_p_both_failing_report_both():
