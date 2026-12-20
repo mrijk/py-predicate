@@ -1,9 +1,9 @@
 from typing import Annotated, NewType
 
 import pytest
-from more_itertools import take
+from generator.generate_false.helpers import assert_generated_false
+from generator.generate_true.helpers import assert_generated_true
 
-from predicate import generate_false, generate_true
 from predicate.spec.annotation import annotation_to_predicate
 
 UserId = NewType("UserId", int)
@@ -84,16 +84,14 @@ def test_annotation_to_predicate_aliases_rejects(annotation, value):
 def test_generate_true_alias_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert all(predicate(value) for value in take(10, generate_true(predicate)))
+    assert_generated_true(predicate)
 
 
 @pytest.mark.parametrize("annotation", ALIAS_ANNOTATIONS)
 def test_generate_false_alias_violates_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert not any(predicate(value) for value in take(10, generate_false(predicate)))
+    assert_generated_false(predicate)
 
 
 def test_exercise_new_type_return(exercised):

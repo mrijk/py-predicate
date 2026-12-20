@@ -1,9 +1,11 @@
 from collections.abc import Callable, Generator, Iterator
 
 import pytest
+from generator.generate_false.helpers import assert_generated_false
+from generator.generate_true.helpers import assert_generated_true
 from more_itertools import take
 
-from predicate import generate_false, generate_true
+from predicate import generate_true
 from predicate.spec.annotation import annotation_to_predicate
 
 
@@ -19,6 +21,8 @@ from predicate.spec.annotation import annotation_to_predicate
 def test_generate_callable_returns_its_return_type(annotation, returns):
     # #296: generated callables returned None or 0, whatever the annotation said
     functions = take(25, generate_true(annotation_to_predicate(annotation)))
+
+    assert functions
 
     # generated samples, one invariant
     assert all(isinstance(function("x"), returns) for function in functions)
@@ -45,16 +49,14 @@ ITERATOR_ANNOTATIONS = [Iterator[int], Generator[str, None, None], Iterator]
 def test_generate_true_iterator_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert all(predicate(value) for value in take(10, generate_true(predicate)))
+    assert_generated_true(predicate)
 
 
 @pytest.mark.parametrize("annotation", ITERATOR_ANNOTATIONS)
 def test_generate_false_iterator_violates_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert not any(predicate(value) for value in take(10, generate_false(predicate)))
+    assert_generated_false(predicate)
 
 
 @pytest.mark.parametrize("annotation, item_type", [(Iterator[int], int), (Generator[str, None, None], str)])

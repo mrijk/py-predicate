@@ -3,6 +3,7 @@ from collections.abc import Callable, Iterable
 from typing import Any, TypeVar
 
 import pytest
+from generator.generate_true.helpers import assert_generated_true
 from more_itertools import take
 
 from predicate import always_true_p, generate_true, is_int_p, is_str_p
@@ -79,8 +80,7 @@ def test_annotation_to_predicate_type_of_type_var_rejects(annotation, value):
 def test_generate_type_of_type_var_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert all(predicate(value) for value in take(20, generate_true(predicate)))
+    assert_generated_true(predicate)
 
 
 def test_exercise_type_of_type_var(exercised):
@@ -102,6 +102,8 @@ def _item_types(value):
 def test_generate_type_var_collection_items_share_one_type(annotation):
     # #375: a type variable is one type per call, and a mixed list can't be sorted
     values = take(100, generate_true(annotation_to_predicate(annotation)))
+
+    assert values
 
     # generated samples, one invariant
     assert all(len(_item_types(value)) <= 1 for value in values)
@@ -174,8 +176,7 @@ def test_annotation_to_predicate_type_var_rejects(annotation, value):
 def test_generate_type_var_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert all(predicate(value) for value in take(20, generate_true(predicate)))
+    assert_generated_true(predicate)
 
 
 def test_exercise_type_var_bound(exercised):

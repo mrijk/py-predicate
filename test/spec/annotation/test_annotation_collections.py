@@ -15,9 +15,11 @@ from collections.abc import (
 from typing import IO, AbstractSet, Any, BinaryIO, LiteralString, Never, NoReturn, TextIO, Tuple
 
 import pytest
+from generator.generate_false.helpers import assert_generated_false
+from generator.generate_true.helpers import assert_generated_true
 from more_itertools import take
 
-from predicate import generate_false, generate_true
+from predicate import generate_true
 from predicate.spec.annotation import annotation_to_predicate
 
 
@@ -121,16 +123,14 @@ TUPLE_ANNOTATIONS = [tuple[int, ...], tuple[()]]
 def test_generate_true_tuple_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert all(predicate(value) for value in take(10, generate_true(predicate)))
+    assert_generated_true(predicate)
 
 
 @pytest.mark.parametrize("annotation", TUPLE_ANNOTATIONS)
 def test_generate_false_tuple_violates_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert not any(predicate(value) for value in take(10, generate_false(predicate)))
+    assert_generated_false(predicate)
 
 
 @pytest.mark.parametrize(
@@ -181,16 +181,14 @@ ABC_ANNOTATIONS = [
 def test_generate_true_abc_generic_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert all(predicate(value) for value in take(10, generate_true(predicate)))
+    assert_generated_true(predicate)
 
 
 @pytest.mark.parametrize("annotation", ABC_ANNOTATIONS)
 def test_generate_false_abc_generic_violates_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert not any(predicate(value) for value in take(10, generate_false(predicate)))
+    assert_generated_false(predicate)
 
 
 def test_exercise_variadic_tuple(exercised):
@@ -299,8 +297,7 @@ def test_annotation_to_predicate_io_rejects(annotation, value):
 def test_generate_io_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert all(predicate(value) for value in take(10, generate_true(predicate)))
+    assert_generated_true(predicate)
 
 
 def test_exercise_io(exercised):

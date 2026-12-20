@@ -5,9 +5,11 @@ from unittest.mock import create_autospec
 
 import pytest
 import typing_extensions
+from generator.generate_false.helpers import assert_generated_false
+from generator.generate_true.helpers import assert_generated_true
 from more_itertools import take
 
-from predicate import generate_false, generate_true, is_instance_p
+from predicate import generate_true, is_instance_p
 from predicate.spec.annotation import annotation_to_predicate
 from predicate.spec.annotation.predicates import _expanding
 from predicate.spec.instrument import instrument
@@ -70,16 +72,19 @@ def test_annotation_to_predicate_type_of_named_tuple_and_typed_dict_rejects(anno
 def test_generate_type_of_named_tuple_and_typed_dict_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert all(predicate(value) for value in take(10, generate_true(predicate)))
+    assert_generated_true(predicate)
 
 
 @pytest.mark.parametrize("annotation", TYPE_OF_ANNOTATIONS)
 def test_generate_is_instance_of_type_of_named_tuple_and_typed_dict_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
+    values = take(10, generate_true(is_instance_p(annotation)))
+
+    assert values
+
     # generated samples, one invariant
-    assert all(predicate(value) for value in take(10, generate_true(is_instance_p(annotation))))
+    assert all(predicate(value) for value in values)
 
 
 def test_exercise_type_of_named_tuple(exercised):
@@ -149,16 +154,14 @@ def test_annotation_to_predicate_typed_dict_rejects(annotation, value):
 def test_generate_true_typed_dict_satisfies_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert all(predicate(value) for value in take(10, generate_true(predicate)))
+    assert_generated_true(predicate)
 
 
 @pytest.mark.parametrize("annotation", TYPED_DICT_ANNOTATIONS)
 def test_generate_false_typed_dict_violates_predicate(annotation):
     predicate = annotation_to_predicate(annotation)
 
-    # generated samples, one invariant
-    assert not any(predicate(value) for value in take(10, generate_false(predicate)))
+    assert_generated_false(predicate)
 
 
 def test_exercise_typed_dict_argument_and_return(exercised):
