@@ -47,7 +47,6 @@ def test_instrument_using_func():
 
 
 def test_instrument_function_not_at_module_level():
-    # local function is not a module-level attribute → hits the else/pass branch
     def local_func(x: int) -> int:
         return x
 
@@ -171,44 +170,44 @@ def test_instrument_async_return_fails():
 
 
 def test_instrument_on_error_called_for_invalid_arg():
-    errors = []
+    on_error = Mock()
 
-    @instrument(on_error=errors.append)
+    @instrument(on_error=on_error)
     def f(x: int) -> int:
         return 0
 
     result = f("oops")
 
-    assert len(errors) == 1
-    assert "Parameter predicate" in errors[0]
+    on_error.assert_called_once()
+    assert "Parameter predicate" in on_error.call_args.args[0]
     assert result == 0
 
 
 def test_instrument_on_error_called_for_invalid_return():
-    errors = []
+    on_error = Mock()
 
-    @instrument(on_error=errors.append)
+    @instrument(on_error=on_error)
     def f(x: int) -> int:
         return "oops"  # type: ignore
 
     result = f(1)
 
-    assert len(errors) == 1
-    assert "Return predicate" in errors[0]
+    on_error.assert_called_once()
+    assert "Return predicate" in on_error.call_args.args[0]
     assert result == "oops"
 
 
 def test_instrument_on_error_with_spec():
-    errors = []
+    on_error = Mock()
 
-    @instrument({"args": {}, "fn": lambda x, y, ret: ret >= x and ret >= y}, on_error=errors.append)
+    @instrument({"args": {}, "fn": lambda x, y, ret: ret >= x and ret >= y}, on_error=on_error)
     def broken_max(x: int, y: int) -> int:
         return x
 
     result = broken_max(3, 7)
 
-    assert len(errors) == 1
-    assert "fn constraint" in errors[0]
+    on_error.assert_called_once()
+    assert "fn constraint" in on_error.call_args.args[0]
     assert result == 3
 
 
@@ -337,16 +336,18 @@ def test_instrumenting_functions_can_be_exercised(f):
 
 
 def test_fn_and_fn_p_both_failing_report_both():
-    errors = []
+    on_error = Mock()
     f = instrument_function(
         lambda x: x,
         {"args": {"x": is_int_p}, "fn": lambda x, ret: False, "fn_p": lambda x: is_int_p & ~is_int_p},
-        on_error=errors.append,
+        on_error=on_error,
     )
+
     f(1)
-    assert len(errors) == 2
-    assert "fn constraint" in errors[0]
-    assert "fn_p constraint" in errors[1]
+
+    [fn_error, fn_p_error] = on_error.call_args_list
+    assert "fn constraint" in fn_error.args[0]
+    assert "fn_p constraint" in fn_p_error.args[0]
 
 
 def test_fn_and_fn_p_both_failing_raise_spec_violation():

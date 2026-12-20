@@ -1,5 +1,6 @@
 import sys
 from functools import partial
+from unittest.mock import Mock
 
 import pytest
 
@@ -18,11 +19,11 @@ class _Adder:
 
 @pytest.mark.parametrize("f", [partial(_add, 1), _Adder()])
 def test_instrument_callable_without_name(f):
-    errors = []
-    instrumented = instrument(on_error=errors.append)(f)
+    on_error = Mock()
+    instrumented = instrument(on_error=on_error)(f)
 
     assert instrumented(2) == 3
-    assert not errors
+    on_error.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -33,14 +34,14 @@ def test_instrument_callable_without_name(f):
     ],
 )
 def test_instrument_function_callable_without_name_reports_name(f, param, name):
-    errors = []
-    instrumented = instrument_function(f, {"args": {param: ge_p(0)}}, on_error=errors.append)
+    on_error = Mock()
+    instrumented = instrument_function(f, {"args": {param: ge_p(0)}}, on_error=on_error)
 
     instrumented(-5)
 
-    assert errors == [
+    on_error.assert_called_once_with(
         f"Parameter predicate for parameter '{param}' of function {name} failed. Reason: -5 is not greater or equal to 0"
-    ]
+    )
 
 
 def test_instrument_partial_leaves_module_function():

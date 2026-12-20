@@ -1,4 +1,5 @@
 import importlib
+from unittest.mock import Mock
 
 import pytest
 
@@ -41,16 +42,15 @@ def test_instrument_module_skips_unannotated_functions():
     sample_module = _fresh_sample_module()
     instrument_module(sample_module)
 
-    # no_annotations has no type hints, so passes anything
     assert sample_module.no_annotations("a", "b") == "ab"
 
 
 def test_instrument_module_with_on_error():
     sample_module = _fresh_sample_module()
-    errors = []
-    instrument_module(sample_module, on_error=errors.append)
+    on_error = Mock()
+    instrument_module(sample_module, on_error=on_error)
 
     sample_module.greet(42)
 
-    assert len(errors) == 1
-    assert "Parameter predicate for parameter 'name' of function greet failed" in errors[0]
+    on_error.assert_called_once()
+    assert "Parameter predicate for parameter 'name' of function greet failed" in on_error.call_args.args[0]

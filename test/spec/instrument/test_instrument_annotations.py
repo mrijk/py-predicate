@@ -135,19 +135,25 @@ def test_instrument_forward_reference_without_future_import():
     assert isinstance(Node().child(Node()), Node)
 
 
-def test_instrument_protocol_without_runtime_checkable():
+class Closer(Protocol):
+    def close(self) -> None: ...
+
+
+class File:
+    def close(self) -> None: ...
+
+
+@instrument
+def shutdown(resource: Closer) -> str:
+    resource.close()
+    return "closed"
+
+
+def test_instrument_protocol_without_runtime_checkable_accepts_conforming_object():
     # #378: a working call is no longer rejected with a TypeError from isinstance()
-    class Closer(Protocol):
-        def close(self) -> None: ...
-
-    class File:
-        def close(self) -> None: ...
-
-    @instrument
-    def shutdown(resource: Closer) -> str:
-        resource.close()
-        return "closed"
-
     assert shutdown(File()) == "closed"
-    with pytest.raises(SpecViolationError):
+
+
+def test_instrument_protocol_without_runtime_checkable_rejects_non_conforming_object():
+    with pytest.raises(SpecViolationError, match="Parameter predicate for parameter 'resource' of function shutdown"):
         shutdown(3)
