@@ -32,7 +32,10 @@ def test_instrument_method_wrong_return():
         BrokenAdder().add(1, 2)
 
 
-def test_instrument_class_instruments_all_methods():
+@pytest.mark.parametrize(
+    "apply", [pytest.param(instrument_class, id="instrument_class"), pytest.param(instrument, id="decorator")]
+)
+def test_instrument_class_instruments_all_methods(apply):
     class Calculator:
         def add(self, x: int, y: int) -> int:
             return x + y
@@ -40,7 +43,7 @@ def test_instrument_class_instruments_all_methods():
         def negate(self, x: int) -> int:
             return -x
 
-    instrument_class(Calculator)
+    apply(Calculator)
 
     calc = Calculator()
     assert calc.add(3, 4) == 7
@@ -50,7 +53,8 @@ def test_instrument_class_instruments_all_methods():
         calc.add(1, "bad")  # type: ignore[arg-type]
 
 
-def test_instrument_class_with_pattern():
+@pytest.fixture
+def service_with_get_pattern():
     class Service:
         def get_value(self, x: int) -> int:
             return x
@@ -59,49 +63,31 @@ def test_instrument_class_with_pattern():
             return x
 
     instrument_class(Service, pattern="get_*")
-
-    svc = Service()
-    assert svc.get_value(1) == 1
-    assert hasattr(svc.get_value, "__spec__")
-    assert not hasattr(svc.set_value, "__spec__")
+    return Service()
 
 
-def test_instrument_class_on_error():
+def test_instrument_class_with_pattern_checks_matching_methods(service_with_get_pattern):
+    assert service_with_get_pattern.get_value(1) == 1
+
+    with pytest.raises(SpecViolationError, match="Parameter predicate for parameter 'x' of function get_value failed"):
+        service_with_get_pattern.get_value("bad")
+
+
+def test_instrument_class_with_pattern_leaves_other_methods_unchecked(service_with_get_pattern):
+    assert service_with_get_pattern.set_value("bad") == "bad"
+
+
+@pytest.mark.parametrize(
+    "apply", [pytest.param(instrument_class, id="instrument_class"), pytest.param(instrument, id="decorator")]
+)
+def test_instrument_class_on_error(apply):
     on_error = Mock()
 
     class Foo:
         def bar(self, x: int) -> int:
             return x
 
-    instrument_class(Foo, on_error=on_error)
-
-    Foo().bar("oops")  # type: ignore[arg-type]
-
-    on_error.assert_any_call(
-        "Parameter predicate for parameter 'x' of function bar failed. Reason: oops is not an instance of type int"
-    )
-
-
-def test_instrument_decorator_on_class():
-    @instrument
-    class Calculator:
-        def add(self, x: int, y: int) -> int:
-            return x + y
-
-    calc = Calculator()
-    assert calc.add(1, 2) == 3
-
-    with pytest.raises(SpecViolationError, match="Parameter predicate"):
-        calc.add(1, "bad")  # type: ignore[arg-type]
-
-
-def test_instrument_decorator_on_class_with_on_error():
-    on_error = Mock()
-
-    @instrument(on_error=on_error)
-    class Foo:
-        def bar(self, x: int) -> int:
-            return x
+    apply(Foo, on_error=on_error)
 
     Foo().bar("oops")  # type: ignore[arg-type]
 
