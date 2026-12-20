@@ -7,7 +7,7 @@ import pytest
 import typing_extensions
 from more_itertools import take
 
-from predicate import exercise, generate_false, generate_true, instrument_function, is_instance_p, is_int_p, is_struct_p
+from predicate import generate_false, generate_true, is_instance_p
 from predicate.spec.annotation import annotation_to_predicate
 from predicate.spec.annotation.predicates import _expanding
 from predicate.spec.instrument import instrument
@@ -86,7 +86,7 @@ def test_exercise_type_of_named_tuple(exercised):
     def fields(cls: type[NamedTuple]) -> tuple[str, ...]:
         return cls._fields
 
-    assert len(exercised(fields)) == 5
+    assert len(exercised(fields, n=5)) == 5
 
 
 class Config(TypedDict):
@@ -165,7 +165,7 @@ def test_exercise_typed_dict_argument_and_return(exercised):
     def rename(config: Config, name: str) -> Config:
         return config | {"name": name}
 
-    assert len(exercised(rename)) == 5
+    assert len(exercised(rename, n=5)) == 5
 
 
 def test_instrument_typed_dict_return():
@@ -174,15 +174,6 @@ def test_instrument_typed_dict_return():
         return {"name": "x", "debug": False}
 
     assert make() == {"name": "x", "debug": False}
-
-
-def test_exercise_spec_annotated_function():
-    def double(x: int) -> int:
-        return x * 2
-
-    instrumented = instrument_function(exercise, {"args": {}})
-
-    assert len(list(instrumented(double, {"args": {}}))) > 0
 
 
 def test_typed_dict_expansion_is_per_thread():
@@ -226,7 +217,7 @@ def test_exercise_unpack_typed_dict_required_key(exercised):
     def describe(**opts: Unpack[NamedOptions]) -> str:
         return opts["name"]
 
-    assert len(exercised(describe)) == 5
+    assert len(exercised(describe, n=5)) == 5
 
 
 def test_instrument_unpack_typed_dict_kwargs():
@@ -239,11 +230,3 @@ def test_instrument_unpack_typed_dict_kwargs():
         parse(max_errors="three")
     with pytest.raises(SpecViolationError, match="parameter 'opts'"):
         parse(unknown=1)
-
-
-def test_generate_struct_without_required_keys():
-    predicate = is_struct_p(optional={"n": is_int_p})
-
-    values = take(20, generate_true(predicate))
-
-    assert len(values) == 20

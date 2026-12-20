@@ -100,4 +100,4 @@ def test_exercise_new_type_return(exercised):
     def normalize(name: str) -> UserId:
         return UserId(len(name))
 
-    assert len(exercised(normalize)) == 5
+    assert len(exercised(normalize, n=5)) == 5

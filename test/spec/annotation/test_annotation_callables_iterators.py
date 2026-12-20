@@ -35,7 +35,7 @@ def test_exercise_with_typed_key_function(exercised):
     def join_keys(words: list[str], key: Callable[[str], str]) -> str:
         return "".join(key(word) for word in words)
 
-    assert len(exercised(join_keys)) == 5
+    assert len(exercised(join_keys, n=5)) == 5
 
 
 ITERATOR_ANNOTATIONS = [Iterator[int], Generator[str, None, None], Iterator]
@@ -70,4 +70,4 @@ def test_exercise_iterator_argument(exercised):
     def total(numbers: Iterator[int]) -> int:
         return sum(numbers)
 
-    assert len(exercised(total)) == 5
+    assert len(exercised(total, n=5)) == 5

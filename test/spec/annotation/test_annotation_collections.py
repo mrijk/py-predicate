@@ -234,7 +234,7 @@ def test_exercise_iterable_of_str(exercised):
     def shout(words: Iterable[str]) -> str:
         return " ".join(word.upper() for word in words)
 
-    assert len(exercised(shout)) == 5
+    assert len(exercised(shout, n=5)) == 5
 
 
 def test_annotation_to_predicate_iterable_doesnt_consume_iterators():
@@ -308,4 +308,4 @@ def test_exercise_io(exercised):
         stream.read()
         return stream
 
-    assert len(exercised(read_all)) == 5
+    assert len(exercised(read_all, n=5)) == 5

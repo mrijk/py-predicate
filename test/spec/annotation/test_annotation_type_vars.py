@@ -88,7 +88,7 @@ def test_exercise_type_of_type_var(exercised):
         assert issubclass(cls, int)
         return cls.__name__
 
-    assert len(exercised(name)) == 5
+    assert len(exercised(name, n=5)) == 5
 
 
 def _item_types(value):
@@ -183,4 +183,4 @@ def test_exercise_type_var_bound(exercised):
         assert callable(f)
         return f
 
-    assert len(exercised(decorate)) == 5
+    assert len(exercised(decorate, n=5)) == 5
