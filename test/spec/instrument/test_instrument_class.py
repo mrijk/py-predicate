@@ -1,3 +1,5 @@
+from unittest.mock import create_autospec
+
 import pytest
 
 from predicate import instrument_class
@@ -116,11 +118,11 @@ def test_instrument_decorator_on_class_with_on_error():
 
 def test_instrument_class_skips_already_instrumented_method():
     # A method-level spec should take precedence; instrument_class must not double-wrap it.
-    calls: list[str] = []
+    fn = create_autospec(lambda self, x, y, ret: True, return_value=True)
 
     @instrument
     class Calculator:
-        @instrument({"args": {}, "fn": lambda self, x, y, ret: calls.append("fn") or True})
+        @instrument({"args": {}, "fn": fn})
         def add(self, x: int, y: int) -> int:
             return x + y
 
@@ -129,7 +131,8 @@ def test_instrument_class_skips_already_instrumented_method():
 
     calc = Calculator()
     calc.add(1, 2)
-    assert calls == ["fn"], "fn constraint must be called exactly once"
+
+    assert fn.call_count == 1, "fn constraint must be called exactly once"
 
     with pytest.raises(SpecViolationError, match="Parameter predicate"):
         calc.negate("bad")  # type: ignore[arg-type]

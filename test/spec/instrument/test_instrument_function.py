@@ -1,5 +1,5 @@
 import asyncio
-from unittest.mock import create_autospec
+from unittest.mock import Mock, create_autospec
 
 import pytest
 
@@ -57,18 +57,16 @@ def test_instrument_function_not_at_module_level():
 
 
 def test_instrument_validates_args_before_executing():
-    # side_effect is set only if the function body runs
-    side_effect = []
+    body = Mock(return_value=0)
 
     @instrument
     def func_with_side_effect(x: int) -> int:
-        side_effect.append(x)
-        return x
+        return body(x)
 
     with pytest.raises(SpecViolationError):
         func_with_side_effect("not-an-int")
 
-    assert side_effect == [], "function body must not execute when args are invalid"
+    body.assert_not_called()
 
 
 def test_instrument_optional_ret():
@@ -122,16 +120,17 @@ def test_instrument_pre_ok():
 
 
 def test_instrument_pre_fails_before_call():
-    calls = []
+    body = Mock()
 
     @instrument({"args": {}, "pre": lambda lo, hi: lo <= hi})
     def make_range(lo: int, hi: int) -> range:
-        calls.append((lo, hi))
+        body(lo, hi)
         return range(lo, hi)
 
     with pytest.raises(SpecViolationError, match="pre condition for function make_range failed. Arguments: lo=3, hi=1"):
         make_range(3, 1)
-    assert calls == []
+
+    body.assert_not_called()
 
 
 def test_instrument_decorator():
