@@ -1,11 +1,18 @@
 from dataclasses import dataclass
 
 import pytest
+from helpers import collect_exercise
 
 from predicate import instrument_function, is_int_p
 from predicate.named_predicate import NamedPredicate
 from predicate.predicate import Predicate
 from predicate.spec.spec import Spec
+
+
+@pytest.fixture
+def exercised():
+    return collect_exercise
+
 
 # Couple of pre-defined predicates as fixtures.
 
