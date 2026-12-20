@@ -1,11 +1,11 @@
 import pytest
 
 from predicate.spec.instrument import instrument
-from predicate.spec.spec import Spec, SpecViolationError
+from predicate.spec.spec import SpecViolationError
 
 
-def test_instrument_raises_expected_exception() -> None:
-    spec: Spec = {"args": {}, "raises": ValueError}
+def test_instrument_raises_expected_exception():
+    spec = {"args": {}, "raises": ValueError}
 
     @instrument(spec)
     def f(x: int) -> int:
@@ -15,8 +15,8 @@ def test_instrument_raises_expected_exception() -> None:
         f(1)
 
 
-def test_instrument_raises_unexpected_exception() -> None:
-    spec: Spec = {"args": {}, "raises": ValueError}
+def test_instrument_raises_unexpected_exception():
+    spec = {"args": {}, "raises": ValueError}
 
     @instrument(spec)
     def f(x: int) -> int:
@@ -26,7 +26,7 @@ def test_instrument_raises_unexpected_exception() -> None:
         f(1)
 
 
-def test_instrument_raises_no_spec_propagates() -> None:
+def test_instrument_raises_no_spec_propagates():
     @instrument
     def f(x: int) -> int:
         raise RuntimeError("oops")
@@ -35,8 +35,8 @@ def test_instrument_raises_no_spec_propagates() -> None:
         f(1)
 
 
-def test_instrument_raises_not_raised_validates_return() -> None:
-    spec: Spec = {"args": {}, "raises": ValueError}
+def test_instrument_raises_not_raised_validates_return():
+    spec = {"args": {}, "raises": ValueError}
 
     @instrument(spec)
     def f(x: int) -> int:
@@ -45,8 +45,8 @@ def test_instrument_raises_not_raised_validates_return() -> None:
     assert f(3) == 6
 
 
-def test_instrument_raises_unexpected_includes_expected_type() -> None:
-    spec: Spec = {"args": {}, "raises": ValueError}
+def test_instrument_raises_unexpected_includes_expected_type():
+    spec = {"args": {}, "raises": ValueError}
 
     @instrument(spec)
     def f(x: int) -> int:
@@ -56,8 +56,8 @@ def test_instrument_raises_unexpected_includes_expected_type() -> None:
         f(1)
 
 
-def test_instrument_raises_unexpected_includes_multiple_expected_types() -> None:
-    spec: Spec = {"args": {}, "raises": (ValueError, KeyError)}
+def test_instrument_raises_unexpected_includes_multiple_expected_types():
+    spec = {"args": {}, "raises": (ValueError, KeyError)}
 
     @instrument(spec)
     def f(x: int) -> int:

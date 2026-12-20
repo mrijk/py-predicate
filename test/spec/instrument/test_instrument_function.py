@@ -212,7 +212,7 @@ def test_instrument_on_error_with_spec():
     assert result == 3
 
 
-def test_instrument_fn_constraint_error_includes_arguments() -> None:
+def test_instrument_fn_constraint_error_includes_arguments():
     @instrument({"args": {}, "fn": lambda x, y, ret: ret >= x and ret >= y})
     def broken_max(x: int, y: int) -> int:
         return x
@@ -221,7 +221,7 @@ def test_instrument_fn_constraint_error_includes_arguments() -> None:
         broken_max(3, 7)
 
 
-def test_instrument_function_not_double_wrapped() -> None:
+def test_instrument_function_not_double_wrapped():
     @instrument
     def f(x: int) -> int:
         return x
@@ -231,7 +231,7 @@ def test_instrument_function_not_double_wrapped() -> None:
     assert f is wrapped_once
 
 
-def test_is_instrumented_true() -> None:
+def test_is_instrumented_true():
     @instrument
     def f(x: int) -> int:
         return x
@@ -239,7 +239,7 @@ def test_is_instrumented_true() -> None:
     assert is_instrumented(f)
 
 
-def test_is_instrumented_false() -> None:
+def test_is_instrumented_false():
     def f(x: int) -> int:
         return x
 
