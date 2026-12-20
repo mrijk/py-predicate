@@ -1,12 +1,13 @@
 import pytest
 
 from generator.generate_true.helpers import assert_generated_true
-from predicate import always_false_p, ge_p, is_str_p, is_struct_p
+from predicate import always_false_p, ge_p, is_int_p, is_str_p, is_struct_p
 
 
 @pytest.mark.parametrize(
     "required, optional",
     [
+        ({}, {"n": is_int_p}),
         ({"name": is_str_p, "age": ge_p(0)}, {}),
         ({"name": is_str_p, "age": ge_p(0)}, {"email": is_str_p}),
     ],

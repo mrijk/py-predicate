@@ -822,3 +822,15 @@ def test_invalid_argument_is_reported_before_snapshot_is_taken():
 
     with pytest.raises(SpecViolationError):
         f(5)  # len(5) would raise a TypeError if the snapshot came first
+
+
+def test_instrument_function_checks_typed_dict_spec_argument():
+    # #283: exercise takes a Spec, a TypedDict, which is checked per key instead of with isinstance
+    def double(x: int) -> int:
+        return x * 2
+
+    instrumented = instrument_function(exercise, {"args": {}})
+
+    [((x,), result)] = instrumented(double, {"args": {}}, n=1)
+
+    assert result == x * 2
