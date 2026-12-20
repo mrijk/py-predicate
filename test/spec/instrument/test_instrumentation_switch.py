@@ -4,7 +4,7 @@ import pytest
 
 from predicate import is_instrumentation_enabled, set_instrumentation
 from predicate.spec.instrument import instrument
-from predicate.spec.instrument.wrappers import _enabled_from_environment
+from predicate.spec.instrument.wrappers import enabled_from_environment
 from predicate.spec.spec import SpecViolationError
 
 
@@ -64,4 +64,4 @@ def test_instrumentation_switch_is_checked_at_call_time():
     ],
 )
 def test_instrumentation_environment_variable(value, expected):
-    assert _enabled_from_environment(value) is expected
+    assert enabled_from_environment(value) is expected
