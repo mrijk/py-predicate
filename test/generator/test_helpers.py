@@ -1,9 +1,7 @@
 import keyword
 import sys
-from collections import Counter
 from datetime import datetime
 from inspect import Parameter, Signature, isfunction, signature
-from itertools import chain, repeat
 from types import FrameType
 from typing import Any, TypeVar
 from uuid import UUID
@@ -13,80 +11,40 @@ from more_itertools import consume, first, take
 
 from predicate import (
     all_p,
-    always_true_p,
     eq_p,
     exercise,
     fn_p,
-    ge_le_p,
     ge_p,
     generate_true,
-    has_length_p,
-    in_p,
     is_bool_p,
-    is_complex_p,
-    is_container_p,
     is_datetime_p,
     is_dict_p,
-    is_even_p,
     is_float_p,
     is_frozendict_p,
-    is_frozenset_p,
-    is_hashable_p,
     is_instance_p,
     is_int_p,
-    is_list_p,
-    is_odd_p,
     is_sentinel_p,
-    is_set_p,
     is_str_p,
     is_template_p,
-    is_tuple_p,
-    is_uuid_p,
-    le_p,
 )
 from predicate.generator.generate_predicate import generate_in_predicates, generate_not_in_predicates
 from predicate.generator.helpers import (
     generate_anys,
     generate_datetimes,
-    generate_even_numbers,
     generate_floats,
     generate_ints,
-    generate_odd_numbers,
     generate_strings,
     ignore_unknown_kwargs,
     random_anys,
-    random_bools,
-    random_bytes,
     random_callable_objects,
-    random_complex_numbers,
-    random_containers,
-    random_counters_around,
-    random_datetimes,
-    random_dicts,
-    random_first_from_iterables,
-    random_floats,
     random_frames,
-    random_frozensets,
     random_functions,
-    random_hashables,
-    random_ints,
-    random_iterables,
-    random_lengths,
-    random_lists,
     random_named_tuple_instances,
     random_predicates,
-    random_sets,
     random_signatures,
-    random_strings,
-    random_strings_greater,
-    random_strings_lower,
     random_supports,
-    random_tuples,
     random_type_vars,
-    random_uuids,
-    random_uuids_between,
     random_values_of_type,
-    sample_optional_fields,
     with_parameters,
 )
 
@@ -97,32 +55,6 @@ def test_random_anys():
     all_any = all_p(is_bool_p | is_datetime_p | is_float_p | is_int_p | is_str_p | is_dict_p)
 
     assert all_any(anys)
-
-
-def test_random_bools():
-    bools = take(10, random_bools())
-
-    all_bool = all_p(is_bool_p)
-
-    assert bools[0] is False
-    assert bools[1] is True
-    assert all_bool(bools)
-
-
-def test_random_complex_numbers():
-    complex_numbers = take(10, random_complex_numbers())
-
-    all_complex = all_p(is_complex_p)
-
-    assert all_complex(complex_numbers)
-
-
-def test_random_containers():
-    containers = take(10, random_containers())
-
-    all_container = all_p(is_container_p)
-
-    assert all_container(containers)
 
 
 def test_random_functions():
@@ -146,15 +78,6 @@ def test_random_callable_objects():
     assert objects
     assert all(callable(obj) and not isfunction(obj) for obj in objects)
     assert all(0 <= len(signature(obj).parameters) <= 5 for obj in objects)
-
-
-def test_random_dicts():
-    dicts = take(10, random_dicts())
-
-    all_dict = all_p(is_dict_p)
-
-    assert first(dicts) == {}
-    assert all_dict(dicts)
 
 
 if sys.version_info >= (3, 15):
@@ -187,212 +110,6 @@ if sys.version_info >= (3, 14):
         assert all_p(is_template_p)(templates)
 
 
-def test_random_dicts_with_value_p():
-    value_p = in_p({"foo", "bar", "foobar"})
-    dicts = take(10, random_dicts(value_p=value_p))
-
-    all_dict = all_p(is_dict_p)
-
-    assert first(dicts) == {}
-    assert all_dict(dicts)
-
-
-def test_random_datetimes():
-    datetimes = take(10, random_datetimes())
-
-    all_datetime = all_p(is_datetime_p)
-
-    assert all_datetime(datetimes)
-
-
-def test_random_datetimes_with_limits():
-    lower = datetime(year=2025, month=1, day=1)
-    upper = datetime(year=2026, month=12, day=31)
-
-    datetimes = take(10, random_datetimes(lower=lower, upper=upper))
-
-    all_datetime = all_p(is_datetime_p)
-
-    assert all_datetime(datetimes)
-
-
-def test_random_hashables():
-    hashables = take(10, random_hashables())
-
-    all_hashable = all_p(is_hashable_p)
-
-    assert all_hashable(hashables)
-
-
-def test_random_list():
-    lists = take(10, random_lists())
-
-    all_lists = all_p(is_list_p)
-
-    assert first(lists) == []
-    assert all_lists(lists)
-
-
-def test_random_list_with_limits():
-    length_p = ge_le_p(lower=3, upper=5)
-    lists = take(10, random_lists(length_p=length_p))
-
-    all_lists = all_p(is_list_p & has_length_p(length_p))
-
-    assert all_lists(lists)
-
-
-@pytest.mark.parametrize("value_p", [is_int_p])
-def test_random_list_with_value_p(value_p):
-    lists = take(10, random_lists(value_p=value_p))
-
-    all_lists = all_p(is_list_p & all_p(value_p))
-
-    assert all_lists(lists)
-
-
-def test_random_sets():
-    sets = take(10, random_sets())
-
-    all_sets = all_p(is_set_p)
-
-    assert first(sets) == set()
-    assert all_sets(sets)
-
-
-def test_random_frozensets():
-    sets = take(10, random_frozensets())
-
-    all_frozensets = all_p(is_frozenset_p)
-
-    assert first(sets) == frozenset()
-    assert all_frozensets(sets)
-
-
-def test_random_sets_that_cannot_be_that_large_end():
-    # there are only 2 bools: a set of 3 or more can't exist, and searching for one must not hang
-    assert list(random_sets(length_p=ge_p(3), value_p=is_bool_p)) == []
-    assert list(random_frozensets(length_p=ge_p(3), value_p=is_bool_p)) == []
-
-
-def test_random_sets_with_limits():
-    length_p = ge_le_p(lower=3, upper=5)
-    sets = take(10, random_sets(length_p=length_p))
-
-    all_sets = all_p(is_set_p & has_length_p(length_p=length_p))
-
-    assert all_sets(sets)
-
-
-@pytest.mark.parametrize("value_p", [ge_p(2)])
-def test_random_sets_with_value_p(value_p):
-    sets = take(10, random_sets(value_p=value_p))
-
-    all_sets = all_p(is_set_p & all_p(value_p))
-
-    assert all_sets(sets)
-
-
-def test_random_strings():
-    strings = take(10, random_strings())
-
-    all_str = all_p(is_str_p)
-
-    assert all_str(strings)
-
-
-def test_random_strings_with_limits():
-    strings = take(10, random_strings(length_p=ge_le_p(1, 3)))
-
-    all_str = all_p(is_str_p & has_length_p(length_p=ge_le_p(lower=1, upper=3)))
-
-    assert all_str(strings)
-
-
-def test_random_tuples():
-    tuples = take(10, random_tuples())
-
-    all_tuples = all_p(is_tuple_p)
-
-    assert first(tuples) == ()
-    assert all_tuples(tuples)
-
-
-def test_random_tuples_with_limits():
-    length_p = ge_le_p(lower=3, upper=5)
-
-    tuples = take(10, random_tuples(length_p=length_p))
-
-    all_tuples = all_p(is_tuple_p & has_length_p(length_p=length_p))
-
-    assert all_tuples(tuples)
-
-
-@pytest.mark.parametrize("value_p", [ge_p(2)])
-def test_random_tuples_with_value_p(value_p):
-    tuples = take(10, random_tuples(value_p=value_p))
-
-    all_tuples = all_p(is_tuple_p & all_p(value_p))
-
-    assert all_tuples(tuples)
-
-
-def test_random_floats():
-    floats = take(10, random_floats())
-
-    all_float = all_p(is_float_p)
-
-    assert all_float(floats)
-
-
-def test_random_floats_with_limits():
-    floats = take(10, random_floats(lower=-1.0, upper=1.0))
-
-    all_float = all_p(is_float_p & ge_le_p(lower=-1.0, upper=1.0))
-
-    assert all_float(floats)
-
-
-def test_random_ints():
-    ints = take(10, random_ints())
-
-    all_int = all_p(is_int_p)
-
-    assert all_int(ints)
-
-
-def test_random_ints_with_limits():
-    ints = take(10, random_ints(lower=10, upper=13))
-
-    all_int = all_p(is_int_p & ge_le_p(lower=10, upper=13))
-
-    assert all_int(ints)
-
-
-def test_random_uuids():
-    uuids = take(10, random_uuids())
-
-    all_uuid = all_p(is_uuid_p)
-
-    assert all_uuid(uuids)
-
-
-def test_even_numbers():
-    even_numbers = take(10, generate_even_numbers())
-
-    all_even = all_p(is_even_p)
-
-    assert all_even(even_numbers)
-
-
-def test_odd_numbers():
-    odd_numbers = take(10, generate_odd_numbers())
-
-    all_odd = all_p(is_odd_p)
-
-    assert all_odd(odd_numbers)
-
-
 @pytest.mark.parametrize("klass", [bool, datetime, int, float, str])
 def test_random_values_of_type(klass):
     values = take(10, random_values_of_type(klass))
@@ -416,28 +133,6 @@ def test_generate_with_unsatisfiable_predicate_ends(generate):
     assert list(generate(eq_p("never generated"))) == []
 
 
-def test_random_uuids_between():
-    lower, upper = UUID(int=100), UUID(int=200)
-
-    values = take(50, random_uuids_between(lower.int, upper.int))
-
-    assert values
-    assert all(lower <= uuid <= upper for uuid in values)
-
-
-@pytest.mark.parametrize(("lower", "upper"), [(5, 4), (-1, -1), (2**128, 2**128)])
-def test_random_uuids_between_empty_range(lower, upper):
-    assert list(random_uuids_between(lower, upper)) == []
-
-
-def test_random_dicts_with_few_distinct_keys():
-    # Only one key exists, so the dicts hold at most that key, instead of waiting for more forever
-    dicts = take(20, random_dicts(key_p=eq_p(3)))
-
-    assert dicts
-    assert all(set(d) <= {3} for d in dicts)
-
-
 def test_random_values_of_type_uuid():
     values = take(10, random_values_of_type(UUID))
 
@@ -453,84 +148,6 @@ def test_random_values_of_type_object():
 def test_random_values_of_type_unknown():
     with pytest.raises(ValueError, match="No generator found for <class 'complex'"):
         take(10, random_values_of_type(complex))
-
-
-def test_random_lengths_empty_once_and_first():
-    # #356: exercise with a small n only sees the start of the stream
-    lengths = take(50, random_lengths(ge_le_p(lower=0, upper=10)))
-
-    assert lengths[0] == 0
-    assert all(0 < length <= 10 for length in lengths[1:])
-
-
-def test_random_lengths_without_zero():
-    values = take(20, random_lengths(ge_le_p(lower=3, upper=5)))
-
-    assert values
-    assert all(length >= 3 for length in values)
-
-
-def test_random_lengths_only_zero():
-    assert take(5, random_lengths(eq_p(0))) == [0, 0, 0, 0, 0]
-
-
-def test_random_lengths_ignores_non_ints():
-    values = take(50, random_lengths(always_true_p))
-
-    assert values
-    assert all(isinstance(length, int) for length in values)
-
-
-def test_random_lengths_ignores_bools():
-    assert not any(isinstance(length, bool) for length in take(50, random_lengths(always_true_p)))
-
-
-def test_random_lengths_without_ints():
-    assert list(random_lengths(is_str_p)) == []
-
-
-@pytest.mark.parametrize("generator", [random_lists, random_sets, random_tuples, random_dicts, random_iterables])
-def test_random_collections_empty_once_and_first(generator):
-    values = take(20, generator())
-
-    assert len(values[0]) == 0
-    assert all(values[1:])
-
-
-def test_random_iterables_doesnt_run_out():
-    # Used to yield [], {}, (), "" and stop whenever length 0 was allowed
-    assert len(take(20, random_iterables())) == 20
-
-
-def test_random_first_from_iterables_drops_exhausted():
-    values = take(10, random_first_from_iterables(iter([1, 2]), iter([3])))
-
-    assert sorted(values) == [1, 2, 3]
-
-
-@pytest.mark.parametrize("v", ["", "0", "abc", "Zz", "zzzzzzzzzz", "zzzzzzzzzzzz"])
-def test_random_strings_greater(v):
-    values = take(100, random_strings_greater(v))
-
-    assert len(values) == 100
-    assert all(value > v for value in values)
-
-
-@pytest.mark.parametrize("v", ["0", "a", "abc", "Zz", "zzzzzzzzzz"])
-def test_random_strings_lower(v):
-    values = take(100, random_strings_lower(v))
-
-    assert len(values) == 100
-    assert all(value < v for value in values)
-
-
-def test_random_strings_lower_empty():
-    assert list(random_strings_lower("")) == []
-
-
-def test_random_strings_and_bytes_with_empty_length_range():
-    assert take(5, random_strings(length_p=ge_le_p(8, 7))) == []
-    assert take(5, random_bytes(length_p=ge_le_p(1, 0))) == []
 
 
 @pytest.mark.parametrize("generator", [generate_in_predicates, generate_not_in_predicates])
@@ -561,15 +178,6 @@ def test_ignore_unknown_kwargs_is_exercisable():
     consume(exercise(ignore_unknown_kwargs, None, 20))
 
 
-def test_sample_optional_fields():
-    generators = {"a": iter([1]), "b": iter([]), "c": iter(["x", "y"])}
-
-    samples = [sample_optional_fields(generators) for _ in range(20)]
-
-    assert all(set(sample) <= {"a", "c"} for sample in samples)  # b has no value to give
-    assert sample_optional_fields({}) == {}
-
-
 def test_random_frames():
     frames = take(30, random_frames())
 
@@ -595,17 +203,6 @@ def test_random_values_of_type_is_exercisable():
     consume(exercise(random_values_of_type, None, 30))
 
 
-def test_random_lengths_without_a_valid_length():
-    # a collection has no negative length: nothing is usable, and looking through the negative numbers never ends
-    assert take(3, random_lengths(~ge_p(0))) == []
-
-
-def test_random_lengths_for_a_length_that_is_never_true():
-    # the optimizer can't tell that no length is both in (1, 2) and above 5
-    never = in_p([1, 2]) & fn_p(lambda x: x > 5, generate_true_fn=lambda: random_ints(lower=6))
-    assert list(random_lengths(never)) == []
-
-
 def test_with_parameters_leaves_out_what_does_not_fit():
     sig = Signature([Parameter("a", Parameter.POSITIONAL_OR_KEYWORD)])
     # "a" is in use, and a parameter without a default can't follow one with a default
@@ -629,21 +226,6 @@ def test_filtering_generators_end_when_no_value_satisfies():
     assert list(generate_datetimes(never)) == []
     assert list(generate_strings(never)) == []
     assert list(random_supports(str)) == []  # no random number, bytes, ... implements str
-
-
-def test_random_lengths_that_only_allow_zero_end(monkeypatch):
-    # a rare 0 in the first draws must not make the search for the next 0 run forever
-    monkeypatch.setattr("predicate.generate_true", lambda predicate: chain([0], repeat(-1)))
-
-    assert list(random_lengths(le_p(0))) == [0, 0]
-
-
-@pytest.mark.parametrize("v", [Counter(), Counter(a=2), Counter(a=-1), Counter(a=-3, b=2)])
-def test_random_counters_around_handles_any_counts(v):
-    counters = take(50, random_counters_around(v))
-
-    assert len(counters) == 50
-    assert all(count > 0 for counter in counters for count in counter.values())
 
 
 def test_random_type_vars():

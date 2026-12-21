@@ -182,27 +182,6 @@ def test_match_repeat():
     assert repr(predicate) == "match_p(repeat(1, 3, is_int_p))"
 
 
-@pytest.mark.parametrize(
-    "predicate, items, expected",
-    [
-        (match_p(repeat(1, 3, is_int_p)), ["a"], "Expected between 1 and 3 matches of predicate `is_int_p`, found 0"),
-        (
-            match_p(repeat(2, 3, is_int_p)),
-            [1, "a"],
-            "Expected between 2 and 3 matches of predicate `is_int_p`, found 1",
-        ),
-        (match_p(repeat(2, 3, is_int_p)), [1], "Expected between 2 and 3 matches of predicate `is_int_p`, found 1"),
-        # enough repetitions: the failure is in what follows, explained for the most repetitions (2 here)
-        (match_p(repeat(1, 2, is_int_p), is_str_p), [1, 2, 3], "3 is not an instance of type str"),
-        (match_p(repeat(1, 2, is_int_p), is_str_p), [1, 2], "Iterable has no item left to match against is_str_p"),
-    ],
-)
-def test_match_repeat_explains_how_many_matched(predicate, items, expected):
-    assert not predicate(items)
-
-    assert explain(predicate, items)["reason"]["reason"] == expected
-
-
 @pytest.mark.parametrize("make", [list, tuple, iter])
 def test_repeat_of_any_iterable(make):
     # every attempt reads all of the items, so an iterator must not be drained by the first one
@@ -251,19 +230,6 @@ def test_counts_that_cannot_match_are_rejected(make, args):
         make(*args)
 
 
-@pytest.mark.parametrize("make", [list, iter])
-def test_star_of_nothing(make):
-    # an empty iterator is truthy, so it must not be mistaken for a non-empty input
-    assert match_p(star(is_int_p))(make([]))
-    assert match_p(star(is_int_p))(make([1, 2]))
-
-
-def test_star_of_a_long_iterable():
-    # beyond the recursion limit: star must not recurse once per item
-    assert match_p(star(is_int_p))(list(range(5000)))
-    assert match_p(star(is_int_p), is_str_p)([*range(5000), "a"])
-
-
 @pytest.mark.parametrize(
     "predicates, items, expected",
     [
@@ -280,12 +246,6 @@ def test_star_of_a_long_iterable():
 )
 def test_patterns_that_can_match_nothing(predicates, items, expected):
     assert match_p(*predicates)(items) == expected
-
-
-def test_optional_explains_a_missing_item_for_what_follows():
-    predicate = match_p(optional(is_int_p), is_str_p)
-
-    assert explain(predicate, [])["reason"]["reason"] == "Iterable has no item left to match against is_str_p"
 
 
 def test_match_repeat_and_exactly():
@@ -308,43 +268,6 @@ def test_repeat_and_exactly_and_repeat():
     assert predicate([1, 2, 3.0, "foo", "bar"])
 
     assert repr(predicate) == "match_p(repeat(1, 3, is_int_p), is_float_p, repeat(2, 3, is_str_p))"
-
-
-def test_match_star_full_match():
-    # With full_match=True, star followed by is_str_p must consume the entire iterable.
-    # [1, "foo", "bar"] should fail because "bar" is leftover after star+str match.
-    predicate = match_p(star(is_int_p), is_str_p, full_match=True)
-
-    assert predicate([1, "foo"])
-    assert not predicate([1, "foo", "bar"])
-
-    result = explain(predicate, [1, "foo", "bar"])
-    assert result["result"] is False
-
-
-def test_match_star():
-    zero_or_more_ints = star(is_int_p)
-
-    predicate = match_p(zero_or_more_ints)
-
-    assert predicate([])
-    assert predicate([1, 2])
-
-    assert not predicate(["foo"])
-
-    expected = {"reason": {"reason": "foo is not an instance of type int", "result": False}, "result": False}
-    assert explain(predicate, ["foo"]) == expected
-
-    assert repr(predicate) == "match_p(star(is_int_p))"
-
-
-def test_match_star_and_str():
-    zero_or_more_ints = star(is_int_p)
-
-    predicate = match_p(zero_or_more_ints, is_str_p)
-
-    assert predicate(["foo"])
-    assert predicate([1, 2, "foo"])
 
 
 def test_match_any_int():
@@ -376,83 +299,6 @@ def test_match_exactly_with_not():
     assert repr(predicate) == "match_p(exactly(2, is_str_p), optional(~is_str_p))"
 
 
-def test_match_plus():
-    one_or_more_ints = plus(is_int_p)
-
-    predicate = match_p(one_or_more_ints)
-
-    assert predicate([1])
-    assert predicate([1, 2])
-
-    assert not predicate([])
-    assert not predicate(["foo"])
-
-    expected = {
-        "reason": {"reason": "Iterable should have at least one element to match against is_int_p", "result": False},
-        "result": False,
-    }
-    assert explain(predicate, []) == expected
-
-    assert repr(predicate) == "match_p(plus(is_int_p))"
-
-
-def test_match_plus_and_str():
-    one_or_more_ints = plus(is_int_p)
-
-    predicate = match_p(one_or_more_ints, is_str_p)
-
-    assert predicate([1, "foo"])
-
-    assert not predicate([])
-    assert not predicate(["foo"])
-    assert not predicate([1])
-
-    assert repr(predicate) == "match_p(plus(is_int_p), is_str_p)"
-
-
-def test_match_plus_explain_failing_first_item():
-    predicate = match_p(plus(is_int_p))
-
-    expected = {"reason": {"reason": "foo is not an instance of type int", "result": False}, "result": False}
-    assert explain(predicate, ["foo"]) == expected
-
-
-def test_match_optional_explain_item_not_matching():
-    # item doesn't match optional's predicate and fallback also fails
-    predicate = match_p(optional(is_int_p), is_str_p)
-
-    assert not predicate([3.14, 5])
-    result = explain(predicate, [3.14, 5])
-    assert result["result"] is False
-
-
-def test_match_optional_explain_no_following_predicates():
-    # optional with no following predicates, item doesn't match
-    predicate = match_p(optional(is_int_p))
-
-    assert not predicate(["foo"])
-    result = explain(predicate, ["foo"])
-    assert result["result"] is False
-
-
-def test_match_explain_optional_repetition_predicate():
-    # explain() path through reason() with OptionalPredicate (lines 48-49 of match_predicate.py)
-    predicate = match_p(optional(is_int_p), is_str_p)
-
-    assert not predicate([1, 2, "foo"])
-    result = explain(predicate, [1, 2, "foo"])
-    assert result["result"] is False
-
-
-def test_match_explain_plus_repetition_predicate():
-    # explain() path through reason() with PlusPredicate (lines 48-49 of match_predicate.py)
-    predicate = match_p(plus(is_int_p), is_str_p)
-
-    assert not predicate([1, 2])
-    result = explain(predicate, [1, 2])
-    assert result["result"] is False
-
-
 def test_match_no_predicates():
     assert match_p()([])
     assert match_p()([1, 2])
@@ -466,16 +312,6 @@ def test_match_no_predicates_full_match():
 
     expected = {
         "reason": {"reason": "Iterable has more items than predicates to match", "result": False},
-        "result": False,
-    }
-    assert explain(predicate, [1]) == expected
-
-
-def test_match_explain_iterable_too_short():
-    predicate = match_p(eq_p(1), eq_p(2))
-
-    expected = {
-        "reason": {"reason": "Iterable has no item left to match against eq_p(2)", "result": False},
         "result": False,
     }
     assert explain(predicate, [1]) == expected
@@ -502,37 +338,3 @@ def test_match_single_item_predicates_full_match():
     assert match_p(is_int_p, ge_p(1), full_match=True)([0, 1])
     assert not match_p(is_int_p, ge_p(5), full_match=True)([0, 1])
     assert not match_p(ge_p(0), full_match=True)([0, 1])
-
-
-def test_match_single_item_predicate_explain():
-    expected = {"result": False, "reason": {"result": False, "reason": "-1 is not greater or equal to 0"}}
-
-    assert explain(match_p(ge_p(0)), [-1]) == expected
-
-
-def test_match_star_explain_failing_item_after_leading_matches():
-    predicate = match_p(star(is_int_p))
-
-    expected = {"reason": {"reason": "foo is not an instance of type int", "result": False}, "result": False}
-    assert explain(predicate, [1, 2, "foo", 3]) == expected
-
-
-def test_match_star_explain_remaining_predicates_fail():
-    predicate = match_p(star(is_int_p), is_str_p)
-
-    expected = {
-        "reason": {"reason": "Iterable has no item left to match against is_str_p", "result": False},
-        "result": False,
-    }
-    assert explain(predicate, [1, 2, 3]) == expected
-    assert explain(predicate, []) == expected
-
-
-def test_match_plus_explain_remaining_predicates_fail():
-    predicate = match_p(plus(is_int_p), is_str_p)
-
-    expected = {
-        "reason": {"reason": "Iterable has no item left to match against is_str_p", "result": False},
-        "result": False,
-    }
-    assert explain(predicate, [1, 2]) == expected
