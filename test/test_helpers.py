@@ -1,6 +1,6 @@
 import pytest
 
-from predicate import exercise, is_int_p
+from predicate import is_int_p
 from predicate.helpers import first_false, join_with_or
 
 
@@ -27,5 +27,5 @@ def test_first_false_none_false():
 
 
 @pytest.mark.xfail(reason="exercise generates iterable and predicate independently, so T isn't shared", strict=False)
-def test_exercise_first_false():
-    list(exercise(first_false))
+def test_exercise_first_false(exercised):
+    exercised(first_false)

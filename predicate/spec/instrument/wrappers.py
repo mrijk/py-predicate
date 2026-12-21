@@ -29,11 +29,11 @@ class BeforeContext(NamedTuple):
     old: Arguments
 
 
-def _enabled_from_environment(value: str | None) -> bool:
+def enabled_from_environment(value: str | None) -> bool:
     return (value or "").strip().lower() not in {"0", "false", "no", "off"}
 
 
-_enabled = _enabled_from_environment(os.environ.get("PREDICATE_INSTRUMENT"))
+_enabled = enabled_from_environment(os.environ.get("PREDICATE_INSTRUMENT"))
 
 
 def set_instrumentation(enabled: bool) -> None:

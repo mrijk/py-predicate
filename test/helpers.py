@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from types import FunctionType
 
 from predicate import exercise, is_instance_p
@@ -12,8 +13,14 @@ is_or_p = is_instance_p(OrPredicate)
 is_eq_p = is_instance_p(EqPredicate)
 
 
+def collect_exercise(f, spec=None, n=10):
+    items = exercise(f, spec, n)
+    assert isinstance(items, Iterator)
+    return list(items)
+
+
 def exercise_class(predicate):
-    data = list(exercise(predicate))
+    data = collect_exercise(predicate)
     assert data
 
     for param, result in data:
@@ -21,7 +28,7 @@ def exercise_class(predicate):
 
 
 def exercise_function(predicate_f):
-    predicates = list(exercise(predicate_f))
+    predicates = collect_exercise(predicate_f)
     assert predicates
 
     for _, predicate in predicates:
