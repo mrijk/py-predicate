@@ -52,9 +52,10 @@ from predicate import (
     to_json,
     values_p,
 )
-from predicate.formatter.from_json import from_json
+from predicate.formatter.from_json import from_json, parse_json
 from predicate.is_same_predicate import is_same_p
 from predicate.named_predicate import NamedPredicate
+from predicate.result import Error, Ok
 from predicate.struct_predicate import is_struct_p
 
 
@@ -141,16 +142,10 @@ def test_from_json_unknown_class_raises():
 
 @pytest.mark.parametrize("data", [{}, {"true": True, "false": False}])
 def test_parse_json_wrong_number_of_keys_is_an_error(data):
-    from predicate.formatter.from_json import parse_json
-    from predicate.result import Error
-
     assert isinstance(parse_json(data), Error)
     with pytest.raises(ValueError, match="exactly one key"):
         from_json(data)
 
 
 def test_parse_json_ok():
-    from predicate.formatter.from_json import parse_json
-    from predicate.result import Ok
-
     assert parse_json({"true": True}) == Ok(always_true_p)

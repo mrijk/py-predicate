@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timedelta
 
 import pytest
-from more_itertools import take
+from more_itertools import consume, take
 
 from generator.generate_false.helpers import assert_generated_false
 from generator.helpers import combinations_of_2
@@ -11,9 +11,11 @@ from predicate import (
     always_false_p,
     always_true_p,
     any_p,
+    comp_p,
     eq_false_p,
     eq_p,
     eq_true_p,
+    exercise,
     fn_p,
     ge_le_p,
     ge_lt_p,
@@ -77,6 +79,7 @@ from predicate import (
     is_tuple_of_p,
     is_tuple_p,
     is_uuid_p,
+    juxt_p,
     le_p,
     lt_p,
     ne_p,
@@ -87,7 +90,13 @@ from predicate import (
     zero_p,
 )
 from predicate.count_predicate import count_p
+from predicate.exactly_predicate import exactly_n
+from predicate.generator.generate_false import generate_has_path, generate_is_instance_p
+from predicate.generator.helpers import random_ints
+from predicate.has_path_predicate import HasPathPredicate
 from predicate.is_callable_predicate import is_callable_p as is_callable_signature_p
+from predicate.match_predicate import match_p
+from predicate.struct_predicate import StructPredicate
 
 
 @pytest.mark.parametrize(
@@ -553,7 +562,10 @@ def test_generate_false_is_callable_signature():
 
 
 def test_generate_false_ignores_unknown_kwargs():
-    assert all(value != 2 for value in take(5, generate_false(eq_p(2), length_p=ge_p(1))))
+    values = take(5, generate_false(eq_p(2), length_p=ge_p(1)))
+
+    assert values
+    assert all(value != 2 for value in values)
 
 
 def test_generate_false_has_length_when_every_length_is_valid():
@@ -561,22 +573,15 @@ def test_generate_false_has_length_when_every_length_is_valid():
 
 
 def test_exactly_n_false_ends_when_the_rest_has_no_false_values():
-    from predicate.exactly_predicate import exactly_n
-    from predicate.match_predicate import match_p
-
     # always_true_p has no false values: the stream ends instead of raising (PEP 479)
     assert list(generate_false(match_p(exactly_n(1, eq_p(1)), always_true_p))) == []
 
 
 def test_match_false_ends_when_the_rest_has_no_false_values():
-    from predicate.match_predicate import match_p
-
     assert list(generate_false(match_p(eq_p(1), always_true_p))) == []
 
 
 def test_match_false_with_an_empty_pattern():
-    from predicate.match_predicate import match_p
-
     # an empty pattern matches everything, so there is nothing false; unless the whole iterable must match
     assert list(generate_false(match_p())) == []
     assert all(not match_p(full_match=True)(value) for value in take(10, generate_false(match_p(full_match=True))))
@@ -584,8 +589,6 @@ def test_match_false_with_an_empty_pattern():
 
 
 def test_set_of_false_ends_when_no_element_can_be_false():
-    from predicate import is_frozenset_of_p, is_set_of_p
-
     # always_true_p has no false values, so no set has an element failing it: the stream ends instead of hanging
     assert list(generate_false(is_set_of_p(always_true_p))) == []
     assert list(generate_false(is_frozenset_of_p(always_true_p))) == []
@@ -593,9 +596,6 @@ def test_set_of_false_ends_when_no_element_can_be_false():
 
 
 def test_set_of_false_with_a_length_that_is_never_true_or_not_an_int():
-    from predicate import fn_p, in_p, is_none_p, is_set_of_p
-    from predicate.generator.helpers import random_ints
-
     # the optimizer can't tell that no length is both in (1, 2) and above 5
     never = in_p([1, 2]) & fn_p(lambda x: x > 5, generate_true_fn=lambda: random_ints(lower=6))
     for length_p in (never, is_none_p):
@@ -605,8 +605,6 @@ def test_set_of_false_with_a_length_that_is_never_true_or_not_an_int():
 
 
 def test_filtering_false_generators_end_when_no_value_is_false():
-    from predicate import comp_p, intersects_p, is_superset_p, juxt_p
-
     # every set is a superset of the empty set, every comp here is true, and the juxt is always true
     assert list(generate_false(is_superset_p(set()))) == []
     assert list(generate_false(juxt_p(eq_p(1), evaluate=always_true_p))) == []
@@ -616,18 +614,11 @@ def test_filtering_false_generators_end_when_no_value_is_false():
 
 
 def test_generate_is_instance_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-    from predicate.generator.generate_false import generate_is_instance_p
-
     # the classes are annotated as types, so exercising never draws a non-type such as 5 for isinstance
     consume(exercise(generate_is_instance_p, None, 30))
 
 
 def test_struct_false_ends_extra_key_values_when_a_required_field_is_never_true():
-    from predicate.struct_predicate import StructPredicate
-
     predicate = StructPredicate(required={"a": always_false_p}, optional={})
     # no dict has a valid "a" to be extended with an extra key: those dicts end instead of raising (PEP 479)
     values = take(10, generate_false(predicate))
@@ -636,9 +627,6 @@ def test_struct_false_ends_extra_key_values_when_a_required_field_is_never_true(
 
 
 def test_has_path_false_ends_when_a_part_has_no_false_values():
-    from predicate import always_true_p, eq_p
-    from predicate.has_path_predicate import HasPathPredicate
-
     # nothing is false for always_true_p: the stream ends instead of raising (PEP 479)
     for path in ([always_true_p], [eq_p("a"), always_true_p]):
         predicate = HasPathPredicate(path=path)
@@ -648,11 +636,6 @@ def test_has_path_false_ends_when_a_part_has_no_false_values():
 
 
 def test_generate_has_path_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-    from predicate.generator.generate_false import generate_has_path
-
     # the path is annotated as non-empty: an empty path can't be called, let alone generated for
     for _ in range(5):
         consume(exercise(generate_has_path, None, 20))

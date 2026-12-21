@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from predicate import (
@@ -156,8 +158,6 @@ def test_format_json_fn_named_function():
 
 
 def test_format_json_fn_builtin():
-    import math
-
     predicate = fn_p(math.isfinite)
     json = to_json(predicate)
 

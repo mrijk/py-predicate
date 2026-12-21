@@ -26,7 +26,10 @@ def test_generate_recur(empty, predicate_1, predicate_n):
 def test_generate_recur_not_empty():
     predicate = recur_p(predicate_n=ge_p, empty=False)
 
-    assert all(take(20, generate_true(predicate)))
+    values = take(20, generate_true(predicate))
+
+    assert values
+    assert all(values)
 
 
 def test_generate_recur_has_long_sequences():

@@ -15,4 +15,7 @@ def test_generate_implies_p(other):
     "other, sample", [(ge_p(5), 1), (eq_p("a"), "a"), (is_str_p, "a"), (always_true_p, 1)], ids=repr
 )
 def test_random_predicates_like_applies_to_the_values_of_the_predicate(other, sample):
-    assert all(type(p(sample)) is bool for p in take(20, random_predicates_like(other)))
+    values = take(20, random_predicates_like(other))
+
+    assert values
+    assert all(type(p(sample)) is bool for p in values)

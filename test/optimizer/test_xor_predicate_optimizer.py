@@ -12,6 +12,7 @@ from predicate import (
     lt_p,
     optimize,
 )
+from predicate.standard_predicates import is_float_p, is_int_p, is_str_p
 
 
 def test_xor_optimize_false_true():
@@ -309,7 +310,6 @@ def test_xor_optimize_nested_not_optimizable():
 
 def test_xor_left_xor_both_inner_fail():
     # (p ^ q) ^ r where neither inner cross-xor optimizes — covers the nested NotOptimized() path
-    from predicate.standard_predicates import is_float_p, is_int_p, is_str_p
 
     predicate = (is_int_p ^ is_str_p) ^ is_float_p
     result = optimize(predicate)
@@ -318,7 +318,6 @@ def test_xor_left_xor_both_inner_fail():
 
 def test_xor_right_xor_no_optimize():
     # p ^ (q ^ r) where q ^ r stays a XorPredicate after optimize — covers _, XorPredicate() case
-    from predicate.standard_predicates import is_int_p, is_str_p
 
     predicate = ge_p(2) ^ (is_int_p ^ is_str_p)
     result = optimize(predicate)
@@ -329,7 +328,6 @@ def test_xor_and_right_different_left_not_optimized():
     # Regression: p ^ (a & b) where a != p must NOT be "optimized" to p & ~b.
     # Previously the unguarded case _ fallthrough would incorrectly fire, e.g.
     # is_int_p ^ (is_str_p & ge_p(3)) would wrongly become is_int_p & lt_p(3).
-    from predicate.standard_predicates import is_int_p, is_str_p
 
     predicate = is_int_p ^ (is_str_p & ge_p(3))
 

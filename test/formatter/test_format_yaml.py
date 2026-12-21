@@ -26,6 +26,7 @@ from predicate import (
     implies_p,
     in_p,
     intersection_p,
+    is_close_p,
     is_dict_of_p,
     is_empty_p,
     is_falsy_p,
@@ -54,6 +55,7 @@ from predicate import (
     ne_p,
     not_in_p,
     optional,
+    reduce_p,
     regex_p,
     symmetric_difference_p,
     tee_p,
@@ -319,15 +321,11 @@ def test_format_yaml_is_same():
 
 
 def test_format_yaml_is_close():
-    from predicate import is_close_p
-
     predicate = is_close_p(1.0, rel_tol=1e-9, abs_tol=0.0)
     assert parsed(predicate) == to_json(predicate)
 
 
 def test_format_yaml_reduce():
-    from predicate import ge_p, reduce_p
-
     predicate = reduce_p(lambda acc, x: (acc + x, ge_p(0)), 0)
     assert parsed(predicate) == to_json(predicate)
 

@@ -1,5 +1,5 @@
 import pytest
-from more_itertools import take
+from more_itertools import consume, take
 
 from predicate import (
     always_false_p,
@@ -222,9 +222,5 @@ def test_generators_can_be_exercised_from_their_annotation(generate_func):
 
 
 def test_generate_predicate_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-
     # the annotation only allows predicate types that have a generator, so exercising never meets an unknown type
     consume(exercise(generate_predicate, None, 30))

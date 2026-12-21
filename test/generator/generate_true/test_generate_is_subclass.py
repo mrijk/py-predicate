@@ -62,5 +62,6 @@ def test_generate_union_types():
 
     unions = take(50, generate_true(predicate))
 
+    assert unions
     assert all(isinstance(union, UnionType) for union in unions)
     assert all(len(get_args(union)) >= 2 for union in unions)

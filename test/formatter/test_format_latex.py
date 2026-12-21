@@ -34,12 +34,15 @@ from predicate import (
     never_p,
     not_in_p,
     pos_p,
+    reduce_p,
     symmetric_difference_p,
     to_latex,
     union_p,
     zero_p,
 )
+from predicate.formatter.format_latex import latex_result
 from predicate.implies_predicate import implies_p
+from predicate.result import Error
 
 
 @pytest.mark.parametrize(
@@ -115,8 +118,6 @@ def test_format_latex_unknown(unknown_p):
 
 
 def test_format_latex_reduce():
-    from predicate import ge_p, reduce_p
-
     def my_fn(acc, x):
         return acc + x, ge_p(0)
 
@@ -171,7 +172,4 @@ def test_format_latex_named_and_number_theory():
 
 
 def test_format_latex_result_nested_unknown_is_an_error(unknown_p):
-    from predicate.formatter.format_latex import latex_result
-    from predicate.result import Error
-
     assert isinstance(latex_result(~unknown_p), Error)

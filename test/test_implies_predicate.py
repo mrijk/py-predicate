@@ -1,7 +1,7 @@
 import pytest
 
 from predicate import always_false_p, eq_p, explain, ge_p, is_int_p, is_str_p, le_p, lt_p, ne_p, pos_p, zero_p
-from predicate.implies import implies
+from predicate.implies import implies, implies_p_p
 from predicate.implies_predicate import implies_p
 
 
@@ -51,8 +51,6 @@ def test_implies_always_false():
 
 
 def test_implies_p_p_explain():
-    from predicate.implies import implies_p_p
-
     predicate = implies_p_p(ge_p(2), lt_p(2))
     expected = {"result": False, "reason": "ge_p(2) doesn't imply lt_p(2)"}
     assert explain(predicate, 5) == expected

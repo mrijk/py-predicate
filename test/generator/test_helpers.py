@@ -1,19 +1,25 @@
+import keyword
 import sys
 from collections import Counter
 from datetime import datetime
+from inspect import Parameter, Signature, isfunction, signature
 from itertools import chain, repeat
-from typing import Any
+from types import FrameType
+from typing import Any, TypeVar
 from uuid import UUID
 
 import pytest
-from more_itertools import first, take
+from more_itertools import consume, first, take
 
 from predicate import (
     all_p,
     always_true_p,
     eq_p,
+    exercise,
+    fn_p,
     ge_le_p,
     ge_p,
+    generate_true,
     has_length_p,
     in_p,
     is_bool_p,
@@ -41,9 +47,12 @@ from predicate import (
 from predicate.generator.generate_predicate import generate_in_predicates, generate_not_in_predicates
 from predicate.generator.helpers import (
     generate_anys,
+    generate_datetimes,
     generate_even_numbers,
+    generate_floats,
     generate_ints,
     generate_odd_numbers,
+    generate_strings,
     ignore_unknown_kwargs,
     random_anys,
     random_bools,
@@ -71,12 +80,14 @@ from predicate.generator.helpers import (
     random_strings,
     random_strings_greater,
     random_strings_lower,
+    random_supports,
     random_tuples,
     random_type_vars,
     random_uuids,
     random_uuids_between,
     random_values_of_type,
     sample_optional_fields,
+    with_parameters,
 )
 
 
@@ -115,17 +126,14 @@ def test_random_containers():
 
 
 def test_random_functions():
-    from inspect import signature
-
     functions = take(10, random_functions())
 
+    assert functions
     assert all(callable(f) and f.__name__ != "<lambda>" for f in functions)
     assert all(0 <= len(signature(f).parameters) <= 5 for f in functions)
 
 
 def test_random_signatures_have_no_keyword_names():
-    import keyword
-
     # the names come from [a-z]{2,3}, which includes keywords like 'as': inspect.Parameter rejects them
     signatures = take(2000, random_signatures(ge_p(10)))
 
@@ -133,10 +141,9 @@ def test_random_signatures_have_no_keyword_names():
 
 
 def test_random_callable_objects():
-    from inspect import isfunction, signature
-
     objects = take(10, random_callable_objects())
 
+    assert objects
     assert all(callable(obj) and not isfunction(obj) for obj in objects)
     assert all(0 <= len(signature(obj).parameters) <= 5 for obj in objects)
 
@@ -412,7 +419,10 @@ def test_generate_with_unsatisfiable_predicate_ends(generate):
 def test_random_uuids_between():
     lower, upper = UUID(int=100), UUID(int=200)
 
-    assert all(lower <= uuid <= upper for uuid in take(50, random_uuids_between(lower.int, upper.int)))
+    values = take(50, random_uuids_between(lower.int, upper.int))
+
+    assert values
+    assert all(lower <= uuid <= upper for uuid in values)
 
 
 @pytest.mark.parametrize(("lower", "upper"), [(5, 4), (-1, -1), (2**128, 2**128)])
@@ -424,11 +434,15 @@ def test_random_dicts_with_few_distinct_keys():
     # Only one key exists, so the dicts hold at most that key, instead of waiting for more forever
     dicts = take(20, random_dicts(key_p=eq_p(3)))
 
+    assert dicts
     assert all(set(d) <= {3} for d in dicts)
 
 
 def test_random_values_of_type_uuid():
-    assert all(isinstance(value, UUID) for value in take(10, random_values_of_type(UUID)))
+    values = take(10, random_values_of_type(UUID))
+
+    assert values
+    assert all(isinstance(value, UUID) for value in values)
 
 
 def test_random_values_of_type_object():
@@ -450,7 +464,10 @@ def test_random_lengths_empty_once_and_first():
 
 
 def test_random_lengths_without_zero():
-    assert all(length >= 3 for length in take(20, random_lengths(ge_le_p(lower=3, upper=5))))
+    values = take(20, random_lengths(ge_le_p(lower=3, upper=5)))
+
+    assert values
+    assert all(length >= 3 for length in values)
 
 
 def test_random_lengths_only_zero():
@@ -458,7 +475,10 @@ def test_random_lengths_only_zero():
 
 
 def test_random_lengths_ignores_non_ints():
-    assert all(isinstance(length, int) for length in take(50, random_lengths(always_true_p)))
+    values = take(50, random_lengths(always_true_p))
+
+    assert values
+    assert all(isinstance(length, int) for length in values)
 
 
 def test_random_lengths_ignores_bools():
@@ -513,10 +533,13 @@ def test_random_strings_and_bytes_with_empty_length_range():
     assert take(5, random_bytes(length_p=ge_le_p(1, 0))) == []
 
 
-def test_random_in_predicates_are_not_empty():
+@pytest.mark.parametrize("generator", [generate_in_predicates, generate_not_in_predicates])
+def test_random_in_predicates_are_not_empty(generator):
     # An empty in_p() has no type, so its false values were of any type and broke lt_p(0) & co
-    for generator in (generate_in_predicates, generate_not_in_predicates):
-        assert all(predicate.v for predicate in take(50, generator(max_depth=3, klass=int)))
+    values = take(50, generator(max_depth=3, klass=int))
+
+    assert values
+    assert all(predicate.v for predicate in values)  # invariant over generated samples
 
 
 def test_random_predicates_of_any_accept_any_value():
@@ -527,19 +550,11 @@ def test_random_predicates_of_any_accept_any_value():
 
 
 def test_random_named_tuple_instances_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-
     # klass is constrained to named tuple classes, so exercising never passes e.g. object
     consume(exercise(random_named_tuple_instances, None, 20))
 
 
 def test_ignore_unknown_kwargs_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-
     # the argument is constrained to singledispatch functions, so exercising never passes a plain function
     consume(exercise(ignore_unknown_kwargs, None, 20))
 
@@ -554,8 +569,6 @@ def test_sample_optional_fields():
 
 
 def test_random_frames():
-    from types import FrameType
-
     frames = take(30, random_frames())
 
     assert all(isinstance(frame, FrameType) for frame in frames)
@@ -569,18 +582,13 @@ def _frame_chain(frame):
 
 
 def test_generate_true_is_instance_frame():
-    from types import FrameType
+    values = take(5, generate_true(is_instance_p(FrameType)))
 
-    from predicate import generate_true, is_instance_p
-
-    assert all(isinstance(frame, FrameType) for frame in take(5, generate_true(is_instance_p(FrameType))))
+    assert values
+    assert all(isinstance(frame, FrameType) for frame in values)
 
 
 def test_random_values_of_type_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-
     # klass is limited to the classes there are values for, so exercising never passes e.g. type
     consume(exercise(random_values_of_type, None, 30))
 
@@ -591,19 +599,12 @@ def test_random_lengths_without_a_valid_length():
 
 
 def test_random_lengths_for_a_length_that_is_never_true():
-    from predicate import fn_p, in_p
-    from predicate.generator.helpers import random_ints, random_lengths
-
     # the optimizer can't tell that no length is both in (1, 2) and above 5
     never = in_p([1, 2]) & fn_p(lambda x: x > 5, generate_true_fn=lambda: random_ints(lower=6))
     assert list(random_lengths(never)) == []
 
 
 def test_with_parameters_leaves_out_what_does_not_fit():
-    from inspect import Parameter, Signature
-
-    from predicate.generator.helpers import with_parameters
-
     sig = Signature([Parameter("a", Parameter.POSITIONAL_OR_KEYWORD)])
     # "a" is in use, and a parameter without a default can't follow one with a default
     result = with_parameters(
@@ -617,18 +618,10 @@ def test_with_parameters_leaves_out_what_does_not_fit():
 
 
 def test_with_parameters_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-    from predicate.generator.helpers import with_parameters
-
     consume(exercise(with_parameters, None, 30))
 
 
 def test_filtering_generators_end_when_no_value_satisfies():
-    from predicate import fn_p
-    from predicate.generator.helpers import generate_datetimes, generate_floats, generate_strings, random_supports
-
     never = fn_p(lambda x: False)
     assert list(generate_floats(never)) == []
     assert list(generate_datetimes(never)) == []
@@ -652,8 +645,6 @@ def test_random_counters_around_handles_any_counts(v):
 
 
 def test_random_type_vars():
-    from typing import TypeVar
-
     type_vars = take(200, random_type_vars())
 
     assert all(isinstance(type_var, TypeVar) for type_var in type_vars)
@@ -663,8 +654,7 @@ def test_random_type_vars():
 
 
 def test_generate_true_is_instance_of_type_var():
-    from typing import TypeVar
+    values = take(10, generate_true(is_instance_p(TypeVar)))
 
-    from predicate import generate_true, is_instance_p
-
-    assert all(isinstance(value, TypeVar) for value in take(10, generate_true(is_instance_p(TypeVar))))
+    assert values
+    assert all(isinstance(value, TypeVar) for value in values)

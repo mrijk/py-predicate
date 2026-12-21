@@ -45,12 +45,14 @@ def generated(annotation, n=30):
 def test_generic_class_is_built_with_its_type_arguments(annotation, attribute, klass):
     values = generated(annotation)
 
+    assert values
     assert all(isinstance(getattr(value, attribute), klass) for value in values)
 
 
 def test_nested_type_argument():
     values = generated(Box[list[int]])
 
+    assert values
     assert all(isinstance(value.value, list) for value in values)
     assert all(isinstance(item, int) for value in values for item in value.value)
 
@@ -59,6 +61,7 @@ def test_nested_type_argument():
 def test_generic_class_without_a_specific_type_argument_still_generates(annotation):
     values = generated(annotation)
 
+    assert values
     assert all(isinstance(value, Box) for value in values)
 
 

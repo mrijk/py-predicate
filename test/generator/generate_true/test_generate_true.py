@@ -7,9 +7,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from threading import Condition
+from typing import Protocol, runtime_checkable
 
 import pytest
-from more_itertools import take
+from more_itertools import consume, take
 
 from generator.generate_true.helpers import assert_generated_true
 from generator.helpers import combinations_of_2
@@ -18,9 +19,12 @@ from predicate import (
     always_false_p,
     always_true_p,
     any_p,
+    comp_p,
+    count_p,
     eq_false_p,
     eq_p,
     eq_true_p,
+    exercise,
     fn_p,
     ge_le_p,
     ge_lt_p,
@@ -91,6 +95,10 @@ from predicate import (
 )
 from predicate.and_predicate import AndPredicate
 from predicate.dict_of_predicate import DictOfPredicate
+from predicate.generator.generate_true import generate_has_path, generate_implements_protocol, generate_predicate_of
+from predicate.generator.helpers import random_ints
+from predicate.has_path_predicate import HasPathPredicate
+from predicate.implements_protocol_predicate import protocol_members
 from predicate.in_predicate import InPredicate
 from predicate.not_predicate import NotPredicate
 from predicate.predicate import Predicate
@@ -584,6 +592,8 @@ def test_generate_true_is_instance_generic(klass):
 
 def test_generate_true_is_instance_type_of():
     values = take(5, generate_true(is_instance_p(type[Exception])))
+
+    assert values
     assert all(issubclass(value, Exception) for value in values)
 
 
@@ -625,11 +635,15 @@ def test_generate_true_all_of_tuples_with_unhashable_items():
 
 def test_generate_true_is_instance_dict_of_predicate():
     values = take(5, generate_true(is_instance_p(DictOfPredicate)))
+
+    assert values
     assert all(isinstance(value, DictOfPredicate) for value in values)
 
 
 def test_generate_true_is_instance_predicate_subclass_constructed():
     values = take(5, generate_true(is_instance_p(TeePredicate)))
+
+    assert values
     assert all(isinstance(value, TeePredicate) for value in values)
 
 
@@ -670,7 +684,10 @@ def test_generate_true_metaclass_without_classes():
 
 
 def test_generate_true_type_is_unchanged():
-    assert all(isinstance(value, type) for value in take(10, generate_true(is_instance_p(type))))
+    values = take(10, generate_true(is_instance_p(type)))
+
+    assert values
+    assert all(isinstance(value, type) for value in values)
 
 
 class Point:
@@ -746,7 +763,10 @@ class Literal(Node):
 
 
 def test_generate_true_callables_have_a_name():
-    assert all(isinstance(value.__name__, str) for value in take(30, generate_true(is_callable_p)))
+    values = take(30, generate_true(is_callable_p))
+
+    assert values
+    assert all(isinstance(value.__name__, str) for value in values)
 
 
 def test_generate_true_constructed_from_init():
@@ -756,21 +776,30 @@ def test_generate_true_constructed_from_init():
 
 
 def test_generate_true_constructed_without_init():
-    assert all(isinstance(value, Plain) for value in take(3, generate_true(is_instance_p(Plain))))
+    values = take(3, generate_true(is_instance_p(Plain)))
+
+    assert values
+    assert all(isinstance(value, Plain) for value in values)
 
 
 def test_generate_true_constructed_dataclass_with_class_fields():
     values = take(5, generate_true(is_instance_p(Segment)))
+
+    assert values
     assert all(isinstance(value.start, Point) and isinstance(value.end, Point) for value in values)
 
 
 def test_generate_true_constructed_abstract_class_uses_subclass():
     values = take(5, generate_true(is_instance_p(Shape)))
+
+    assert values
     assert all(isinstance(value, Square) for value in values)
 
 
 def test_generate_true_constructed_informal_abstract_class_uses_subclass():
     values = take(5, generate_true(is_instance_p(Node)))
+
+    assert values
     assert all(isinstance(value, Literal) for value in values)
 
 
@@ -823,13 +852,14 @@ def test_generate_has_length_p_with_klass(length_p, value_p):
 
 
 def test_generate_true_ignores_unknown_kwargs():
-    assert all(isinstance(value, str) for value in take(5, generate_true(is_str_p, length_p=ge_p(1))))
+    values = take(5, generate_true(is_str_p, length_p=ge_p(1)))
+
+    assert values
+    assert all(isinstance(value, str) for value in values)
     assert take(3, generate_true(eq_p(2), length_p=ge_p(1))) == [2, 2, 2]
 
 
 def test_generate_true_is_instance_protocol():
-    from typing import Protocol, runtime_checkable
-
     @runtime_checkable
     class Greeter(Protocol):
         name: str
@@ -843,49 +873,32 @@ def test_generate_true_is_instance_protocol():
 
 
 def test_generate_implements_protocol_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-    from predicate.generator.generate_true import generate_implements_protocol
-
     # the protocol is annotated as a Protocol, so exercising never draws a plain class such as object
     consume(exercise(generate_implements_protocol, None, 30))
 
 
 def test_protocol_members_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-    from predicate.implements_protocol_predicate import protocol_members
-
     consume(exercise(protocol_members, None, 30))
 
 
 def test_count_with_negative_counts_allowed():
-    from predicate import count_p, eq_p, ge_p
-
     # ge_p(-5) also allows counts below 0, which no iterable has
     values = take(20, generate_true(count_p(eq_p(1), ge_p(-5))))
+
+    assert values
     assert all(count_p(eq_p(1), ge_p(-5))(value) for value in values)
 
 
 def test_count_without_a_possible_count():
-    from predicate import count_p, eq_p, lt_p
-
     assert list(generate_true(count_p(eq_p(1), lt_p(0)))) == []
 
 
 def test_count_with_a_length_that_is_never_true():
-    from predicate import count_p, eq_p, fn_p, in_p
-    from predicate.generator.helpers import random_ints
-
     never = in_p([1, 2]) & fn_p(lambda x: x > 5, generate_true_fn=lambda: random_ints(lower=6))
     assert list(generate_true(count_p(eq_p(1), never))) == []
 
 
 def test_count_of_a_predicate_that_is_never_true():
-    from predicate import always_false_p, count_p, gt_p
-
     # only the count 0 is possible: the stream ends after it instead of coming up short for the larger counts
     predicate = count_p(always_false_p, gt_p(-1))
     values = list(generate_true(predicate))
@@ -894,34 +907,21 @@ def test_count_of_a_predicate_that_is_never_true():
 
 
 def test_recur_with_a_start_that_is_never_true():
-    from predicate import eq_p, fn_p, in_p, recur_p
-    from predicate.generator.helpers import random_ints
-
     never = in_p([1, 2]) & fn_p(lambda x: x > 5, generate_true_fn=lambda: random_ints(lower=6))
     assert list(generate_true(recur_p(lambda x: eq_p(x), empty=False, predicate_1=never))) == []
 
 
 def test_comp_true_ends_when_no_value_is_true():
-    from predicate import comp_p, eq_p
-
     assert list(generate_true(comp_p(lambda x: 0, eq_p(1)))) == []
 
 
 def test_generate_predicate_of_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-    from predicate.generator.generate_true import generate_predicate_of
-
     # the class is annotated with the ones predicates can be generated for, not an arbitrary class like bytearray
     for _ in range(5):
         consume(exercise(generate_predicate_of, None, 30))
 
 
 def test_has_path_true_with_keys_that_are_not_strings():
-    from predicate import always_true_p, eq_p, is_int_p, is_str_p
-    from predicate.has_path_predicate import HasPathPredicate
-
     # a generated key such as True or 0 is a value, not a predicate
     for path in ([always_true_p], [is_int_p, is_str_p], [eq_p(True)]):
         predicate = HasPathPredicate(path=path)
@@ -931,20 +931,12 @@ def test_has_path_true_with_keys_that_are_not_strings():
 
 
 def test_has_path_true_ends_when_no_value_has_the_path():
-    from predicate import always_false_p, eq_p
-    from predicate.has_path_predicate import HasPathPredicate
-
     # no key, or no value for the key: the stream ends instead of raising (PEP 479) or searching forever
     assert list(generate_true(HasPathPredicate(path=[always_false_p]))) == []
     assert list(generate_true(HasPathPredicate(path=[eq_p("a"), always_false_p]))) == []
 
 
 def test_generate_has_path_true_is_exercisable():
-    from more_itertools import consume
-
-    from predicate import exercise
-    from predicate.generator.generate_true import generate_has_path
-
     for _ in range(5):
         consume(exercise(generate_has_path, None, 20))
 

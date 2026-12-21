@@ -1,6 +1,6 @@
 import pytest
 
-from predicate import all_p, eq_p, explain, fn_p, is_int_p, is_str_p
+from predicate import all_p, eq_p, explain, fn_p, ge_p, is_int_p, is_str_p
 from predicate.consumes import consumes
 
 
@@ -50,8 +50,6 @@ def test_all_consumes(iterable, expected_end):
 
 
 def test_all_explain_nested():
-    from predicate import ge_p
-
     predicate = all_p(is_int_p & ge_p(0))
 
     result = explain(predicate, [1, 2, -3, 4])

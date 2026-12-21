@@ -3,8 +3,11 @@ import sys
 from pathlib import Path
 
 import pytest
+from more_itertools import consume
 from typer.testing import CliRunner
 
+from predicate import exercise
+from predicate.coverage import purity
 from predicate.coverage.__main__ import app
 from predicate.coverage.purity import _package_name, analyze, count_flaky, summarize, summarize_exercise
 
@@ -260,11 +263,6 @@ def test_exercise_importing_ctypes_is_not_blocked_but_loading_a_library_is(tmp_p
 
 @pytest.mark.parametrize("name", ["summarize", "summarize_exercise", "count_flaky", "failed_only"])
 def test_report_functions_are_exercisable(name):
-    from more_itertools import consume
-
-    from predicate import exercise
-    from predicate.coverage import purity
-
     # the modules are typed as ModuleInfo, so exercise draws no dict without "functions"
     for _ in range(3):
         consume(exercise(getattr(purity, name), None, 20))
