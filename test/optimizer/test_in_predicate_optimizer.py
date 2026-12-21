@@ -83,6 +83,9 @@ def test_optimize_membership_str_and_bytes_keep_their_meaning(values, value):
 
 
 @pytest.mark.parametrize("value", ["ab", "", "a", "b"])
-def test_optimize_combined_with_string_membership_keeps_its_meaning(value):
-    for predicate in (in_p("ab") & eq_p("ab"), in_p("ab") & eq_p(""), not_in_p("ab") | ne_p("ab")):
-        assert optimize(predicate)(value) == predicate(value)
+@pytest.mark.parametrize(
+    "predicate",
+    [in_p("ab") & eq_p("ab"), in_p("ab") & eq_p(""), not_in_p("ab") | ne_p("ab")],
+)
+def test_optimize_combined_with_string_membership_keeps_its_meaning(predicate, value):
+    assert optimize(predicate)(value) == predicate(value)

@@ -544,9 +544,11 @@ def test_random_in_predicates_are_not_empty(generator):
 
 def test_random_predicates_of_any_accept_any_value():
     values = [0, "a", None, 1.5, [1], datetime(2020, 1, 1)]
-    for predicate in take(200, random_predicates(klass=Any)):
-        for value in values:
-            assert predicate(value) in (True, False)
+    predicates = take(200, random_predicates(klass=Any))
+
+    assert predicates
+    # invariant over generated samples
+    assert all(predicate(value) in (True, False) for predicate in predicates for value in values)
 
 
 def test_random_named_tuple_instances_is_exercisable():

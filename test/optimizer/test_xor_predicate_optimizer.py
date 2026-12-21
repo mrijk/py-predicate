@@ -1,3 +1,5 @@
+import pytest
+
 from predicate import (
     always_false_p,
     always_true_p,
@@ -336,11 +338,18 @@ def test_xor_and_right_different_left_not_optimized():
     assert optimized != is_int_p & lt_p(3)
 
 
-def test_xor_optimize_p_xor_not_p_and_q_keeps_meaning():
-    p, q = lt_p(4), gt_p(-2)
-    for predicate in (p ^ (~p & q), p ^ (q & ~p)):
-        optimized = optimize(predicate)
-        assert all(predicate(x) == optimized(x) for x in range(-10, 11))
+@pytest.mark.parametrize("x", range(-10, 11))
+@pytest.mark.parametrize(
+    "predicate",
+    [
+        pytest.param(lt_p(4) ^ (~lt_p(4) & gt_p(-2)), id="not_p_and_q"),
+        pytest.param(lt_p(4) ^ (gt_p(-2) & ~lt_p(4)), id="q_and_not_p"),
+    ],
+)
+def test_xor_optimize_p_xor_not_p_and_q_keeps_meaning(predicate, x):
+    optimized = optimize(predicate)
+
+    assert predicate(x) == optimized(x)
 
 
 def test_xor_of_exclusive_predicates_is_or():

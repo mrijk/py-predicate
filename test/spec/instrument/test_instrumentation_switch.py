@@ -35,17 +35,22 @@ def test_instrumentation_disabled_skips_checks_async(instrumentation_off):
     assert asyncio.run(add(1.5, 1)) == 2.5
 
 
+@pytest.fixture
+def instrumentation_restored():
+    yield
+    set_instrumentation(True)
+
+
+@pytest.mark.usefixtures("instrumentation_restored")
 def test_instrumentation_switch_is_checked_at_call_time():
     @instrument
     def add(x: int, y: int) -> int:
         return x + y
 
     set_instrumentation(False)
-    try:
-        assert add(1.5, 1) == 2.5
-    finally:
-        set_instrumentation(True)
+    assert add(1.5, 1) == 2.5
 
+    set_instrumentation(True)
     with pytest.raises(SpecViolationError):
         add(1.5, 1)
 

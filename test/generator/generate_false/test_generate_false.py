@@ -595,13 +595,21 @@ def test_set_of_false_ends_when_no_element_can_be_false():
     assert list(generate_false(is_frozenset_of_p(ge_p(0) | lt_p(0)))) == []
 
 
-def test_set_of_false_with_a_length_that_is_never_true_or_not_an_int():
-    # the optimizer can't tell that no length is both in (1, 2) and above 5
-    never = in_p([1, 2]) & fn_p(lambda x: x > 5, generate_true_fn=lambda: random_ints(lower=6))
-    for length_p in (never, is_none_p):
-        values = take(5, generate_false(is_set_of_p(ge_p(0)), length_p=length_p))
-        assert values
-        assert all(not is_set_of_p(ge_p(0))(value) for value in values)
+@pytest.mark.parametrize(
+    "length_p",
+    [
+        # the optimizer can't tell that no length is both in (1, 2) and above 5
+        pytest.param(
+            in_p([1, 2]) & fn_p(lambda x: x > 5, generate_true_fn=lambda: random_ints(lower=6)), id="never_true"
+        ),
+        pytest.param(is_none_p, id="not_an_int"),
+    ],
+)
+def test_set_of_false_with_a_length_that_is_never_true_or_not_an_int(length_p):
+    values = take(5, generate_false(is_set_of_p(ge_p(0)), length_p=length_p))
+
+    assert values
+    assert all(not is_set_of_p(ge_p(0))(value) for value in values)  # invariant over generated samples
 
 
 def test_filtering_false_generators_end_when_no_value_is_false():
@@ -626,19 +634,21 @@ def test_struct_false_ends_extra_key_values_when_a_required_field_is_never_true(
     assert all(not predicate(value) for value in values)
 
 
-def test_has_path_false_ends_when_a_part_has_no_false_values():
+@pytest.mark.parametrize("path", [[always_true_p], [eq_p("a"), always_true_p]])
+def test_has_path_false_ends_when_a_part_has_no_false_values(path):
     # nothing is false for always_true_p: the stream ends instead of raising (PEP 479)
-    for path in ([always_true_p], [eq_p("a"), always_true_p]):
-        predicate = HasPathPredicate(path=path)
-        values = list(generate_false(predicate))
-        assert values
-        assert all(not predicate(value) for value in values)
+    predicate = HasPathPredicate(path=path)
+
+    values = list(generate_false(predicate))
+
+    assert values
+    assert all(not predicate(value) for value in values)  # invariant over generated samples
 
 
-def test_generate_has_path_is_exercisable():
+@pytest.mark.parametrize("attempt", range(5))  # repeated: one draw of generated paths could be lucky
+def test_generate_has_path_is_exercisable(attempt):
     # the path is annotated as non-empty: an empty path can't be called, let alone generated for
-    for _ in range(5):
-        consume(exercise(generate_has_path, None, 20))
+    consume(exercise(generate_has_path, None, 20))
 
 
 def test_generate_count_without_invalid_count_ends():

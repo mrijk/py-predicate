@@ -846,9 +846,9 @@ def test_generate_has_length_p_with_klass(length_p, value_p):
     values = take(5, generate_true(predicate, value_p=value_p))
     assert values
 
-    for value in values:
-        assert predicate(value)
-        assert values_p(value)
+    # invariants over generated samples
+    assert all(predicate(value) for value in values)
+    assert all(values_p(value) for value in values)
 
 
 def test_generate_true_ignores_unknown_kwargs():
@@ -915,19 +915,21 @@ def test_comp_true_ends_when_no_value_is_true():
     assert list(generate_true(comp_p(lambda x: 0, eq_p(1)))) == []
 
 
-def test_generate_predicate_of_is_exercisable():
+@pytest.mark.parametrize("attempt", range(5))  # repeated: one draw of generated classes could be lucky
+def test_generate_predicate_of_is_exercisable(attempt):
     # the class is annotated with the ones predicates can be generated for, not an arbitrary class like bytearray
-    for _ in range(5):
-        consume(exercise(generate_predicate_of, None, 30))
+    consume(exercise(generate_predicate_of, None, 30))
 
 
-def test_has_path_true_with_keys_that_are_not_strings():
+@pytest.mark.parametrize("path", [[always_true_p], [is_int_p, is_str_p], [eq_p(True)]])
+def test_has_path_true_with_keys_that_are_not_strings(path):
     # a generated key such as True or 0 is a value, not a predicate
-    for path in ([always_true_p], [is_int_p, is_str_p], [eq_p(True)]):
-        predicate = HasPathPredicate(path=path)
-        values = take(5, generate_true(predicate))
-        assert values
-        assert all(predicate(value) for value in values)
+    predicate = HasPathPredicate(path=path)
+
+    values = take(5, generate_true(predicate))
+
+    assert values
+    assert all(predicate(value) for value in values)  # invariant over generated samples
 
 
 def test_has_path_true_ends_when_no_value_has_the_path():
@@ -936,9 +938,9 @@ def test_has_path_true_ends_when_no_value_has_the_path():
     assert list(generate_true(HasPathPredicate(path=[eq_p("a"), always_false_p]))) == []
 
 
-def test_generate_has_path_true_is_exercisable():
-    for _ in range(5):
-        consume(exercise(generate_has_path, None, 20))
+@pytest.mark.parametrize("attempt", range(5))  # repeated: one draw of generated paths could be lucky
+def test_generate_has_path_true_is_exercisable(attempt):
+    consume(exercise(generate_has_path, None, 20))
 
 
 def test_generate_set_of_with_more_distinct_values_than_exist_ends():

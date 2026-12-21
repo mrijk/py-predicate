@@ -32,6 +32,6 @@ def test_generate_has_length_p_with_klass(length_p, value_p):
     values = take(5, generate_false(predicate, value_p=value_p))
     assert values
 
-    for value in values:
-        assert not predicate(value)
-        assert values_p(value)
+    # invariants over generated samples
+    assert all(not predicate(value) for value in values)
+    assert all(values_p(value) for value in values)

@@ -303,8 +303,9 @@ def test_instrument_signature_computed_once(monkeypatch):
     def add(x: int, y: int) -> int:
         return x + y
 
-    for i in range(3):
-        add(i, i)
+    add(0, 0)
+    add(1, 1)
+    add(2, 2)
 
     assert spy.call_count == 1
 

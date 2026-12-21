@@ -166,9 +166,9 @@ def _expected_new_formats():
     ]
 
 
-def test_format_latex_named_and_number_theory():
-    for predicate, expected in _expected_new_formats():
-        assert to_latex(predicate) == expected
+@pytest.mark.parametrize("predicate, expected", _expected_new_formats())
+def test_format_latex_named_and_number_theory(predicate, expected):
+    assert to_latex(predicate) == expected
 
 
 def test_format_latex_result_nested_unknown_is_an_error(unknown_p):

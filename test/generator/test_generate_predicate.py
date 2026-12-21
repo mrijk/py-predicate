@@ -59,9 +59,9 @@ def test_generate_and_predicate(predicate_type, klass):
 
     is_klass_predicate = is_predicate_of_p(klass)
 
-    for predicate in predicates:
-        assert isinstance(predicate, predicate_type)
-        assert is_klass_predicate(predicate)
+    # invariants over generated samples
+    assert all(isinstance(predicate, predicate_type) for predicate in predicates)
+    assert all(is_klass_predicate(predicate) for predicate in predicates)
 
 
 @pytest.mark.parametrize("klass", (int, str, float))
@@ -73,9 +73,9 @@ def test_generate_not_predicate(klass):
 
     is_klass_predicate = is_predicate_of_p(klass)
 
-    for predicate in predicates:
-        assert isinstance(predicate, NotPredicate)
-        assert is_klass_predicate(predicate)
+    # invariants over generated samples
+    assert all(isinstance(predicate, NotPredicate) for predicate in predicates)
+    assert all(is_klass_predicate(predicate) for predicate in predicates)
 
 
 @pytest.mark.parametrize(
@@ -104,9 +104,9 @@ def test_generate_basic_predicate(predicate_type, klass):
 
     is_klass_predicate = is_predicate_of_p(klass)
 
-    for predicate in predicates:
-        assert isinstance(predicate, predicate_type)
-        assert is_klass_predicate(predicate)
+    # invariants over generated samples
+    assert all(isinstance(predicate, predicate_type) for predicate in predicates)
+    assert all(is_klass_predicate(predicate) for predicate in predicates)
 
 
 @pytest.mark.parametrize(
@@ -126,9 +126,9 @@ def test_generate_all_predicate(predicate_type, generate_func, klass):
 
     is_klass_predicate = is_predicate_of_p(klass)
 
-    for predicate in predicates:
-        assert isinstance(predicate, predicate_type)
-        assert is_klass_predicate(predicate)
+    # invariants over generated samples
+    assert all(isinstance(predicate, predicate_type) for predicate in predicates)
+    assert all(is_klass_predicate(predicate) for predicate in predicates)
 
 
 @pytest.mark.parametrize("klass", (int,))
@@ -142,9 +142,9 @@ def test_generate_set_of_predicate(klass):
 
     is_klass_predicate = is_predicate_of_p(klass)
 
-    for predicate in predicates:
-        assert isinstance(predicate, predicate_type)
-        assert is_klass_predicate(predicate)
+    # invariants over generated samples
+    assert all(isinstance(predicate, predicate_type) for predicate in predicates)
+    assert all(is_klass_predicate(predicate) for predicate in predicates)
 
 
 @pytest.mark.parametrize(
@@ -154,10 +154,9 @@ def test_generate_set_of_predicate(klass):
 def test_generate_range_predicates_are_callable(generate_func):
     predicates = take(10, generate_func(max_depth=1, klass=int))
     assert predicates
-    for predicate in predicates:
-        # Calling the predicate must not raise — upper=None would cause TypeError
-        assert isinstance(predicate(predicate.lower), bool)
-        assert isinstance(predicate(predicate.upper), bool)
+    # invariants over generated samples; calling the predicate must not raise: upper=None would cause TypeError
+    assert all(isinstance(predicate(predicate.lower), bool) for predicate in predicates)
+    assert all(isinstance(predicate(predicate.upper), bool) for predicate in predicates)
 
 
 @pytest.mark.parametrize("generate_func", (generate_all_predicates, generate_any_predicates))
@@ -215,10 +214,10 @@ def test_generate_unknown_predicate():
         generate_not_predicates,
     ),
 )
-def test_generators_can_be_exercised_from_their_annotation(generate_func):
+@pytest.mark.parametrize("attempt", range(5))  # repeated: one draw of generated classes could be lucky
+def test_generators_can_be_exercised_from_their_annotation(generate_func, attempt):
     # klass is annotated with the classes the generators support, so exercise draws no unsupported class
-    for _ in range(5):
-        assert len(list(exercise(generate_func, None, 10))) == 10
+    assert len(list(exercise(generate_func, None, 10))) == 10
 
 
 def test_generate_predicate_is_exercisable():
