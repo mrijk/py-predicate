@@ -9,6 +9,7 @@ from predicate import (
     count_p,
     eq_p,
     exactly_n,
+    exactly_one_p,
     fn_p,
     ge_le_p,
     ge_lt_p,
@@ -37,6 +38,7 @@ from predicate import (
     is_truthy_p,
     is_tuple_of_p,
     items_p,
+    juxt_p,
     keys_p,
     lazy_p,
     le_p,
@@ -54,8 +56,10 @@ from predicate import (
     to_dot,
     values_p,
 )
+from predicate.formatter.format_dot import render
 from predicate.implies import Implies
 from predicate.named_predicate import NamedPredicate
+from predicate.result import Error
 from predicate.set_predicates import intersects_p, is_real_subset_p, is_real_superset_p, is_subset_p, is_superset_p
 from predicate.standard_predicates import (
     is_int_p,
@@ -65,400 +69,97 @@ from predicate.standard_predicates import (
 
 
 @pytest.mark.parametrize(
-    "predicate",
+    ["predicate", "label"],
     [
-        always_false_p,
-        always_true_p,
-        is_falsy_p,
-        is_truthy_p,
-        intersects_p({1, 2, 3}),
-        is_subset_p({1, 2, 3}),
-        is_real_subset_p({1, 2, 3}),
-        is_superset_p({1, 2, 3}),
-        is_real_superset_p({1, 2, 3}),
+        pytest.param(always_false_p, "label=false", id="always_false"),
+        pytest.param(always_true_p, "label=true", id="always_true"),
+        pytest.param(is_falsy_p, "label=falsy", id="falsy"),
+        pytest.param(is_truthy_p, "label=truthy", id="truthy"),
+        pytest.param(intersects_p({1, 2, 3}), 'label="x ∩ {1, 2, 3} ≠ ∅"', id="intersects"),
+        pytest.param(is_subset_p({1, 2, 3}), 'label="x ⊆ {1, 2, 3}"', id="subset"),
+        pytest.param(is_real_subset_p({1, 2, 3}), 'label="x ⊂ {1, 2, 3}"', id="real_subset"),
+        pytest.param(is_superset_p({1, 2, 3}), 'label="x ⊇ {1, 2, 3}"', id="superset"),
+        pytest.param(is_real_superset_p({1, 2, 3}), 'label="x ⊃ {1, 2, 3}"', id="real_superset"),
+        pytest.param(always_true_p & always_false_p, 'label="∧"', id="and"),
+        pytest.param(always_true_p | always_false_p, 'label="∨"', id="or"),
+        pytest.param(always_true_p ^ always_false_p, 'label="⊻"', id="xor"),
+        pytest.param(all_p(predicate=always_true_p), 'label="∀"', id="all"),
+        pytest.param(any_p(predicate=always_true_p), 'label="∃"', id="any"),
+        pytest.param(Implies(NamedPredicate(name="p"), NamedPredicate(name="q")), 'label="=>"', id="implies"),
+        pytest.param(~always_true_p, 'label="¬"', id="not"),
+        pytest.param(eq_p(13), 'label="x = 13"', id="eq"),
+        pytest.param(ge_p(13), 'label="x ≥ 13"', id="ge"),
+        pytest.param(gt_p(13), 'label="x > 13"', id="gt"),
+        pytest.param(le_p(13), 'label="x ≤ 13"', id="le"),
+        pytest.param(lt_p(13), 'label="x < 13"', id="lt"),
+        pytest.param(ne_p(13), 'label="x ≠ 13"', id="ne"),
+        pytest.param(is_dict_of_p((is_str_p, is_int_p)), "label=is_dict_of", id="dict_of"),
+        pytest.param(is_tuple_of_p(is_str_p, is_int_p), "label=is_tuple_of", id="tuple_of"),
+        pytest.param(is_none_p, 'label="x = None"', id="is_none"),
+        pytest.param(is_not_none_p, 'label="x ≠ None"', id="is_not_none"),
+        pytest.param(fn_p(lambda x: x), 'label="fn: <lambda>"', id="fn"),
+        pytest.param(comp_p(lambda x: 2 * x, predicate=ge_p(2)), 'label="x ≥ 2"', id="comp"),
+        pytest.param(NamedPredicate(name="p"), "label=p", id="named"),
+        pytest.param(is_instance_p(str), "label=is_str_p", id="is_instance"),
+        pytest.param(is_str_p | (is_list_p & all_p(lazy_p("ref"))), "label=ref", id="lazy"),
+        pytest.param(is_str_p | (is_list_p & all_p(root_p)), "label=root", id="root"),
+        pytest.param(is_str_p | (is_list_p & all_p(this_p)), "label=this", id="this"),
+        pytest.param(tee_p(fn=lambda _: None), "label=tee", id="tee"),
+        pytest.param(
+            is_str_p | (is_list_p & all_p(lazy_p("unknown_ref"))), "label=unknown_ref", id="lazy_unknown_reference"
+        ),
+        pytest.param(
+            juxt_p(is_int_p, is_str_p, evaluate=exactly_one_p(predicate=eq_p(True))),
+            'label="count_p(eq_p(True), eq_p(1))"',
+            id="juxt",
+        ),
+        pytest.param(count_p(is_int_p, eq_p(2)), "label=count", id="count"),
+        pytest.param(exactly_n(3, is_int_p), 'label="exactly 3"', id="exactly"),
+        pytest.param(has_key_p(eq_p("name")), "label=has_key", id="has_key"),
+        pytest.param(keys_p(eq_p("a")), "label=keys", id="keys"),
+        pytest.param(values_p(eq_p("a")), "label=values", id="values"),
+        pytest.param(items_p(eq_p("a")), "label=items", id="items"),
+        pytest.param(has_length_p(eq_p(3)), "label=has_length", id="has_length"),
+        pytest.param(has_path_p(eq_p("a"), eq_p("b")), 'label="x = b"', id="has_path"),
+        pytest.param(is_close_p(1.0), 'label="x ≈ 1.0', id="is_close"),
+        pytest.param(is_same_p(always_true_p), "label=is_same", id="is_same"),
+        pytest.param(is_subclass_p(int), 'label="subclass of int"', id="subclass_single"),
+        pytest.param(is_subclass_p((int, str)), 'label="subclass of int, str"', id="subclass_tuple"),
+        pytest.param(is_subclass_p(int | str), 'label="subclass of int, str"', id="subclass_union"),
+        pytest.param(is_list_of_p(is_int_p), "label=is_list_of", id="list_of"),
+        pytest.param(match_p(is_int_p, is_str_p), "label=match", id="match"),
+        pytest.param(optional(is_int_p), 'label="?"', id="optional"),
+        pytest.param(plus(is_int_p), 'label="+"', id="plus"),
+        pytest.param(reduce_p(lambda acc, x: (acc + x, ge_p(0)), 0), 'label="reduce(<lambda>, 0)"', id="reduce"),
+        pytest.param(regex_p(r"\d+"), r'label="~/\d+/"', id="regex"),
+        pytest.param(repeat(2, 4, is_int_p), 'label="{2,4}"', id="repeat"),
+        pytest.param(is_set_of_p(is_int_p), "label=is_set_of", id="set_of"),
+        pytest.param(is_frozendict_of_p((is_str_p, is_int_p)), "label=is_frozendict_of", id="frozendict_of"),
+        pytest.param(is_frozenset_of_p(is_int_p), "label=is_frozenset_of", id="frozenset_of"),
+        pytest.param(star(is_int_p), 'label="*"', id="star"),
     ],
 )
-def test_format_dot(predicate):
-    dot = to_dot(predicate, "test")
+def test_format_dot_node_label(predicate, label):
+    assert label in to_dot(predicate).source
 
-    assert dot
 
-
-def test_format_dot_and():
-    predicate = always_true_p & always_false_p
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_or():
-    predicate = always_true_p | always_false_p
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_xor():
-    predicate = always_true_p ^ always_false_p
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_all():
-    predicate = all_p(predicate=always_true_p)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_any():
-    predicate = any_p(predicate=always_true_p)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_implies(p, q):
-    predicate = Implies(p, q)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_not():
-    predicate = ~always_true_p
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_eq():
-    predicate = eq_p(13)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_ge():
-    predicate = ge_p(13)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_ge_le():
-    predicate = ge_le_p(13, 42)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_ge_lt():
-    predicate = ge_lt_p(13, 42)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_gt_le():
-    predicate = gt_le_p(13, 42)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_gt_lt():
-    predicate = gt_lt_p(13, 42)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_gt():
-    predicate = gt_p(13)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_in():
-    predicate = in_p({1, 2, 3})
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_dict_of():
-    predicate = is_dict_of_p((is_str_p, is_int_p))
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_tuple_of():
-    predicate = is_tuple_of_p(is_str_p, is_int_p)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_le():
-    predicate = le_p(13)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_lt():
-    predicate = lt_p(13)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_ne():
-    predicate = ne_p(13)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_not_in():
-    predicate = not_in_p({1, 2, 3})
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_is_none():
-    predicate = is_none_p
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_show_optimized():
+def test_format_dot_show_optimized_adds_the_optimized_predicate():
     predicate = always_true_p & always_false_p
 
     dot = to_dot(predicate, show_optimized=True)
 
-    assert dot
-
-
-def test_format_dot_fn():
-    predicate = fn_p(lambda x: x)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_comp_p():
-    predicate = comp_p(lambda x: 2 * x, predicate=ge_p(2))
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_named():
-    predicate = NamedPredicate(name="p")
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_is_instance():
-    predicate = is_instance_p(str)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_lazy():
-    str_or_list_of_str = is_str_p | (is_list_p & all_p(lazy_p("str_or_list_of_str")))
-
-    dot = to_dot(str_or_list_of_str)
-
-    assert dot
-
-
-def test_format_dot_root():
-    str_or_list_of_str = is_str_p | (is_list_p & all_p(root_p))
-
-    dot = to_dot(str_or_list_of_str)
-
-    assert dot
-
-
-def test_format_dot_this():
-    str_or_list_of_str = is_str_p | (is_list_p & all_p(this_p))
-
-    dot = to_dot(str_or_list_of_str)
-
-    assert dot
-
-
-def test_format_dot_tee():
-    predicate = tee_p(fn=lambda _: None)
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_laz_unknown():
-    str_or_list_of_str = is_str_p | (is_list_p & all_p(lazy_p("str_or_list_of_str_unknown_ref")))
-
-    dot = to_dot(str_or_list_of_str)
-
-    assert dot
+    assert 'label="Optimized predicate"' in dot.source
 
 
 def test_format_dot_unknown(unknown_p):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="unknown"):
         to_dot(unknown_p)
 
 
 def test_format_dot_unknown_nested_is_an_error(unknown_p):
-    from predicate.formatter.format_dot import render
-    from predicate.result import Error
-
     result = render(to_dot(always_true_p), always_true_p & ~unknown_p, iter(range(100)))
 
     assert isinstance(result, Error)
-
-
-def test_format_dot_juxt():
-    from predicate import exactly_one_p, juxt_p
-
-    predicate = juxt_p(is_int_p, is_str_p, evaluate=exactly_one_p(predicate=eq_p(True)))
-
-    dot = to_dot(predicate)
-
-    assert dot
-
-
-def test_format_dot_count():
-    assert to_dot(count_p(is_int_p, eq_p(2)))
-
-
-def test_format_dot_exactly():
-    assert to_dot(exactly_n(3, is_int_p))
-
-
-def test_format_dot_has_key():
-    assert to_dot(has_key_p(eq_p("name")))
-
-
-def test_format_dot_keys_values():
-    assert to_dot(keys_p(eq_p("a")))
-    assert to_dot(values_p(eq_p("a")))
-
-
-def test_format_dot_items():
-    assert to_dot(items_p(eq_p("a")))
-
-
-def test_format_dot_has_length():
-    assert to_dot(has_length_p(eq_p(3)))
-
-
-def test_format_dot_has_path():
-    assert to_dot(has_path_p(eq_p("a"), eq_p("b")))
-
-
-def test_format_dot_is_close():
-    assert to_dot(is_close_p(1.0))
-
-
-def test_format_dot_is_not_none():
-    assert to_dot(is_not_none_p)
-
-
-def test_format_dot_is_same():
-    assert to_dot(is_same_p(always_true_p))
-
-
-def test_format_dot_is_subclass_single():
-    assert to_dot(is_subclass_p(int))
-
-
-def test_format_dot_is_subclass_tuple():
-    assert to_dot(is_subclass_p((int, str)))
-
-
-def test_format_dot_is_subclass_union():
-    assert to_dot(is_subclass_p(int | str))
-
-
-def test_format_dot_list_of():
-    assert to_dot(is_list_of_p(is_int_p))
-
-
-def test_format_dot_match():
-    assert to_dot(match_p(is_int_p, is_str_p))
-
-
-def test_format_dot_optional():
-    assert to_dot(optional(is_int_p))
-
-
-def test_format_dot_plus():
-    assert to_dot(plus(is_int_p))
-
-
-def test_format_dot_reduce():
-    assert to_dot(reduce_p(lambda acc, x: (acc + x, ge_p(0)), 0))
-
-
-def test_format_dot_regex():
-    assert to_dot(regex_p(r"\d+"))
-
-
-def test_format_dot_repeat():
-    assert to_dot(repeat(2, 4, is_int_p))
-
-
-def test_format_dot_set_of():
-    assert to_dot(is_set_of_p(is_int_p))
-
-
-def test_format_dot_frozendict_of():
-    assert to_dot(is_frozendict_of_p((is_str_p, is_int_p)))
-
-
-def test_format_dot_frozenset_of():
-    assert to_dot(is_frozenset_of_p(is_int_p))
-
-
-def test_format_dot_star():
-    assert to_dot(star(is_int_p))
 
 
 @pytest.mark.parametrize(
