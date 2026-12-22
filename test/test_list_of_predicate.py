@@ -1,4 +1,4 @@
-from predicate import explain, is_list_of_p, is_str_p
+from predicate import explain, is_int_p, is_list_of_p, is_str_p
 from predicate.list_of_predicate import is_single_or_list_of_p
 
 
@@ -36,7 +36,5 @@ def test_is_list_of_explain_not_a_list():
 
 
 def test_is_list_of_klass():
-    from predicate import is_int_p
-
     predicate = is_list_of_p(is_int_p)
     assert predicate.klass is not None

@@ -179,7 +179,7 @@ def test_exercise_unresolvable_annotation_is_any():
 def test_unresolvable_annotation_warning_can_be_an_error():
     with warnings.catch_warnings():
         warnings.simplefilter("error", UnresolvedAnnotationWarning)
-        with pytest.raises(UnresolvedAnnotationWarning):
+        with pytest.raises(UnresolvedAnnotationWarning, match="name 'Intt' is not defined"):
             resolved_signature(misspelt)
 
 

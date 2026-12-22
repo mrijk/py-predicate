@@ -16,8 +16,8 @@ def test_generate_count_includes_non_matching_items():
 
     values = take(20, generate_false(predicate))
 
-    for value in values:
-        assert not predicate(value)
+    assert values
+    assert all(not predicate(value) for value in values)  # invariant over generated samples
 
 
 def test_generate_count_zero_count():

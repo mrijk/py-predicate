@@ -105,12 +105,12 @@ def test_str_method_strategies_cover_all_str_predicates():
 
 
 def test_look_alike_lambda_is_not_mistaken_for_starts_with_p():
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="Can't derive a strategy for fn_p"):
         from_predicate(fn_p(lambda x: x.startswith("a")))
 
 
 def test_unknown_fn_predicate_still_has_no_strategy():
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="Can't derive a strategy for fn_p"):
         from_predicate(fn_p(str.casefold))
 
 

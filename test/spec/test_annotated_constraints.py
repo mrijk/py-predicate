@@ -67,7 +67,10 @@ def test_annotated_constraint_checked(annotation, good, bad):
 def test_annotated_constraint_generated(annotation, good, bad):
     predicate = annotation_to_predicate(annotation)
 
-    assert all(predicate(value) for value in take(50, generate_true(predicate)))
+    values = take(50, generate_true(predicate))
+
+    assert values
+    assert all(predicate(value) for value in values)
 
 
 @pytest.mark.parametrize(("annotation", "good", "bad"), CASES)

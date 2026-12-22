@@ -2,13 +2,14 @@ from typing import Any, NoReturn
 
 import pytest
 
-from predicate import is_str_p
+from predicate import eq_p, is_str_p
+from predicate.result import unwrap
+from predicate.spec.exercise.function import get_spec_from_function_annotation
+from predicate.spec.spec import InvalidSpecError
+from predicate.spec.spec_checking import check_signature_against_spec, get_return_spec
 
 
 def test_get_return_spec_uses_annotation():
-    from predicate.result import unwrap
-    from predicate.spec.spec_checking import get_return_spec
-
     def f() -> list[int]:
         return [1]
 
@@ -23,12 +24,6 @@ def test_get_return_spec_uses_annotation():
 
 
 def test_derived_spec_for_kwargs_is_a_constrained_annotation(exercised):
-    from predicate import eq_p
-    from predicate.result import unwrap
-    from predicate.spec.exercise.function import get_spec_from_function_annotation
-    from predicate.spec.spec import InvalidSpecError
-    from predicate.spec.spec_checking import check_signature_against_spec
-
     def f(x: int, **kwargs: Any) -> int:
         return x
 

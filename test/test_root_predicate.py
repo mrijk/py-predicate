@@ -1,6 +1,7 @@
 import pytest
 
 from predicate import explain, is_int_p, is_list_of_p, is_str_p, root_p
+from predicate.root_predicate import RootPredicate
 
 
 def test_root_predicate():
@@ -23,13 +24,11 @@ def test_root_predicate_with_different_root():
 
 
 def test_root_predicate_dont_call():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Don't call PredicateFactory directly"):
         root_p(13)
 
 
 def test_root_predicate_not_found():
-    from predicate.root_predicate import RootPredicate
-
     rp = RootPredicate()
     with pytest.raises(ValueError, match=r"^Could not find 'root' predicate$"):
         rp(13)

@@ -32,7 +32,7 @@ def test_lazy_predicate():
 def test_lazy_predicate_ref_not_found():
     str_or_list_of_str = is_str_p | is_list_of_p(lazy_p("str_or_list_of_str_no_ref"))
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Could not find predicate with reference"):
         assert str_or_list_of_str(["foo"])
 
 

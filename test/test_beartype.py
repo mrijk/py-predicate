@@ -30,17 +30,17 @@ def test_beartype_param_valid():
 
 
 def test_beartype_param_invalid():
-    with pytest.raises(BeartypeCallHintParamViolation):
+    with pytest.raises(BeartypeCallHintParamViolation, match="level=101 violates type hint"):
         set_volume(101)
 
 
 def test_beartype_return_invalid():
-    with pytest.raises(BeartypeCallHintReturnViolation):
+    with pytest.raises(BeartypeCallHintReturnViolation, match="return -1 violates type hint"):
         broken_volume(-1)
 
 
 def test_beartype_nested_predicate():
     assert join(["a", "b"]) == "a b"
 
-    with pytest.raises(BeartypeCallHintParamViolation):
+    with pytest.raises(BeartypeCallHintParamViolation, match=r"words=\['a', 1\] violates type hint"):
         join(["a", 1])

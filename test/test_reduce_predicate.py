@@ -1,6 +1,6 @@
 import sys
 
-from predicate import always_true_p, eq_p, ge_p, is_superset_p, reduce_p
+from predicate import always_true_p, eq_p, explain, ge_p, is_superset_p, reduce_p
 
 
 def test_reduce_is_sorted_asc():
@@ -36,8 +36,6 @@ def test_reduce_repr():
 
 
 def test_reduce_explain_success():
-    from predicate import explain
-
     predicate = reduce_p(fn=lambda acc, x: (x, ge_p(acc)), initial=-sys.maxsize - 1)
     assert explain(predicate, [1, 2, 3]) == {"result": True}
 
@@ -53,8 +51,6 @@ def test_reduce_p_async_sorted_asc():
 
 
 def test_reduce_explain_failure():
-    from predicate import explain
-
     predicate = reduce_p(fn=lambda acc, x: (x, ge_p(acc)), initial=-sys.maxsize - 1)
     result = explain(predicate, [1, 3, 2])
     assert result["result"] is False

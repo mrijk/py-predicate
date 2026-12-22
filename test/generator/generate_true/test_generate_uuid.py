@@ -41,4 +41,7 @@ def test_generate_false_uuid_ordering_without_values(predicate):
 def test_generate_uuid_not_in():
     excluded = {UUID(int=1), UUID(int=2)}
 
-    assert all(uuid not in excluded for uuid in take(50, generate_true(not_in_p(excluded))))
+    values = take(50, generate_true(not_in_p(excluded)))
+
+    assert values
+    assert all(uuid not in excluded for uuid in values)

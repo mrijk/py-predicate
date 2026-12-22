@@ -5,30 +5,43 @@ from predicate.accepts_predicate import accepts_p
 
 
 @pytest.mark.parametrize(
-    "predicate, accepted_types, rejected_types",
+    "predicate, accepted",
     [
-        (eq_p(2), (int,), (bool, str)),
-        (eq_p("foo"), (str,), (bool, int)),
-        (eq_p(3.14), (float,), (str, int, bool)),
-        (
-            eq_p(2) | eq_p(3),
-            (int,),
-            (bool, str, float),
-        ),
-        (eq_p(2) | eq_p("a"), (int, str), ()),
-        (eq_p(2) ^ eq_p("a"), (int, str), ()),
-        (in_p(5), (int, str), ()),
-        (always_true_p, (int, str), ()),
+        (eq_p(2), int),
+        (eq_p("foo"), str),
+        (eq_p(3.14), float),
+        (eq_p(2) | eq_p(3), int),
+        (eq_p(2) | eq_p("a"), int),
+        (eq_p(2) | eq_p("a"), str),
+        (eq_p(2) ^ eq_p("a"), int),
+        (eq_p(2) ^ eq_p("a"), str),
+        (in_p(5), int),
+        (in_p(5), str),
+        (always_true_p, int),
+        (always_true_p, str),
     ],
 )
-def test_accepts(predicate, accepted_types, rejected_types):
-    accepts = accepts_p(predicate=predicate)
+def test_accepts(predicate, accepted):
+    assert accepts_p(predicate=predicate)(accepted)
 
-    for accepted in accepted_types:
-        assert accepts(accepted)
 
-    for rejected in rejected_types:
-        assert not accepts(rejected)
+@pytest.mark.parametrize(
+    "predicate, rejected",
+    [
+        (eq_p(2), bool),
+        (eq_p(2), str),
+        (eq_p("foo"), bool),
+        (eq_p("foo"), int),
+        (eq_p(3.14), str),
+        (eq_p(3.14), int),
+        (eq_p(3.14), bool),
+        (eq_p(2) | eq_p(3), bool),
+        (eq_p(2) | eq_p(3), str),
+        (eq_p(2) | eq_p(3), float),
+    ],
+)
+def test_rejects(predicate, rejected):
+    assert not accepts_p(predicate=predicate)(rejected)
 
 
 def test_accepts_explain():

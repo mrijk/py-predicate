@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 
 from predicate import explain, not_in_p
@@ -34,7 +36,5 @@ def test_explain_failure():
 
 
 def test_not_in_p_klass_non_iterable():
-    from typing import Any
-
     predicate = not_in_p(Contains13())
     assert predicate.klass is Any

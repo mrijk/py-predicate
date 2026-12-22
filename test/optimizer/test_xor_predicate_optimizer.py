@@ -1,3 +1,5 @@
+import pytest
+
 from predicate import (
     always_false_p,
     always_true_p,
@@ -12,6 +14,7 @@ from predicate import (
     lt_p,
     optimize,
 )
+from predicate.standard_predicates import is_float_p, is_int_p, is_str_p
 
 
 def test_xor_optimize_false_true():
@@ -309,7 +312,6 @@ def test_xor_optimize_nested_not_optimizable():
 
 def test_xor_left_xor_both_inner_fail():
     # (p ^ q) ^ r where neither inner cross-xor optimizes — covers the nested NotOptimized() path
-    from predicate.standard_predicates import is_float_p, is_int_p, is_str_p
 
     predicate = (is_int_p ^ is_str_p) ^ is_float_p
     result = optimize(predicate)
@@ -318,7 +320,6 @@ def test_xor_left_xor_both_inner_fail():
 
 def test_xor_right_xor_no_optimize():
     # p ^ (q ^ r) where q ^ r stays a XorPredicate after optimize — covers _, XorPredicate() case
-    from predicate.standard_predicates import is_int_p, is_str_p
 
     predicate = ge_p(2) ^ (is_int_p ^ is_str_p)
     result = optimize(predicate)
@@ -329,7 +330,6 @@ def test_xor_and_right_different_left_not_optimized():
     # Regression: p ^ (a & b) where a != p must NOT be "optimized" to p & ~b.
     # Previously the unguarded case _ fallthrough would incorrectly fire, e.g.
     # is_int_p ^ (is_str_p & ge_p(3)) would wrongly become is_int_p & lt_p(3).
-    from predicate.standard_predicates import is_int_p, is_str_p
 
     predicate = is_int_p ^ (is_str_p & ge_p(3))
 
@@ -338,11 +338,18 @@ def test_xor_and_right_different_left_not_optimized():
     assert optimized != is_int_p & lt_p(3)
 
 
-def test_xor_optimize_p_xor_not_p_and_q_keeps_meaning():
-    p, q = lt_p(4), gt_p(-2)
-    for predicate in (p ^ (~p & q), p ^ (q & ~p)):
-        optimized = optimize(predicate)
-        assert all(predicate(x) == optimized(x) for x in range(-10, 11))
+@pytest.mark.parametrize("x", range(-10, 11))
+@pytest.mark.parametrize(
+    "predicate",
+    [
+        pytest.param(lt_p(4) ^ (~lt_p(4) & gt_p(-2)), id="not_p_and_q"),
+        pytest.param(lt_p(4) ^ (gt_p(-2) & ~lt_p(4)), id="q_and_not_p"),
+    ],
+)
+def test_xor_optimize_p_xor_not_p_and_q_keeps_meaning(predicate, x):
+    optimized = optimize(predicate)
+
+    assert predicate(x) == optimized(x)
 
 
 def test_xor_of_exclusive_predicates_is_or():

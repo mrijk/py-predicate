@@ -8,6 +8,8 @@ from predicate import (
     always_false_p,
     eq_false_p,
     eq_true_p,
+    explain,
+    ge_p,
     is_bool_p,
     is_callable_p,
     is_complex_p,
@@ -25,6 +27,7 @@ from predicate import (
     is_str_p,
     is_tuple_p,
     is_uuid_p,
+    le_p,
     zero_p,
 )
 from predicate.is_instance_predicate import is_frozendict_p, is_sentinel_p, is_template_p
@@ -34,6 +37,7 @@ from predicate.standard_predicates import (
     is_iterable_of_p,
     is_single_or_iterable_of_p,
 )
+from predicate.xor_predicate import xor_p
 
 
 def test_eq_true_p():
@@ -207,7 +211,7 @@ def test_is_uuid_p():
 
 
 def test_base_predicate():
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="Can't instantiate abstract class Predicate"):
         Predicate()
 
 
@@ -267,8 +271,6 @@ def test_not_predicate_contains():
 
 
 def test_xor_predicate_explain_failure():
-    from predicate import explain, ge_p, le_p
-
     predicate = ge_p(2) ^ le_p(4)
     # x=3: both ge_p(2) and le_p(4) are True → XOR is False
     result = explain(predicate, 3)
@@ -282,9 +284,6 @@ def test_xor_predicate_contains():
 
 
 def test_xor_p_factory():
-    from predicate import ge_p
-    from predicate.xor_predicate import xor_p
-
     predicate = xor_p(ge_p(2), ge_p(4))
     assert predicate(2)
     assert predicate(3)

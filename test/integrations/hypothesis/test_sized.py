@@ -100,7 +100,7 @@ def test_length_beyond_the_maximum_cannot_be_generated():
     @given(from_predicate(has_length_p(eq_p(500))))
     def check(x): ...
 
-    with pytest.raises((Unsatisfiable, FailedHealthCheck)):
+    with pytest.raises((Unsatisfiable, FailedHealthCheck), match="filtering out a lot of inputs"):
         check()
 
 

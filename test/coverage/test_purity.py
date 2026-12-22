@@ -3,8 +3,11 @@ import sys
 from pathlib import Path
 
 import pytest
+from more_itertools import consume
 from typer.testing import CliRunner
 
+from predicate import exercise
+from predicate.coverage import purity
 from predicate.coverage.__main__ import app
 from predicate.coverage.purity import _package_name, analyze, count_flaky, summarize, summarize_exercise
 
@@ -258,16 +261,11 @@ def test_exercise_importing_ctypes_is_not_blocked_but_loading_a_library_is(tmp_p
     assert exercise == {"imports_ctypes": "ok", "loads_library": "blocked"}
 
 
+@pytest.mark.parametrize("attempt", range(3))  # repeated: one draw of generated modules could be lucky
 @pytest.mark.parametrize("name", ["summarize", "summarize_exercise", "count_flaky", "failed_only"])
-def test_report_functions_are_exercisable(name):
-    from more_itertools import consume
-
-    from predicate import exercise
-    from predicate.coverage import purity
-
+def test_report_functions_are_exercisable(name, attempt):
     # the modules are typed as ModuleInfo, so exercise draws no dict without "functions"
-    for _ in range(3):
-        consume(exercise(getattr(purity, name), None, 20))
+    consume(exercise(getattr(purity, name), None, 20))
 
 
 def test_exclude_tests_by_default_and_by_glob(tmp_path):
@@ -336,43 +334,66 @@ def test_cli_by_package(tmp_path):
     assert lines.index(f"  {tmp_path / 'a'}: 1/2 pure") < lines.index(f"  {tmp_path / 'b'}: 1/1 pure")
 
 
+@pytest.fixture
+def create_files(tmp_path):
+    def create(*names):
+        for name in names:
+            (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+            (tmp_path / name).write_text("")
+
+    return create
+
+
 @pytest.mark.parametrize(
-    "files, target, expected",
+    "files, target, expected, root",
     [
-        (["pkg/__init__.py", "pkg/mod.py"], "pkg/mod.py", "pkg.mod"),
-        (["pkg/__init__.py", "pkg/sub/__init__.py", "pkg/sub/mod.py"], "pkg/sub/mod.py", "pkg.sub.mod"),
-        (["pkg/__init__.py"], "pkg/__init__.py", "pkg"),
-        (["pkg/__init__.py", "pkg/ns/mod.py"], "pkg/ns/mod.py", "pkg.ns.mod"),
-        (["pkg/__init__.py", "pkg/ns/inner/mod.py"], "pkg/ns/inner/mod.py", "pkg.ns.inner.mod"),
-        (["pkg/__init__.py", "pkg/a/b/__init__.py", "pkg/a/b/mod.py"], "pkg/a/b/mod.py", "b.mod"),
-        (["script.py"], "script.py", None),
-        (["dir/script.py"], "dir/script.py", None),
-    ],
-    ids=[
-        "module",
-        "subpackage",
-        "init",
-        "namespace",
-        "nested namespace",
-        "package below a namespace",
-        "script",
-        "script in a directory",
+        pytest.param(["pkg/__init__.py", "pkg/mod.py"], "pkg/mod.py", "pkg.mod", "", id="module"),
+        pytest.param(
+            ["pkg/__init__.py", "pkg/sub/__init__.py", "pkg/sub/mod.py"],
+            "pkg/sub/mod.py",
+            "pkg.sub.mod",
+            "",
+            id="subpackage",
+        ),
+        pytest.param(["pkg/__init__.py"], "pkg/__init__.py", "pkg", "", id="init"),
+        pytest.param(["pkg/__init__.py", "pkg/ns/mod.py"], "pkg/ns/mod.py", "pkg.ns.mod", "", id="namespace"),
+        pytest.param(
+            ["pkg/__init__.py", "pkg/ns/inner/mod.py"],
+            "pkg/ns/inner/mod.py",
+            "pkg.ns.inner.mod",
+            "",
+            id="nested namespace",
+        ),
+        pytest.param(
+            ["pkg/__init__.py", "pkg/a/b/__init__.py", "pkg/a/b/mod.py"],
+            "pkg/a/b/mod.py",
+            "b.mod",
+            "pkg/a",
+            id="package below a namespace",
+        ),
     ],
 )
-def test_package_name(tmp_path, files, target, expected):
-    for name in files:
-        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
-        (tmp_path / name).write_text("")
+def test_package_name(tmp_path, create_files, files, target, expected, root):
+    create_files(*files)
 
-    found = _package_name(tmp_path / target)
+    found_root, name = _package_name(tmp_path / target)
 
-    if expected is None:
-        assert found is None
-    else:
-        root, name = found
-        assert name == expected
-        # the root is what has to be on sys.path for the dotted name to import
-        assert root == (tmp_path / "pkg" / "a" if expected == "b.mod" else tmp_path).resolve()
+    assert name == expected
+    # the root is what has to be on sys.path for the dotted name to import
+    assert found_root == (tmp_path / root).resolve()
+
+
+@pytest.mark.parametrize(
+    "files, target",
+    [
+        pytest.param(["script.py"], "script.py", id="script"),
+        pytest.param(["dir/script.py"], "dir/script.py", id="script in a directory"),
+    ],
+)
+def test_package_name_of_a_script_is_none(tmp_path, create_files, files, target):
+    create_files(*files)
+
+    assert _package_name(tmp_path / target) is None
 
 
 def test_analyze_module_in_a_namespace_package(tmp_path, monkeypatch):

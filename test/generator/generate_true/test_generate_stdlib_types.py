@@ -87,7 +87,10 @@ def test_generate_date_is_not_datetime():
 
 
 def test_generate_path_keeps_class():
-    assert all(type(value) is PureWindowsPath for value in take(20, generate_true(is_instance_p(PureWindowsPath))))
+    values = take(20, generate_true(is_instance_p(PureWindowsPath)))
+
+    assert values
+    assert all(type(value) is PureWindowsPath for value in values)
 
 
 def test_generate_edge_cases():
@@ -96,23 +99,42 @@ def test_generate_edge_cases():
     assert PurePath() in take(300, generate_true(is_instance_p(PurePath)))
 
 
-def test_generate_pattern_keeps_kind():
-    assert all(isinstance(value.pattern, str) for value in take(20, generate_true(is_instance_p(re.Pattern[str]))))
-    assert all(isinstance(value.pattern, bytes) for value in take(20, generate_true(is_instance_p(re.Pattern[bytes]))))
+@pytest.mark.parametrize(
+    ["annotation", "kind"],
+    [
+        pytest.param(re.Pattern[str], str, id="str"),
+        pytest.param(re.Pattern[bytes], bytes, id="bytes"),
+    ],
+)
+def test_generate_pattern_keeps_kind(annotation, kind):
+    values = take(20, generate_true(is_instance_p(annotation)))
+
+    assert values
+    assert all(isinstance(value.pattern, kind) for value in values)
 
 
 def test_generate_supports_index_is_only_ints():
-    assert all(type(value) is int for value in take(50, generate_true(is_instance_p(SupportsIndex))))
+    values = take(50, generate_true(is_instance_p(SupportsIndex)))
+
+    assert values
+    assert all(type(value) is int for value in values)
 
 
-def test_generated_values_are_usable():
-    assert all(len(range(100)[s]) >= 0 for s in take(50, generate_true(is_instance_p(slice))))
-    assert all(time_module.strftime("%Y", t) for t in take(20, generate_true(is_instance_p(time_module.struct_time))))
-    assert all(
-        datetime(2024, 1, 1, tzinfo=tz).utcoffset() is not None for tz in take(20, generate_true(is_instance_p(tzinfo)))
-    )
-    assert all(eval(ref.__forward_arg__) for ref in take(20, generate_true(is_instance_p(ForwardRef))))  # noqa: S307
-    assert all(eval(code, {"x": 1}) is not ... for code in take(20, generate_true(is_instance_p(types.CodeType))))  # noqa: S307
+@pytest.mark.parametrize(
+    ["klass", "is_usable"],
+    [
+        pytest.param(slice, lambda s: len(range(100)[s]) >= 0, id="slice"),
+        pytest.param(time_module.struct_time, lambda t: time_module.strftime("%Y", t), id="struct_time"),
+        pytest.param(tzinfo, lambda tz: datetime(2024, 1, 1, tzinfo=tz).utcoffset() is not None, id="tzinfo"),
+        pytest.param(ForwardRef, lambda ref: eval(ref.__forward_arg__), id="forward_ref"),  # noqa: S307
+        pytest.param(types.CodeType, lambda code: eval(code, {"x": 1}) is not ..., id="code"),  # noqa: S307
+    ],
+)
+def test_generated_values_are_usable(klass, is_usable):
+    values = take(20, generate_true(is_instance_p(klass)))
+
+    assert values
+    assert all(is_usable(value) for value in values)  # invariant over generated samples
 
 
 def _ast_classes(klass=ast.AST):
@@ -139,7 +161,10 @@ def test_generate_every_ast_node_class():
 
 
 def test_generate_log_records_have_valid_messages():
-    assert all(isinstance(r.getMessage(), str) for r in take(50, generate_true(is_instance_p(logging.LogRecord))))
+    values = take(50, generate_true(is_instance_p(logging.LogRecord)))
+
+    assert values
+    assert all(isinstance(r.getMessage(), str) for r in values)
 
 
 def test_generate_event_loops_are_reused():

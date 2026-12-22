@@ -74,5 +74,5 @@ def test_is_url_p_schemes():
     assert not predicate("http://a.b")
     assert_generated_true(predicate)
     assert is_url_p("ftp")("ftp://a.b")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="schemes must not be empty"):
         is_url_p([])

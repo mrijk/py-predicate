@@ -26,7 +26,7 @@ from predicate import (
     lt_p,
     ne_p,
 )
-from predicate.constructor.construct import construct
+from predicate.constructor.construct import construct, create_mutations
 
 
 @pytest.mark.parametrize(
@@ -109,8 +109,6 @@ def test_construct_xor(predicate_pair):
 
 
 def test_create_mutations_skips_incompatible_klasses():
-    from predicate.constructor.construct import create_mutations
-
     candidates = [ge_p(2), eq_p("foo")]
     results = list(create_mutations(candidates, false_set=[1, "bar"], true_set=[3, "foo"]))
 

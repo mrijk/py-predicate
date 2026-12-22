@@ -1,6 +1,19 @@
 import pytest
+from more_itertools import take
 
-from predicate import all_p, any_p, explain, ge_p, is_bool_p, is_int_p, is_list_of_p, is_predicate_of_p, le_p, lt_p
+from predicate import (
+    all_p,
+    any_p,
+    explain,
+    ge_p,
+    generate_true,
+    is_bool_p,
+    is_int_p,
+    is_list_of_p,
+    is_predicate_of_p,
+    le_p,
+    lt_p,
+)
 from predicate.predicate import Predicate
 from predicate.standard_predicates import is_str_p
 
@@ -65,10 +78,6 @@ def test_is_predicate_of_type_explain_not_predicate():
 
 
 def test_is_predicate_of_max_depth():
-    from more_itertools import take
-
-    from predicate import generate_true
-
     def largest(depth):
         return max(len(repr(p)) for p in take(500, generate_true(is_predicate_of_p(bool, max_depth=depth))))
 

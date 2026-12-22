@@ -60,21 +60,22 @@ def test_matches_python_int(value):
     assert is_int_str_p(value) is expected
 
 
+@pytest.mark.skipif(sys.get_int_max_str_digits() == 0, reason="Interpreter has no integer string conversion limit")
 def test_respects_runtime_integer_length_limit():
     limit = sys.get_int_max_str_digits()
-    if limit == 0:
-        pytest.skip("Interpreter has no integer string conversion limit")
+
     assert not is_int_str_p("1" * (limit + 1))
     assert sys.get_int_max_str_digits() == limit
 
 
 @pytest.mark.parametrize("generate, expected", [(generate_true, True), (generate_false, False)])
-def test_generators_are_repeatable_nonempty_string_streams(generate, expected):
-    for _ in range(2):
-        values = list(islice(generate(is_int_str_p), 100))
-        assert len(values) == 100
-        assert all(isinstance(value, str) for value in values)
-        assert all(is_int_str_p(value) is expected for value in values)
+@pytest.mark.parametrize("call", [1, 2])  # repeated: a second call must give a fresh stream
+def test_generators_are_repeatable_nonempty_string_streams(generate, expected, call):
+    values = list(islice(generate(is_int_str_p), 100))
+
+    assert len(values) == 100
+    assert all(isinstance(value, str) for value in values)  # invariant over generated samples
+    assert all(is_int_str_p(value) is expected for value in values)  # invariant over generated samples
 
 
 def test_public_export_and_fn_fallback():

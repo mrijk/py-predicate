@@ -1,3 +1,4 @@
+import pytest
 from more_itertools import take
 
 from predicate import (
@@ -16,15 +17,18 @@ from predicate import (
 )
 
 
-def test_generate_sequence_with_unsatisfiable_predicate_ends_cleanly():
-    # An exhausted inner generator must end the outer one, not raise RuntimeError (PEP 479)
-    for predicate in (
+@pytest.mark.parametrize(
+    "predicate",
+    [
         match_p(eq_p(1), exactly_n(2, always_false_p)),
         match_p(exactly_n(2, always_false_p), eq_p(1)),
         match_p(repeat(1, 3, always_false_p), eq_p(1)),
         match_p(star(always_false_p), eq_p(1)),
-    ):
-        assert isinstance(take(5, generate_true(predicate)), list)
+    ],
+)
+def test_generate_sequence_with_unsatisfiable_predicate_ends_cleanly(predicate):
+    # An exhausted inner generator must end the outer one, not raise RuntimeError (PEP 479)
+    assert isinstance(take(5, generate_true(predicate)), list)
 
 
 def test_generate_count_with_unsatisfiable_length_ends_cleanly():

@@ -36,7 +36,7 @@ def test_absolute_tolerance_without_relative_slack():
     "target,delta", [(0.0, -1.0), (0.0, math.nan), (0.0, math.inf), (math.inf, 1.0), (math.nan, 1.0)]
 )
 def test_invalid_absolute_tolerance(target, delta):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be finite"):
         is_within_p(target, delta)
 
 
@@ -63,8 +63,9 @@ def test_numeric_domains(value, non_negative, non_positive, probability):
 @pytest.mark.parametrize(
     "predicate", [is_integer_valued_p, is_probability_p, non_neg_p, non_pos_p, is_within_p(0.0, 0.1)]
 )
-def test_float_predicate_generators(predicate):
-    for generator, expected in [(generate_true, True), (generate_false, False)]:
-        values = list(islice(generator(predicate), 20))
-        assert len(values) == 20
-        assert all(predicate(value) is expected for value in values)
+@pytest.mark.parametrize("generator, expected", [(generate_true, True), (generate_false, False)])
+def test_float_predicate_generators(predicate, generator, expected):
+    values = list(islice(generator(predicate), 20))
+
+    assert len(values) == 20
+    assert all(predicate(value) is expected for value in values)  # invariant over generated samples

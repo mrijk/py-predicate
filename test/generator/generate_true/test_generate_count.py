@@ -17,8 +17,7 @@ def test_generate_count_includes_non_matching_items():
     values = take(20, generate_true(predicate))
 
     assert any(len(v) > 2 for v in values), "Expected some iterables with extra non-matching items"
-    for value in values:
-        assert predicate(value)
+    assert all(predicate(value) for value in values)  # invariant over generated samples
 
 
 def test_generate_count_zero():

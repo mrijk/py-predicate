@@ -1,4 +1,5 @@
 import reactivex as rx
+from more_itertools import consume
 from reactivex.internal.exceptions import SequenceContainsNoElementsError
 from reactivex.subject import Subject
 
@@ -55,8 +56,7 @@ def test_partition_p():
     matching, non_matching = partition_p(gt_p(2))(source)
     matches, non_matches = collect(matching), collect(non_matching)
 
-    for item in (1, 2, 3, 4):
-        source.on_next(item)
+    consume(map(source.on_next, (1, 2, 3, 4)))
 
     assert matches == [3, 4]
     assert non_matches == [1, 2]

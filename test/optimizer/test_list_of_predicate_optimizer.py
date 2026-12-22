@@ -1,3 +1,5 @@
+import pytest
+
 from predicate import (
     always_false_p,
     always_true_p,
@@ -92,10 +94,10 @@ def test_optimize_list_of_false_semantics():
     assert not optimized("not-a-list")
 
 
-def test_optimize_list_of_not_semantics(p):
+@pytest.mark.parametrize("x", [[], [1, 2], ["a"], [True], [None]])
+def test_optimize_list_of_not_semantics(p, x):
     optimized = optimize(is_list_of_p(~p))
 
     original = is_list_of_p(~p)
 
-    for x in [[], [1, 2], ["a"], [True], [None]]:
-        assert optimized(x) == original(x)
+    assert optimized(x) == original(x)

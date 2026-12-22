@@ -18,8 +18,8 @@ def test_generate_match(predicates):
     assert_generated_false(predicate)
 
 
-def test_generate_match_exactly_n_is_false_every_time():
+@pytest.mark.parametrize("attempt", range(50))  # repeated: one draw of values could be lucky
+def test_generate_match_exactly_n_is_false_every_time(attempt):
     # A list with 3 leading ints matches exactly_n(3, is_int_p), so a false value must not be a long list whose only
-    # false item comes late. Repeated, as one draw of values could be lucky.
-    for _ in range(50):
-        assert_generated_false(match_p(exactly_n(3, is_int_p)))
+    # false item comes late.
+    assert_generated_false(match_p(exactly_n(3, is_int_p)))

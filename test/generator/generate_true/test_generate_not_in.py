@@ -25,5 +25,5 @@ def test_generate_not_in(predicate):
 
 def test_generate_not_in_unknown():
     predicate = not_in_p({None})
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Can't generate for type <class 'NoneType'>"):
         take(5, generate_true(predicate))

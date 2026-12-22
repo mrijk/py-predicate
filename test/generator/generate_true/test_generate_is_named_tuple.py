@@ -20,9 +20,12 @@ def test_generate_named_tuple_instance():
     predicate = is_instance_p(Point)
     assert_generated_true(predicate)
 
-    for point in take(10, generate_true(predicate)):
-        assert isinstance(point.x, int)
-        assert isinstance(point.label, str)
+    points = take(10, generate_true(predicate))
+
+    assert points
+    # invariants over generated samples
+    assert all(isinstance(point.x, int) for point in points)
+    assert all(isinstance(point.label, str) for point in points)
 
 
 def test_generate_untyped_named_tuple_instance():

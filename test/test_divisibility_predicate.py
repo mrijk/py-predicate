@@ -17,7 +17,7 @@ def test_divisible_by_p():
 
 
 def test_divisible_by_zero():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="n must not be zero"):
         divisible_by_p(0)
 
 
@@ -40,11 +40,12 @@ def test_is_factor_of_p():
 
 
 @pytest.mark.parametrize("p", [divisible_by_p(3), coprime_with_p(9), is_factor_of_p(12), is_factor_of_p(0)])
-def test_generate(p):
-    for value in islice(generate_true(p), 10):
-        assert p(value)
-    for value in islice(generate_false(p), 10):
-        assert not p(value)
+@pytest.mark.parametrize("generate, expected", [(generate_true, True), (generate_false, False)])
+def test_generate(p, generate, expected):
+    values = list(islice(generate(p), 10))
+
+    assert values
+    assert all(p(value) is expected for value in values)  # invariant over generated samples
 
 
 def test_explain():
