@@ -24,7 +24,7 @@ def test_root_predicate_with_different_root():
 
 
 def test_root_predicate_dont_call():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Don't call PredicateFactory directly"):
         root_p(13)
 
 

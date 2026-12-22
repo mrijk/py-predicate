@@ -36,7 +36,7 @@ def test_absolute_tolerance_without_relative_slack():
     "target,delta", [(0.0, -1.0), (0.0, math.nan), (0.0, math.inf), (math.inf, 1.0), (math.nan, 1.0)]
 )
 def test_invalid_absolute_tolerance(target, delta):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="must be finite"):
         is_within_p(target, delta)
 
 

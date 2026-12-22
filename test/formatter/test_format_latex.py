@@ -113,7 +113,7 @@ def test_format_latex_two_levels(predicate, expected):
 
 
 def test_format_latex_unknown(unknown_p):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Unknown predicate type"):
         to_latex(unknown_p)
 
 

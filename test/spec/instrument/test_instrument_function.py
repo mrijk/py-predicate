@@ -62,7 +62,9 @@ def test_instrument_validates_args_before_executing():
     def func_with_side_effect(x: int) -> int:
         return body(x)
 
-    with pytest.raises(SpecViolationError):
+    with pytest.raises(
+        SpecViolationError, match="Parameter predicate for parameter 'x' of function func_with_side_effect failed"
+    ):
         func_with_side_effect("not-an-int")
 
     body.assert_not_called()
@@ -355,7 +357,7 @@ def test_fn_and_fn_p_both_failing_raise_spec_violation():
     f = instrument_function(
         lambda x: x, {"args": {"x": is_int_p}, "fn": lambda x, ret: False, "fn_p": lambda x: is_int_p & ~is_int_p}
     )
-    with pytest.raises(SpecViolationError):
+    with pytest.raises(SpecViolationError, match="fn constraint for function <lambda> failed"):
         f(1)
 
 
@@ -364,7 +366,7 @@ def test_invalid_argument_is_reported_before_snapshot_is_taken():
     def f(items):
         return items
 
-    with pytest.raises(SpecViolationError):
+    with pytest.raises(SpecViolationError, match="Parameter predicate for parameter 'items' of function f failed"):
         f(5)  # len(5) would raise a TypeError if the snapshot came first
 
 

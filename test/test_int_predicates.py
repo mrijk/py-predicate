@@ -45,7 +45,7 @@ def test_has_bit_set_p():
     assert has_bit_set_p(2)(0b100)
     assert not has_bit_set_p(1)(0b100)
     assert has_bit_set_p(1)(-1)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="i must not be negative"):
         has_bit_set_p(-1)
 
 
@@ -54,7 +54,7 @@ def test_has_all_bits_p():
     assert p(0b111)
     assert not p(0b100)
     assert has_all_bits_p(0)(0)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="mask must not be negative"):
         has_all_bits_p(-1)
 
 

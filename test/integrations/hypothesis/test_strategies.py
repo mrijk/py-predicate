@@ -165,7 +165,7 @@ def test_from_predicate_unsatisfiable_bounds():
 
 
 def test_from_predicate_unknown_type():
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="Can't derive a strategy for fn_p"):
         from_predicate(fn_p(lambda x: x > 0))
 
 

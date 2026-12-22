@@ -211,7 +211,7 @@ def test_is_uuid_p():
 
 
 def test_base_predicate():
-    with pytest.raises(TypeError):
+    with pytest.raises(TypeError, match="Can't instantiate abstract class Predicate"):
         Predicate()
 
 

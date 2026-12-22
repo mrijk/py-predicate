@@ -19,5 +19,5 @@ def test_annotated_types_valid():
 
 
 def test_annotated_types_invalid():
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="Predicate failed"):
         Person(name="alice", age=200)

@@ -51,7 +51,7 @@ def test_instrumentation_switch_is_checked_at_call_time():
     assert add(1.5, 1) == 2.5
 
     set_instrumentation(True)
-    with pytest.raises(SpecViolationError):
+    with pytest.raises(SpecViolationError, match="Parameter predicate for parameter 'x' of function add failed"):
         add(1.5, 1)
 
 

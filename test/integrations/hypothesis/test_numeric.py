@@ -51,5 +51,5 @@ def test_unsatisfiable_bounds_generate_nothing(predicate):
     def check(x):
         raise AssertionError("generated a value for an empty range")
 
-    with pytest.raises(Unsatisfiable):
+    with pytest.raises(Unsatisfiable, match="empty strategy"):
         check()

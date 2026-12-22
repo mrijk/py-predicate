@@ -16,13 +16,13 @@ def test_valid():
 
 
 def test_inner_type_runs_first():
-    with pytest.raises(ValidationError) as e:
+    with pytest.raises(ValidationError, match="Input should be a valid integer") as e:
         Model(x="abc")
     assert e.value.errors()[0]["type"] == "int_parsing"
 
 
 def test_invalid():
-    with pytest.raises(ValidationError) as e:
+    with pytest.raises(ValidationError, match="Predicate failed: ge_p") as e:
         Model(x=100)
     error = e.value.errors()[0]
     assert error["type"] == "predicate_failed"
@@ -33,5 +33,5 @@ def test_invalid():
 def test_type_adapter():
     adapter = TypeAdapter(Annotated[int, PredicateValidator(ge_p(0))])
     assert adapter.validate_python(1) == 1
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="Predicate failed: ge_p"):
         adapter.validate_python(-1)

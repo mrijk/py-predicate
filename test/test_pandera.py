@@ -22,12 +22,12 @@ def test_pandera_valid():
 def test_pandera_invalid():
     df = pd.DataFrame({"name": ["alice", "bob"], "age": [30, 200]})
 
-    with pytest.raises(SchemaError):
+    with pytest.raises(SchemaError, match="failed element-wise validator"):
         schema.validate(df)
 
 
 def test_pandera_invalid_type():
     df = pd.DataFrame({"name": ["alice", 1], "age": [30, 40]})
 
-    with pytest.raises(SchemaError):
+    with pytest.raises(SchemaError, match="failed element-wise validator"):
         schema.validate(df)

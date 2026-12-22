@@ -17,7 +17,7 @@ def test_divisible_by_p():
 
 
 def test_divisible_by_zero():
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="n must not be zero"):
         divisible_by_p(0)
 
 

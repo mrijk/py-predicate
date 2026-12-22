@@ -135,5 +135,5 @@ def test_parser_ge_p(expression, expected):
 def test_parser_gt_p():
     expression = "gt_p(2)"
 
-    with pytest.raises(Exception):  # noqa: B017
+    with pytest.raises(Exception, match="No terminal matches"):  # noqa: B017
         parse_expression(expression)

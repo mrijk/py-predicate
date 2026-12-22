@@ -371,7 +371,7 @@ def test_generate_fn_p():
 
 
 def test_generate_false_unknown(unknown_p):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Please register generator for correct predicate type"):
         take(5, generate_false(unknown_p))
 
 
@@ -386,7 +386,7 @@ def test_generate_false_unknown(unknown_p):
 )
 def test_generate_false_unknown_compare(compare_predicate):
     predicate = compare_predicate(v=None)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Can't generate for type <class 'NoneType'>"):
         take(5, generate_false(predicate))
 
 
@@ -401,7 +401,7 @@ def test_generate_false_unknown_compare(compare_predicate):
 )
 def test_generate_false_unknown_range(range_predicate):
     predicate = range_predicate(lower="bar", upper="foo")
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Can't generate for type <class 'str'>"):
         take(5, generate_false(predicate))
 
 

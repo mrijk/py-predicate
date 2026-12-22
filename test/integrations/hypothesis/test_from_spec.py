@@ -60,7 +60,7 @@ def test_from_spec_no_arguments():
 
 
 def test_from_spec_invalid_spec():
-    with pytest.raises(InvalidSpecError):
+    with pytest.raises(InvalidSpecError, match="Parameter 'z' not in function signature"):
         from_spec(adder, {"args": {"z": is_int_p}, "ret": is_int_p})
 
 
@@ -86,7 +86,7 @@ def test_given_spec_wrong_return_type():
     def f(x, y):
         return str(x + y)
 
-    with pytest.raises(SpecViolationError):
+    with pytest.raises(SpecViolationError, match="0 is not an instance of type int"):
         given_spec(f, add_spec)()
 
 
@@ -95,7 +95,7 @@ def test_given_spec_fn_constraint():
         return x - 1
 
     spec = {"args": {"x": is_int_p}, "ret": is_int_p, "fn": lambda x, ret: ret > x}
-    with pytest.raises(SpecViolationError):
+    with pytest.raises(SpecViolationError, match="fn constraint failed for inputs"):
         given_spec(f, spec)()
 
 
@@ -121,7 +121,7 @@ def test_given_spec_unexpected_exception():
         raise KeyError(x)
 
     spec = {"args": {"x": is_int_p}, "ret": is_int_p, "raises": ValueError}
-    with pytest.raises(SpecViolationError):
+    with pytest.raises(SpecViolationError, match="unexpected exception KeyError"):
         given_spec(f, spec)()
 
 
@@ -129,7 +129,7 @@ def test_given_spec_exception_not_in_spec_propagates():
     def f(x):
         raise KeyError(x)
 
-    with pytest.raises(KeyError):
+    with pytest.raises(KeyError, match="0"):
         given_spec(f, {"args": {"x": is_int_p}, "ret": is_int_p})()
 
 
@@ -146,7 +146,7 @@ def test_given_spec_shrinks_to_minimal_example():
         return x if x < 100 else "oops"
 
     spec = {"args": {"x": ge_p(0) & lt_p(1000)}, "ret": is_int_p}
-    with pytest.raises(SpecViolationError) as error:
+    with pytest.raises(SpecViolationError, match="oops is not an instance of type int") as error:
         given_spec(f, spec)()
     assert "'x': 100" in "".join(error.value.__notes__)
 
@@ -155,7 +155,7 @@ def test_given_spec_async_not_supported():
     async def f(x: int) -> int:
         return x
 
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(NotImplementedError, match="doesn't support async functions or generators"):
         given_spec(f)
 
 
@@ -163,7 +163,7 @@ def test_given_spec_generator_not_supported():
     def f(x: int):
         yield x
 
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(NotImplementedError, match="doesn't support async functions or generators"):
         given_spec(f, {"args": {"x": is_int_p}, "ret": is_int_p})
 
 
@@ -172,5 +172,5 @@ def test_given_spec_class_not_supported():
         def __call__(self, x):
             return x
 
-    with pytest.raises(NotImplementedError):
+    with pytest.raises(NotImplementedError, match="only supports functions for now"):
         given_spec(Adder(), {"args": {"x": is_int_p}, "ret": is_int_p})
