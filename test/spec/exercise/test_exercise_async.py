@@ -99,7 +99,7 @@ async def test_exercise_async_function_no_annotation(collect_all):
     async def dup(x):
         return x
 
-    with pytest.raises(InvalidSpecError, match="Cannot derive spec for 'dup': missing return annotation"):
+    with pytest.raises(InvalidSpecError, match="Cannot derive spec for 'dup': parameter 'x' has no annotation"):
         await collect_all(exercise(dup))
 
 

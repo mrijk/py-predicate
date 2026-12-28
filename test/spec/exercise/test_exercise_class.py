@@ -63,10 +63,9 @@ class _AsyncNoReturn:
 
 @pytest.mark.parametrize("obj", [pytest.param(_NoReturn(), id="sync"), pytest.param(_AsyncNoReturn(), id="async")])
 async def test_exercise_class_no_return_annotation(obj, collect_all):
-    message = f"Cannot derive spec for '{type(obj).__name__}': missing return annotation"
+    [(_, result)] = await collect_all(exercise(obj, n=1))
 
-    with pytest.raises(InvalidSpecError, match=message):
-        await collect_all(exercise(obj))
+    assert isinstance(result, int)
 
 
 class _VarArgs:

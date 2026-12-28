@@ -13,7 +13,6 @@ from predicate.is_predicate_of_p import IsPredicateOfPredicate
 from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, collect
 from predicate.spec.annotation import (
-    annotation_to_predicate,
     exercise_param_predicate,
     get_return_predicate,
     param_predicate,
@@ -54,11 +53,7 @@ def _validate_args(f: Callable[..., Any], spec: Spec) -> Result[Mapping[str, Pre
 
 def get_return_spec(f: Callable[..., Any], spec: Spec) -> SpecResult:
     if not spec.get("ret"):
-        sig = resolved_signature(f)
-
-        if sig.return_annotation == sig.empty:
-            return Error(InvalidSpecError("Return annotation not in spec"))
-        return Ok({**spec, "ret": annotation_to_predicate(sig.return_annotation)})
+        return Ok({**spec, "ret": get_return_predicate(resolved_signature(f))})
     return Ok(spec)
 
 
@@ -160,9 +155,6 @@ def spec_from_signature(
     sig: Signature, name: str, param_predicate: Callable[[Parameter], Predicate[Any]]
 ) -> SpecResult:
     """Derive a spec from the annotations of sig; name is what an error calls the function or object."""
-    if sig.return_annotation == sig.empty:
-        return Error(no_spec_error(name, "missing return annotation"))
-
     parameters = bind_shared_type_vars({k: p for k, p in sig.parameters.items() if not is_skipped_param(p)})
     args = collect({k: _annotated_predicate(name, k, p, param_predicate) for k, p in parameters.items()})
     return args.and_then(lambda a: Ok({"args": a, "ret": get_return_predicate(sig)}))

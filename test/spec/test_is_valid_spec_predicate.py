@@ -15,13 +15,13 @@ def test_is_valid_spec_p():
     assert not predicate({"args": {"x": is_str_p, "y": is_str_p}})
 
 
-def test_is_valid_spec_p_no_ret():
+def test_is_valid_spec_p_no_ret_means_any_result():
     def g(x: int):
         return x
 
     predicate = is_valid_spec_p(g)
 
-    assert not predicate({"args": {}})
+    assert predicate({"args": {}})
     assert predicate({"args": {}, "ret": is_int_p})
 
 
