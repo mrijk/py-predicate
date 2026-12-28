@@ -11,6 +11,7 @@ from typing import (
 from more_itertools import first
 
 from predicate.all_predicate import all_p
+from predicate.always_true_predicate import always_true_p
 from predicate.dict_of_predicate import is_dict_of_p
 from predicate.eq_predicate import eq_p
 from predicate.has_length_predicate import is_empty_p
@@ -22,7 +23,8 @@ from predicate.spec.annotation.predicates import annotation_to_predicate
 
 
 def get_return_predicate(sig: Signature) -> Predicate[Any]:
-    return annotation_to_predicate(sig.return_annotation)
+    """Return the predicate for the return annotation; without one, any result is fine."""
+    return always_true_p if sig.return_annotation is sig.empty else annotation_to_predicate(sig.return_annotation)
 
 
 def exercise_param_predicate(param: Parameter) -> Predicate[Any]:

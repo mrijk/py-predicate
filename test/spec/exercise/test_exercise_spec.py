@@ -88,15 +88,9 @@ def _takes_a_parameter_named_ret(x: int, ret: int) -> int:
     "fn, spec, message",
     [
         pytest.param(
-            _add_unannotated,
-            {"args": {"x": is_int_p, "y": is_int_p}},
-            "Return annotation not in spec",
-            id="spec_without_return_annotation",
-        ),
-        pytest.param(
             _identity,
             None,
-            "Cannot derive spec for '_identity': missing return annotation",
+            "Cannot derive spec for '_identity': parameter 'x' has no annotation",
             id="no_spec_and_no_annotations",
         ),
         pytest.param(
@@ -271,3 +265,9 @@ async def test_exercise_passes_old_to_fn_with_snapshot(collect_all):
     }
 
     assert len(await collect_all(exercise(append, spec, 5))) == 5
+
+
+async def test_exercise_spec_without_return_annotation_means_any_result(collect_all):
+    results = await collect_all(exercise(_add_unannotated, {"args": {"x": is_int_p, "y": is_int_p}}, n=2))
+
+    assert len(results) == 2
