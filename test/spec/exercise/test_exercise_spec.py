@@ -46,7 +46,7 @@ async def test_exercise_function_satisfies_constraint(max_of_two, constraint, co
     "constraint, message",
     [
         pytest.param(_FN, "^Not conform spec: fn constraint failed for inputs", id="fn"),
-        pytest.param(_FN_P, "^Not conform spec:", id="fn_p"),
+        pytest.param(_FN_P, "^Not conform spec: .* for inputs", id="fn_p"),
     ],
 )
 async def test_exercise_function_violates_constraint(wrong, constraint, message, collect_all):
@@ -54,6 +54,17 @@ async def test_exercise_function_violates_constraint(wrong, constraint, message,
 
     with pytest.raises(SpecViolationError, match=message):
         await collect_all(exercise(wrong, spec=spec, n=100))
+
+
+def _always_negative(x: int) -> int:
+    return -1
+
+
+async def test_exercise_return_violation_includes_the_inputs(collect_all):
+    spec: Spec = {"args": {"x": is_int_p}, "ret": ge_p(0)}
+
+    with pytest.raises(SpecViolationError, match=r"-1 is not greater or equal to 0.* for inputs \{'x': "):
+        await collect_all(exercise(_always_negative, spec=spec, n=3))
 
 
 def _add_unannotated(x, y):
