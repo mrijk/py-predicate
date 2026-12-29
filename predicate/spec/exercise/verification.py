@@ -16,8 +16,8 @@ from predicate.spec.spec import Arguments, Spec, SpecViolationError, ret_name
 from predicate.spec.type_vars import type_var_failure
 
 
-def _violation(message: object) -> Result[None, SpecViolationError]:
-    return Error(SpecViolationError(f"Not conform spec: {message}"))
+def _violation(message: object, value: Arguments, outcome: str = "") -> Result[None, SpecViolationError]:
+    return Error(SpecViolationError(f"Not conform spec: {message} for inputs {value}{outcome}"))
 
 
 def verify_result(
@@ -29,22 +29,22 @@ def verify_result(
     old: Arguments | None = None,
 ) -> Result[None, SpecViolationError]:
     if not return_p(result):
-        return _violation(explain(return_p, result))
+        return _violation(explain(return_p, result), value)
 
     if sig is not None and isinstance(failure := type_var_failure(sig, value, result), Error):
-        return _violation(failure.error)
+        return _violation(failure.error, value)
 
     extra = {"old": old or {}} if spec.get("snapshot") else {}
 
     # Merged rather than spread into the call: a parameter named like the return value or old would be a duplicate
     # keyword. check_signature_against_spec rejects such a spec, so with a checked spec the merge changes nothing
     if (fn := spec.get("fn")) and not fn(**{**value, ret_name(spec): result, **extra}):
-        return _violation(f"fn constraint failed for inputs {value} -> {result}")
+        return _violation("fn constraint failed", value, f" -> {result}")
 
     if fn_p := spec.get("fn_p"):
         fn_p_result = fn_p(**{**value, **extra})
         if not fn_p_result(result):
-            return _violation(explain(fn_p_result, result))
+            return _violation(explain(fn_p_result, result), value)
     return Ok(None)
 
 
@@ -63,7 +63,7 @@ def verify_items[T](item_p: Predicate[Any], value: Arguments, items: Sequence[T]
     """Check the items a generator function yielded for the inputs in value."""
     items_p = all_p(item_p)
     if not items_p(items):
-        return _violation(f"yielded {explain(items_p, items)} for inputs {value}")
+        return _violation(f"yielded {explain(items_p, items)}", value)
     return Ok(None)
 
 
