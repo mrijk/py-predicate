@@ -1,6 +1,6 @@
 from collections.abc import Callable, Iterator, Mapping
 from functools import cache
-from inspect import isasyncgenfunction, isgeneratorfunction, unwrap
+from inspect import isasyncgenfunction, isgeneratorfunction, signature, unwrap
 from typing import Any, Final, cast
 
 from predicate.helpers import callable_name
@@ -20,7 +20,7 @@ from predicate.spec.instrument.checks import (
     checked_items,
     item_predicate,
 )
-from predicate.spec.instrument.enrich import enrich_spec
+from predicate.spec.instrument.enrich import check_spec, enrich_spec
 from predicate.spec.instrument.wrappers import BeforeContext, make_wrapper, replace_in_module
 from predicate.spec.spec import Arguments, Spec
 
@@ -57,6 +57,8 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
         return func
     func = unwrap(func, stop=is_context_manager_function)
     func_name = callable_name(func)
+    # an invalid spec is reported here, where it is made; the annotations are only resolved on the first call
+    unwrap_result(check_spec(signature(func), spec))
     # resolved once, on first call, so forward references (e.g. the enclosing class) exist by then
     typed_signature = cache(lambda: resolve_signature(func))
     resolved_spec = cache(lambda: unwrap_result(enrich_spec(func, spec, typed_signature())))
