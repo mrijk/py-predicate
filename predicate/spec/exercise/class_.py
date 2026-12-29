@@ -50,11 +50,13 @@ def _resolve_class_spec(f: CallableObject, spec: Spec | None) -> SpecResult:
     return resolve_spec(f, spec, partial(_get_spec_from_class_annotation, f))
 
 
-def exercise_class(f: CallableObject, spec: Spec | None, n: int) -> Result[Iterator[ExerciseItem], InvalidSpecError]:
-    return _resolve_class_spec(f, spec).and_then(lambda s: Ok(run_exercise(f, f.__call__, s, n)))
+def exercise_class(
+    f: CallableObject, spec: Spec | None, n: int, seed: int
+) -> Result[Iterator[ExerciseItem], InvalidSpecError]:
+    return _resolve_class_spec(f, spec).and_then(lambda s: Ok(run_exercise(f, f.__call__, s, n, seed)))
 
 
 def async_exercise_class(
-    f: CallableObject, spec: Spec | None, n: int
+    f: CallableObject, spec: Spec | None, n: int, seed: int
 ) -> Result[AsyncIterator[ExerciseItem], InvalidSpecError]:
-    return _resolve_class_spec(f, spec).and_then(lambda s: Ok(async_run_exercise(f, f.__call__, s, n)))
+    return _resolve_class_spec(f, spec).and_then(lambda s: Ok(async_run_exercise(f, f.__call__, s, n, seed)))
