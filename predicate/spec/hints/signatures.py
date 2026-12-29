@@ -14,7 +14,8 @@ from predicate.spec.hints.namespace import (
 )
 
 
-def _signature(f: Callable[..., Any]) -> Signature:
+def forward_ref_signature(f: Callable[..., Any]) -> Signature:
+    """Return the signature with its annotations as they are, unresolved ones as forward references (3.14+)."""
     if sys.version_info >= (3, 14):  # pragma: no cover
         from annotationlib import Format
 
@@ -53,9 +54,10 @@ def _resolved_hints(owner: Callable[..., Any]) -> Mapping[str, Any]:
         return hints_or_any(owner, imported_namespace(owner))
 
 
-def resolved_signature(f: Callable[..., Any]) -> Signature:
+def resolved_signature(f: Callable[..., Any], sig: Signature | None = None) -> Signature:
+    """Return the signature of f with its annotations evaluated; sig is f's forward_ref_signature, if already read."""
     # get_type_hints also resolves nested string annotations, e.g. x: "str" under `from __future__ import annotations`
-    sig = _signature(f)
+    sig = sig or forward_ref_signature(f)
     # Python < 3.14 get_type_hints rejects callable instances, so read the hints from their __call__
     owner = f if isroutine(f) else type(f).__call__
     hints = _resolved_hints(owner)

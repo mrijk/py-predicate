@@ -1,12 +1,12 @@
 from collections.abc import Callable, Iterator, Mapping
 from functools import cache
-from inspect import isasyncgenfunction, isgeneratorfunction, signature, unwrap
+from inspect import isasyncgenfunction, isgeneratorfunction, unwrap
 from typing import Any, Final, cast
 
 from predicate.helpers import callable_name
 from predicate.predicate import Predicate
 from predicate.result import unwrap as unwrap_result
-from predicate.spec.hints import is_context_manager_function
+from predicate.spec.hints import forward_ref_signature, is_context_manager_function
 from predicate.spec.hints import resolved_signature as resolve_signature
 from predicate.spec.instrument.checks import (
     Checked,
@@ -57,10 +57,12 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
         return func
     func = unwrap(func, stop=is_context_manager_function)
     func_name = callable_name(func)
-    # an invalid spec is reported here, where it is made; the annotations are only resolved on the first call
-    unwrap_result(check_spec(signature(func), spec))
+    # an invalid spec is reported here, where it is made; the annotations are only resolved on the first call, so the
+    # signature is read without evaluating them (a forward reference may not exist yet)
+    declared = forward_ref_signature(func)
+    unwrap_result(check_spec(declared, spec))
     # resolved once, on first call, so forward references (e.g. the enclosing class) exist by then
-    typed_signature = cache(lambda: resolve_signature(func))
+    typed_signature = cache(lambda: resolve_signature(func, declared))
     resolved_spec = cache(lambda: unwrap_result(enrich_spec(func, spec, typed_signature())))
 
     def _bind(args: tuple[object, ...], kwargs: Mapping[str, object]) -> Arguments:
