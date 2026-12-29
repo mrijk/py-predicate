@@ -11,10 +11,11 @@ from predicate.predicate import Predicate
 from predicate.result import Error, Ok, Result, unwrap
 from predicate.spec.exercise.arguments import call_args, capture_old, generate_values
 from predicate.spec.exercise.item import ExerciseItem
+from predicate.spec.exercise.seed import seeded
 from predicate.spec.exercise.take_async import take_async
 from predicate.spec.exercise.verification import check_exception, verified_result, yield_predicate
 from predicate.spec.hints import resolved_signature
-from predicate.spec.spec import Arguments, Spec
+from predicate.spec.spec import Arguments, Spec, SpecViolationError
 
 # ponytail: an item limit only. A generator that never yields hangs, like any exercised function that never returns
 GENERATOR_ITEMS: Final = 100
@@ -51,6 +52,7 @@ async def _call_async(
 
 
 def _checked(
+    seed: int,
     spec: Spec,
     return_p: Predicate[Any],
     item_p: Predicate[Any] | None,
@@ -61,11 +63,14 @@ def _checked(
 ) -> ExerciseItem:
     """Check what a call gave (or the exception it raised) against the spec, outside the try so a violation raises."""
     inputs = tuple(value.values())
-    match outcome:
-        case Ok((result, items)):
-            return inputs, verified_result(spec, return_p, item_p, value, sig, old, result, items)
-        case Error(exc):
-            return inputs, unwrap(check_exception(spec, value, exc))
+    try:
+        match outcome:
+            case Ok((result, items)):
+                return inputs, verified_result(spec, return_p, item_p, value, sig, old, result, items)
+            case Error(exc):
+                return inputs, unwrap(check_exception(spec, value, exc))
+    except SpecViolationError as violation:
+        raise SpecViolationError(f"{violation} (seed={seed})") from violation
 
 
 type Call = tuple[Arguments, list[object], dict[str, object], Arguments]
@@ -81,27 +86,32 @@ type Check = Callable[[Result[Outcome, Exception], Arguments, Arguments], Exerci
 """Check an outcome against the spec, given the value it was called with and that value's snapshots."""
 
 
-def _prepare(target: Callable[..., Any], spec: Spec, n: int) -> tuple[Iterator[Call], Predicate[Any] | None, Check]:
+def _prepare(
+    target: Callable[..., Any], spec: Spec, n: int, seed: int
+) -> tuple[Iterator[Call], Predicate[Any] | None, Check]:
     """Return the calls to make, the predicate for a generator's items, and the check for each call's outcome."""
-    return_p, values = generate_values(spec, n)
+    with seeded(seed):
+        return_p, values = generate_values(spec, n)
     sig = resolved_signature(target)
     item_p = yield_predicate(target)
-    return _calls(spec, sig, values), item_p, partial(_checked, spec, return_p, item_p, sig)
+    return _calls(spec, sig, values), item_p, partial(_checked, seed, spec, return_p, item_p, sig)
 
 
-def run_exercise(f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int) -> Iterator[ExerciseItem]:
+def run_exercise(
+    f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int, seed: int
+) -> Iterator[ExerciseItem]:
     """Call f with n generated inputs and check each result; target is what carries f's signature."""
-    calls, item_p, check = _prepare(target, spec, n)
+    calls, item_p, check = _prepare(target, spec, n, seed)
 
     for value, args, kwargs, old in calls:
         yield check(_call(f, args, kwargs, item_p), value, old)
 
 
 async def async_run_exercise(
-    f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int
+    f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int, seed: int
 ) -> AsyncIterator[ExerciseItem]:
     """Call f like run_exercise does, for an async f."""
-    calls, item_p, check = _prepare(target, spec, n)
+    calls, item_p, check = _prepare(target, spec, n, seed)
 
     for value, args, kwargs, old in calls:
         yield check(await _call_async(f, args, kwargs, item_p), value, old)
