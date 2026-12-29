@@ -380,3 +380,15 @@ def test_instrument_function_checks_typed_dict_spec_argument():
     [((x,), result)] = instrumented(double, {"args": {}}, n=1)
 
     assert result == x * 2
+
+
+def test_instrumented_function_exposes_the_enriched_spec():
+    @instrument
+    def f(x: int) -> int:
+        return x
+
+    spec = f.__predicate_spec__()
+
+    assert spec["args"]["x"](1)
+    assert not spec["args"]["x"]("a")
+    assert spec["ret"](1)

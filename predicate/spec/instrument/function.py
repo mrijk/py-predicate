@@ -1,7 +1,7 @@
 from collections.abc import Callable, Iterator, Mapping
 from functools import cache
 from inspect import isasyncgenfunction, isgeneratorfunction, unwrap
-from typing import Any, cast
+from typing import Any, Final, cast
 
 from predicate.helpers import callable_name
 from predicate.predicate import Predicate
@@ -24,6 +24,9 @@ from predicate.spec.instrument.enrich import enrich_spec
 from predicate.spec.instrument.wrappers import BeforeContext, make_wrapper, replace_in_module
 from predicate.spec.spec import Arguments, Spec
 
+SPEC_ATTRIBUTE: Final = "__predicate_spec__"
+"""The attribute of an instrumented function: a callable returning its spec, completed from the annotations."""
+
 
 def _returned(
     func: Callable[..., Any], item_p: Callable[[], Predicate[Any] | None], func_name: str, result: Any
@@ -40,7 +43,7 @@ def _returned(
 
 
 def is_instrumented(func: Callable[..., Any]) -> bool:
-    return hasattr(func, "__spec__")
+    return hasattr(func, SPEC_ATTRIBUTE)
 
 
 def instrument_function[**P, R](func: Callable[P, R], spec: Spec, on_error: OnError | None = None) -> Callable[P, R]:
@@ -83,6 +86,7 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
         return _returned(func, item_p, func_name, result), checks
 
     wrapped = make_wrapper(func, _bind, _check, _snapshot, _on_exception, _after, on_error)
-    wrapped.__dict__["__spec__"] = spec
+    # a callable, not the spec: it is only enriched on the first call
+    wrapped.__dict__[SPEC_ATTRIBUTE] = resolved_spec
     replace_in_module(func, wrapped)
     return wrapped
