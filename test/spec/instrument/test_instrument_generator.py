@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator, Generator, Iterator
+from unittest.mock import Mock
 
 import pytest
 
@@ -46,15 +47,14 @@ async def test_bad_async_gen():
         [x async for x in bad_async_gen(1)]
 
 
-def count_item_predicate_calls(monkeypatch):
-    calls = []
-    original = function_module.item_predicate
-    monkeypatch.setattr(function_module, "item_predicate", lambda sig: calls.append(sig) or original(sig))
-    return calls
+def spy_on_item_predicate(monkeypatch):
+    spy = Mock(wraps=function_module.item_predicate)
+    monkeypatch.setattr(function_module, "item_predicate", spy)
+    return spy
 
 
 def test_item_predicate_not_built_for_plain_function(monkeypatch):
-    calls = count_item_predicate_calls(monkeypatch)
+    spy = spy_on_item_predicate(monkeypatch)
 
     @instrument
     def g(x: int) -> list[int]:
@@ -63,11 +63,11 @@ def test_item_predicate_not_built_for_plain_function(monkeypatch):
     for _ in range(3):
         g(1)
 
-    assert len(calls) == 0
+    assert spy.call_count == 0
 
 
 def test_item_predicate_built_once_for_generator(monkeypatch):
-    calls = count_item_predicate_calls(monkeypatch)
+    spy = spy_on_item_predicate(monkeypatch)
 
     @instrument
     def g(x: int) -> Iterator[int]:
@@ -76,4 +76,4 @@ def test_item_predicate_built_once_for_generator(monkeypatch):
     for _ in range(3):
         list(g(1))
 
-    assert len(calls) == 1
+    assert spy.call_count == 1
