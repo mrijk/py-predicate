@@ -25,6 +25,20 @@ from predicate.spec.instrument.wrappers import BeforeContext, make_wrapper, repl
 from predicate.spec.spec import Arguments, Spec
 
 
+def _returned(
+    func: Callable[..., Any], item_p: Callable[[], Predicate[Any] | None], func_name: str, result: Any
+) -> Any:
+    if not (isgeneratorfunction(func) or isasyncgenfunction(func)):
+        return result
+    match item_p():
+        case Predicate() as p if isgeneratorfunction(func):
+            return Checked(checked_items(result, p, func_name))
+        case Predicate() as p:
+            return CheckedAsync(checked_async_items(result, p, func_name))
+        case _:
+            return result
+
+
 def is_instrumented(func: Callable[..., Any]) -> bool:
     return hasattr(func, "__spec__")
 
@@ -60,19 +74,13 @@ def _instrument_function(func: Callable[..., Any], spec: Spec, on_error: OnError
     def _on_exception(exc: Exception) -> CheckResult:
         return check_exception(resolved_spec(), func_name, exc)
 
-    def _returned(result: Any) -> Any:
-        match item_predicate(typed_signature()):
-            case Predicate() as item_p if isgeneratorfunction(func):
-                return Checked(checked_items(result, item_p, func_name))
-            case Predicate() as item_p if isasyncgenfunction(func):
-                return CheckedAsync(checked_async_items(result, item_p, func_name))
-            case _:
-                return result
+    # built once, on first use; only generator functions need it
+    item_p = cache(lambda: item_predicate(typed_signature()))
 
     def _after(context: BeforeContext, result: Any) -> tuple[Any, Iterator[CheckResult]]:
         arguments, old = context
         checks = check_after(resolved_spec(), typed_signature(), func_name, arguments, result, old)
-        return _returned(result), checks
+        return _returned(func, item_p, func_name, result), checks
 
     wrapped = make_wrapper(func, _bind, _check, _snapshot, _on_exception, _after, on_error)
     wrapped.__dict__["__spec__"] = spec
