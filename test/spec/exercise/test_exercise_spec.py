@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 
 from predicate import ge_p, is_int_p, is_str_p, pos_p
@@ -141,12 +143,6 @@ def _takes_a_parameter_named_ret(x: int, ret: int) -> int:
             id="element_spec_does_not_constrain_the_annotation",
         ),
         pytest.param(
-            _ignores_a_type_var_argument,
-            {"args": {}, "ret": is_int_p},
-            "Unannotated parameter 'x' not in spec",
-            id="type_var_parameter_missing_from_spec",
-        ),
-        pytest.param(
             _takes_a_parameter_named_ret,
             {"args": {}, "fn": lambda x, ret: True},
             "Parameter 'ret' clashes",
@@ -199,6 +195,29 @@ async def test_exercise_with_partial_spec(collect_all):
 
     assert calls
     assert all(result == x + y for (x, y), result in calls)
+
+
+async def test_exercise_type_var_parameter_may_be_left_out_of_spec(collect_all):
+    calls = await collect_all(exercise(_ignores_a_type_var_argument, spec={"args": {}, "ret": is_int_p}, n=5))
+
+    assert calls
+
+
+async def test_exercise_type_var_parameter_constrained_by_spec(collect_all):
+    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p}
+
+    calls = await collect_all(exercise(_ignores_a_type_var_argument, spec=spec, n=5))
+
+    assert all(isinstance(x, int) for (x,), _ in calls)
+
+
+async def test_exercise_any_parameter_constrained_by_spec(collect_all):
+    def f(x: Any) -> int:
+        return 0
+
+    calls = await collect_all(exercise(f, spec={"args": {"x": is_int_p}, "ret": is_int_p}, n=5))
+
+    assert all(isinstance(x, int) for (x,), _ in calls)
 
 
 async def test_exercise_with_constrained_spec(collect_all):
