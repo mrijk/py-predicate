@@ -49,11 +49,12 @@ def _enriched(sig: Signature, spec: Spec) -> Spec:
     return enriched
 
 
+def check_spec(sig: Signature, spec: Spec) -> Result[None, InvalidSpecError]:
+    """Check what is wrong with the spec whatever the annotations say: it only needs the parameter names."""
+    return _check_snapshot(sig, spec).and_then(lambda _: check_ret_name(sig, spec))
+
+
 def enrich_spec(func: Callable[..., Any], spec: Spec, sig: Signature | None = None) -> SpecResult:
     # unresolvable annotations become Any, with an UnresolvedAnnotationWarning
     sig = sig or resolve_signature(func)
-    return (
-        _check_snapshot(sig, spec)
-        .and_then(lambda _: check_ret_name(sig, spec))
-        .and_then(lambda _: Ok(_enriched(sig, spec)))
-    )
+    return check_spec(sig, spec).and_then(lambda _: Ok(_enriched(sig, spec)))

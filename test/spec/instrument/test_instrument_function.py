@@ -5,7 +5,9 @@ import pytest
 
 import predicate.spec.hints.signatures as signatures_module
 from predicate import ge_p, instrument_function, is_instrumented, is_int_p, is_str_p
+from predicate.result import unwrap
 from predicate.spec.exercise import exercise
+from predicate.spec.exercise.function import get_spec_from_function_annotation
 from predicate.spec.instrument import instrument
 from predicate.spec.spec import InvalidSpecError, SpecViolationError
 
@@ -266,13 +268,29 @@ def test_instrument_function_ret_name():
         r(1, 2)
 
 
-def test_instrument_function_ret_name_clash():
-    @instrument({"args": {}, "fn": lambda x, ret: True})
-    def r(x: int, ret: int) -> int:
-        return x
+def _clash(x: int, ret: int) -> int:
+    return x
 
-    with pytest.raises(InvalidSpecError, match="Parameter 'ret' clashes"):
-        r(1, 2)
+
+def _reserved_old(x: int, old: int) -> int:
+    return x
+
+
+def _plain(x: int) -> int:
+    return x
+
+
+@pytest.mark.parametrize(
+    "spec, func, message",
+    [
+        pytest.param({"args": {}, "fn": lambda x, ret: True}, _clash, "Parameter 'ret' clashes", id="ret_name"),
+        pytest.param({"args": {}, "snapshot": {"old": len}}, _reserved_old, "Parameter 'old' is reserved", id="old"),
+        pytest.param({"args": {}, "snapshot": {"z": len}}, _plain, "Snapshot parameter 'z' not in", id="unknown"),
+    ],
+)
+def test_instrument_function_invalid_spec_fails_at_decoration(spec, func, message):
+    with pytest.raises(InvalidSpecError, match=message):
+        instrument(spec)(func)
 
 
 def test_instrument_var_positional():
@@ -332,10 +350,13 @@ def test_postcondition_receives_snapshot_of_original_argument():
 
 
 @pytest.mark.parametrize("f", [instrument_function, instrument])
-def test_instrumenting_functions_can_be_exercised(f, exercised):
+def test_instrumenting_functions_can_be_exercised(f):
     # They give a function back for a callable object too, so they mustn't promise their argument's own type (F -> F):
     # exercise checks a type variable's binding (#258) and reported instrument_function for it
-    assert len(exercised(f, n=5)) == 5
+    # A generated spec can be invalid (a snapshot of a parameter that isn't there): that is reported when decorating
+    spec = {**unwrap(get_spec_from_function_annotation(f)), "raises": InvalidSpecError}
+
+    assert len(list(exercise(f, spec, n=5))) == 5
 
 
 def test_fn_and_fn_p_both_failing_report_both():
