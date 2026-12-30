@@ -364,6 +364,15 @@ An optional ``pattern`` argument (fnmatch-style) limits which functions are inst
 
     instrument_module(mymodule, pattern="get_*")
 
+Side effects of exercise
+------------------------
+
+``exercise`` really calls the function. A function with side effects (files, network, processes) acts for real on
+the generated inputs. Paths are generated inside a temporary directory that is removed when the interpreter exits, so
+a function that deletes or overwrites a ``pathlib.Path`` can't reach the working directory; a ``str`` is not
+treated as a path. For anything else, exercise such a function with a spec that constrains its inputs, or in a
+sandbox.
+
 Custom error handling
 ---------------------
 
