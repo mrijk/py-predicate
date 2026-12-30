@@ -11,6 +11,7 @@ import random
 import re
 import string
 import sys
+import tempfile
 import types
 from collections import Counter, namedtuple
 from collections.abc import Callable, Collection, Hashable, Iterable, Iterator, Mapping, Sequence, Sized
@@ -23,7 +24,7 @@ from functools import cache, reduce, wraps
 from inspect import Parameter, Signature, signature
 from itertools import chain, count, cycle, islice
 from operator import or_
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from random import choices
 from time import gmtime, struct_time
 from typing import Annotated, Any, Final, ForwardRef, Literal, Protocol, TypeVar, get_args, runtime_checkable
@@ -792,10 +793,23 @@ def random_timedeltas() -> Iterator[timedelta]:
     yield from repeatfunc(lambda: timedelta(seconds=random.uniform(-3e9, 3e9)))
 
 
-def random_paths(klass: type[PurePath] = PurePath) -> Iterator[PurePath]:
+@cache
+def _scratch_directory() -> tempfile.TemporaryDirectory[str]:
+    # Kept alive by the cache: it is removed when the interpreter exits
+    return tempfile.TemporaryDirectory(prefix="predicate-exercise-")
+
+
+def random_paths(klass: type[PurePath] = Path) -> Iterator[PurePath]:
+    """Generate paths of alphanumeric segments, so never ".." and no segment is absolute.
+
+    A concrete Path is where a function acts on the real filesystem (delete, write, move): it is generated inside a
+    temporary directory, with at least one segment so it is never the directory itself or ".", never relative to the
+    working directory (#323). A PurePath never touches the filesystem, so it stays relative and may be empty.
+    """
+    root = (Path(_scratch_directory().name),) if issubclass(klass, Path) else ()
     segments = random_strings(length_p=ge_le_p(lower=1, upper=8))
     while True:
-        yield klass(*take(random.randint(0, 4), segments))
+        yield klass(*root, *take(random.randint(len(root), 4), segments))
 
 
 def random_decimals() -> Iterator[Decimal]:

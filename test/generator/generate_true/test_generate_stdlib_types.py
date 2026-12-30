@@ -172,3 +172,13 @@ def test_generate_event_loops_are_reused():
 
     assert len({id(loop) for loop in loops}) <= 3
     assert not any(loop.is_closed() for loop in loops)
+
+
+@pytest.mark.parametrize("klass", [Path, os.PathLike])
+def test_generate_paths_stay_inside_a_scratch_directory(klass):
+    # #323: a function that deletes or overwrites its path argument must not reach the working directory
+    values = take(300, generate_true(is_instance_p(klass)))
+
+    assert all(value.is_absolute() and not value.exists() for value in values)
+    assert all(any(parent.name.startswith("predicate-exercise-") for parent in value.parents) for value in values)
+    assert all(value.name and value != Path.cwd() for value in values)
