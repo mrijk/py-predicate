@@ -3,7 +3,7 @@
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterator
 from dataclasses import dataclass
 from inspect import Signature
-from typing import Any, Literal, get_args
+from typing import Any, Literal, Self, get_args
 
 from more_itertools import first_true, side_effect
 
@@ -31,7 +31,7 @@ class Violation(str):
 
     def __new__(
         cls, message: str, kind: ViolationKind, function: str, name: str | None = None, reason: str | None = None
-    ) -> "Violation":
+    ) -> Self:
         violation = super().__new__(cls, message)
         violation.kind, violation.function, violation.name, violation.reason = kind, function, name, reason
         return violation
