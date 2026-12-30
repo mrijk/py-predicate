@@ -1,9 +1,9 @@
-"""The checks an instrumented function's call goes through; each yields an error message or None."""
+"""The checks an instrumented function's call goes through; each yields a Violation or None."""
 
 from collections.abc import AsyncIterable, AsyncIterator, Callable, Iterator
 from dataclasses import dataclass
 from inspect import Signature
-from typing import Any, get_args
+from typing import Any, Literal, get_args
 
 from more_itertools import first_true, side_effect
 
@@ -14,8 +14,31 @@ from predicate.spec.annotation import annotation_to_predicate
 from predicate.spec.spec import Arguments, Spec, SpecViolationError, ret_name
 from predicate.spec.type_vars import type_var_failure
 
-OnError = Callable[[str], None]
-type CheckResult = Result[None, str]
+type ViolationKind = Literal["parameter", "pre", "return", "type_var", "fn", "fn_p", "exception", "yield"]
+
+
+class Violation(str):
+    """A failed check: its message, with what failed kept apart so an on_error can filter or log by it.
+
+    A str, so a handler that only wants the message (errors.append, print, `in`) keeps working. reason is what the
+    predicate said, and None for a kind that has none; name is the parameter, for kind "parameter".
+    """
+
+    kind: ViolationKind
+    function: str
+    name: str | None
+    reason: str | None
+
+    def __new__(
+        cls, message: str, kind: ViolationKind, function: str, name: str | None = None, reason: str | None = None
+    ) -> "Violation":
+        violation = super().__new__(cls, message)
+        violation.kind, violation.function, violation.name, violation.reason = kind, function, name, reason
+        return violation
+
+
+OnError = Callable[[Violation], None]
+type CheckResult = Result[None, Violation]
 
 
 def report(on_error: OnError | None, result: CheckResult) -> None:
@@ -26,7 +49,12 @@ def report(on_error: OnError | None, result: CheckResult) -> None:
         on_error(result.error)
 
 
-def _get_reason(predicate: Predicate[Any], value: object) -> CheckResult:
+def _failed(prefix: str, kind: ViolationKind, func_name: str, name: str | None = None) -> Callable[[str], Violation]:
+    """Build the Violation for a predicate that failed with a reason."""
+    return lambda reason: Violation(f"{prefix} Reason: {reason}", kind, func_name, name, reason)
+
+
+def _get_reason(predicate: Predicate[Any], value: object) -> Result[None, str]:
     """Ok if the predicate holds, otherwise an Error holding the reason."""
     if predicate(value):
         return Ok(None)
@@ -34,14 +62,13 @@ def _get_reason(predicate: Predicate[Any], value: object) -> CheckResult:
     return Error(result.get("reason") or str(result))
 
 
-def _arg_reason(predicate: Predicate[Any], name: str, arguments: Arguments) -> CheckResult:
+def _arg_reason(predicate: Predicate[Any], name: str, arguments: Arguments) -> Result[None, str]:
     return _get_reason(predicate, value=arguments[name]) if name in arguments else Ok(None)
 
 
 def _check_parameter(p: Predicate[Any], name: str, func_name: str, arguments: Arguments) -> CheckResult:
-    return _arg_reason(p, name, arguments).map_error(
-        lambda reason: f"Parameter predicate for parameter '{name}' of function {func_name} failed. Reason: {reason}"
-    )
+    prefix = f"Parameter predicate for parameter '{name}' of function {func_name} failed."
+    return _arg_reason(p, name, arguments).map_error(_failed(prefix, "parameter", func_name, name))
 
 
 def _check_parameters(spec: Spec, func_name: str, arguments: Arguments) -> CheckResult:
@@ -52,7 +79,9 @@ def _check_parameters(spec: Spec, func_name: str, arguments: Arguments) -> Check
 def _check_pre(spec: Spec, func_name: str, arguments: Arguments) -> CheckResult:
     if (pre := spec.get("pre")) and not pre(**arguments):
         args_str = ", ".join(f"{k}={v!r}" for k, v in arguments.items())
-        return Error(f"pre condition for function {func_name} failed. Arguments: {args_str}")
+        return Error(
+            Violation(f"pre condition for function {func_name} failed. Arguments: {args_str}", "pre", func_name)
+        )
     return Ok(None)
 
 
@@ -64,13 +93,13 @@ def check_return_value(spec: Spec, func_name: str, result: object) -> CheckResul
     if not (return_p := spec.get("ret")):
         return Ok(None)
     return _get_reason(return_p, value=result).map_error(
-        lambda reason: f"Return predicate for function {func_name} failed. Reason: {reason}"
+        _failed(f"Return predicate for function {func_name} failed.", "return", func_name)
     )
 
 
 def check_type_vars(sig: Signature, func_name: str, arguments: Arguments, result: object) -> CheckResult:
     return type_var_failure(sig, arguments, result).map_error(
-        lambda reason: f"Type variable binding for function {func_name} failed. Reason: {reason}"
+        _failed(f"Type variable binding for function {func_name} failed.", "type_var", func_name)
     )
 
 
@@ -83,10 +112,11 @@ def _format_expected_exceptions(expected: type[BaseException] | tuple[type[BaseE
 def check_exception(spec: Spec, func_name: str, exc: Exception) -> CheckResult:
     expected = spec.get("raises")
     if expected and not isinstance(exc, expected):
-        return Error(
+        message = (
             f"Unexpected exception {type(exc).__name__} for function {func_name}. "
             f"Expected: {_format_expected_exceptions(expected)}"
         )
+        return Error(Violation(message, "exception", func_name))
     return Ok(None)
 
 
@@ -101,9 +131,10 @@ def _check_fn_constraints(
 
         if not fn(**kwargs):
             args_str = ", ".join(f"{k}={v!r}" for k, v in arguments.items())
-            return Error(
+            message = (
                 f"fn constraint for function {func_name} failed. Arguments: {args_str}, {ret_name(spec)}={result!r}"
             )
+            return Error(Violation(message, "fn", func_name))
     return Ok(None)
 
 
@@ -117,7 +148,7 @@ def _check_fn_p_constraints(
             kwargs["old"] = old
 
         return _get_reason(fn_p(**kwargs), value=result).map_error(
-            lambda reason: f"fn_p constraint for function {func_name} failed. Reason: {reason}"
+            _failed(f"fn_p constraint for function {func_name} failed.", "fn_p", func_name)
         )
     return Ok(None)
 
@@ -146,7 +177,7 @@ def item_predicate(sig: Signature) -> Predicate[Any] | None:
 
 def _check_item(item_p: Predicate[Any], item: object, func_name: str) -> CheckResult:
     return _get_reason(item_p, item).map_error(
-        lambda reason: f"Yield predicate for function {func_name} failed. Reason: {reason}"
+        _failed(f"Yield predicate for function {func_name} failed.", "yield", func_name)
     )
 
 
