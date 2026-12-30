@@ -198,4 +198,5 @@ def _module_namespace(module_name: str) -> dict[str, object]:
 def resolve_forward_ref(ref: str | ForwardRef, module_name: str) -> Any:
     """Evaluate a string reference, e.g. a TypeVar bound "ds.Accept", in its module plus its TYPE_CHECKING names."""
     expression = ref.__forward_arg__ if isinstance(ref, ForwardRef) else ref
-    return eval(expression, _module_namespace(module_name))  # noqa: S307  same as get_type_hints does
+    module_name = getattr(ref, "__forward_module__", None) or module_name
+    return eval(expression, dict(imported_namespace_for_module(module_name)))  # noqa: S307  same as get_type_hints does
