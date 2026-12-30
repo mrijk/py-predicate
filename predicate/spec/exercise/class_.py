@@ -1,7 +1,7 @@
 from collections.abc import AsyncIterator, Iterator
 from functools import partial
 from inspect import Parameter
-from typing import Any, Protocol, TypeVar, get_origin
+from typing import Any, Protocol, get_origin
 
 from predicate.always_true_predicate import always_true_p
 from predicate.is_instance_predicate import is_instance_p
@@ -36,8 +36,6 @@ def _param_predicate(f: CallableObject, parameter: Parameter) -> Predicate[Any]:
     match annotation := parameter.annotation:
         case _ if isinstance(f, Predicate) and parameter.kind not in _VAR_KINDS:
             return _instance_predicate(f, annotation)
-        case TypeVar():
-            return always_true_p
         case _:
             return exercise_param_predicate(parameter)
 

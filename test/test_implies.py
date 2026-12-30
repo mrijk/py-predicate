@@ -133,10 +133,10 @@ def test_implies_eq_ne():
     assert implies(p, ne_p(2))
 
 
-def test_implies_eq_false():
+def test_implies_eq_always_true():
     p = eq_p(3)
 
-    assert not implies(p, always_true_p)
+    assert implies(p, always_true_p)
 
 
 def test_implies_is_real_subset_subset():
@@ -146,10 +146,10 @@ def test_implies_is_real_subset_subset():
     assert implies(p, is_subset_p({1, 2, 3}))
 
 
-def test_implies_is_real_subset_false():
+def test_implies_is_real_subset_always_true():
     p = is_real_subset_p({1, 2, 3})
 
-    assert not implies(p, always_true_p)
+    assert implies(p, always_true_p)
 
 
 def test_implies_is_real_super_superset():
@@ -162,10 +162,10 @@ def test_implies_is_real_super_superset():
     assert not implies(p, is_superset_p({1, 2, 3, 4}))
 
 
-def test_implies_is_real_super_false():
+def test_implies_is_real_super_always_true():
     p = is_real_superset_p({1, 2, 3})
 
-    assert not implies(p, always_true_p)
+    assert implies(p, always_true_p)
 
 
 def test_implies_in_in():

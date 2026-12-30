@@ -30,9 +30,13 @@ from predicate.set_predicates import (
 )
 
 
-@singledispatch
 def implies(predicate: Predicate[Any], other: Predicate[Any]) -> bool:
     """Return True if predicate implies another predicate, otherwise False."""
+    return other == AlwaysTruePredicate() or _implies(predicate, other)  # every predicate implies always_true_p
+
+
+@singledispatch
+def _implies(predicate: Predicate[Any], other: Predicate[Any]) -> bool:
     if predicate == other:
         return True
     if isinstance(other, AndPredicate):
@@ -42,17 +46,17 @@ def implies(predicate: Predicate[Any], other: Predicate[Any]) -> bool:
     return False
 
 
-@implies.register
+@_implies.register
 def _(_predicate: AlwaysFalsePredicate, _other: Predicate[Any]) -> bool:
     return True
 
 
-@implies.register
+@_implies.register
 def _(_predicate: AlwaysTruePredicate, other: Predicate[Any]) -> bool:
     return other == AlwaysTruePredicate()
 
 
-@implies.register(AndPredicate)
+@_implies.register(AndPredicate)
 def _(predicate: AndPredicate[Any], other: Predicate[Any]) -> bool:
     if predicate == other:
         return True
@@ -62,7 +66,7 @@ def _(predicate: AndPredicate[Any], other: Predicate[Any]) -> bool:
     return implies(predicate.left, other) or implies(predicate.right, other)
 
 
-@implies.register(GePredicate)
+@_implies.register(GePredicate)
 def _(predicate: GePredicate[SupportsComparison], other: Predicate[Any]) -> bool:
     match other:
         case GePredicate(v):
@@ -75,7 +79,7 @@ def _(predicate: GePredicate[SupportsComparison], other: Predicate[Any]) -> bool
             return False
 
 
-@implies.register(GtPredicate)
+@_implies.register(GtPredicate)
 def _(predicate: GtPredicate[SupportsComparison], other: Predicate[Any]) -> bool:
     match other:
         case IsInstancePredicate(instance_klass):
@@ -90,7 +94,7 @@ def _(predicate: GtPredicate[SupportsComparison], other: Predicate[Any]) -> bool
             return False
 
 
-@implies.register(LePredicate)
+@_implies.register(LePredicate)
 def _(predicate: LePredicate[SupportsComparison], other: Predicate[Any]) -> bool:
     match other:
         case LePredicate(v):
@@ -103,7 +107,7 @@ def _(predicate: LePredicate[SupportsComparison], other: Predicate[Any]) -> bool
             return False
 
 
-@implies.register(LtPredicate)
+@_implies.register(LtPredicate)
 def _(predicate: LtPredicate[SupportsComparison], other: Predicate[Any]) -> bool:
     match other:
         case LePredicate(v):
@@ -116,7 +120,7 @@ def _(predicate: LtPredicate[SupportsComparison], other: Predicate[Any]) -> bool
             return False
 
 
-@implies.register(EqPredicate)
+@_implies.register(EqPredicate)
 def _(predicate: EqPredicate[Any], other: Predicate[Any]) -> bool:
     match other:
         case IsInstancePredicate(instance_klass):
@@ -141,7 +145,7 @@ def _(predicate: EqPredicate[Any], other: Predicate[Any]) -> bool:
             return False
 
 
-@implies.register(IsRealSubsetPredicate)
+@_implies.register(IsRealSubsetPredicate)
 def _(predicate: IsRealSubsetPredicate[Any], other: Predicate[Any]) -> bool:
     match other:
         case IsSubsetPredicate(v):
@@ -150,7 +154,7 @@ def _(predicate: IsRealSubsetPredicate[Any], other: Predicate[Any]) -> bool:
             return False
 
 
-@implies.register(IsRealSupersetPredicate)
+@_implies.register(IsRealSupersetPredicate)
 def _(predicate: IsRealSupersetPredicate[Any], other: Predicate[Any]) -> bool:
     match other:
         case IsSupersetPredicate(v):
@@ -161,7 +165,7 @@ def _(predicate: IsRealSupersetPredicate[Any], other: Predicate[Any]) -> bool:
             return False
 
 
-@implies.register(IsSupersetPredicate)
+@_implies.register(IsSupersetPredicate)
 def _(predicate: IsSupersetPredicate[Any], other: Predicate[Any]) -> bool:
     match other:
         case IntersectsPredicate(v) if predicate.v & v:
@@ -170,7 +174,7 @@ def _(predicate: IsSupersetPredicate[Any], other: Predicate[Any]) -> bool:
             return False
 
 
-@implies.register(IntersectsPredicate)
+@_implies.register(IntersectsPredicate)
 def _(predicate: IntersectsPredicate[Any], other: Predicate[Any]) -> bool:
     match other:
         case IntersectsPredicate(v):
@@ -179,7 +183,7 @@ def _(predicate: IntersectsPredicate[Any], other: Predicate[Any]) -> bool:
             return False
 
 
-@implies.register(InPredicate)
+@_implies.register(InPredicate)
 def _(predicate: InPredicate[Any], other: Predicate[Any]) -> bool:
     match other:
         case InPredicate(v) if isinstance(v, Iterable) and isinstance(predicate.v, Iterable):
@@ -188,7 +192,7 @@ def _(predicate: InPredicate[Any], other: Predicate[Any]) -> bool:
             return False
 
 
-@implies.register(IsInstancePredicate)
+@_implies.register(IsInstancePredicate)
 def _(predicate: IsInstancePredicate[Any], other: Predicate[Any]) -> bool:
     match other:
         case IsInstancePredicate(instance_klass):
@@ -199,15 +203,15 @@ def _(predicate: IsInstancePredicate[Any], other: Predicate[Any]) -> bool:
             return False
 
 
-@implies.register(OrPredicate)
+@_implies.register(OrPredicate)
 def _(predicate: OrPredicate[Any], other: Predicate[Any]) -> bool:
     return predicate == other or (implies(predicate.left, other) and implies(predicate.right, other))
 
 
-@implies.register(AllPredicate)
-@implies.register(ListOfPredicate)
-@implies.register(SetOfPredicate)
-@implies.register(FrozenSetOfPredicate)
+@_implies.register(AllPredicate)
+@_implies.register(ListOfPredicate)
+@_implies.register(SetOfPredicate)
+@_implies.register(FrozenSetOfPredicate)
 def _(predicate: Predicate[Any], other: Predicate[Any]) -> bool:
     # Element-wise predicates of the same kind: implied when the element predicate is implied
     return type(predicate) is type(other) and implies(predicate.predicate, other.predicate)  # type: ignore

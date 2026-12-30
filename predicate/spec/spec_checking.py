@@ -74,9 +74,13 @@ def _with_args(args: Mapping[str, Predicate[Any]], spec: Spec) -> SpecResult:
 
 
 def needs_spec_predicate(parameter: Parameter) -> bool:
-    """Return True if the annotation doesn't constrain the parameter, so a spec has to name it."""
+    """Return True if the parameter has no annotation, so a spec has to name it."""
     annotation = parameter.annotation
-    return annotation == parameter.empty or type(annotation) is TypeVar
+    return annotation is parameter.empty
+
+
+def _is_type_var(parameter: Parameter) -> bool:
+    return type(parameter.annotation) is TypeVar
 
 
 def _bound_predicates(parameter: Parameter) -> Iterator[Predicate[Any]]:
@@ -113,7 +117,10 @@ def _check_parameter(
 ) -> Result[Predicate[Any], InvalidSpecError]:
     """Return the predicate for the parameter: the one in the spec, or else the one derived from its annotation."""
     if key in parameters:
-        if not needs_spec_predicate(parameter) and not _narrows_annotation(parameters[key], parameter):
+        # A TypeVar stands for any type its bound allows: the spec picks one, so it needn't narrow the annotation
+        if not (needs_spec_predicate(parameter) or _is_type_var(parameter)) and not _narrows_annotation(
+            parameters[key], parameter
+        ):
             return Error(InvalidSpecError("Spec predicate is not a constrained annotation"))
         return Ok(parameters[key])
     if needs_spec_predicate(parameter):
