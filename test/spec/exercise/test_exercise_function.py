@@ -134,3 +134,59 @@ def _width(s: slice) -> int:
 )
 async def test_exercise_stdlib_annotations(f, collect_all):
     assert len(await collect_all(exercise(f, n=5))) == 5  # generating and calling without error is the check
+
+
+class _Counter:
+    def __init__(self):
+        self.step = 10
+
+    def add(self, x: int) -> int:
+        return x + self.step
+
+    @classmethod
+    def identity(cls, x: int) -> int:
+        return x
+
+    @staticmethod
+    def negate(x: int) -> int:
+        return -x
+
+    async def add_async(self, x: int) -> int:
+        return x + self.step
+
+    def items(self, x: int):
+        yield x
+
+
+@pytest.mark.parametrize(
+    "method, expected",
+    [
+        pytest.param(_Counter().add, lambda x: x + 10, id="bound_method"),
+        pytest.param(_Counter().add_async, lambda x: x + 10, id="async_bound_method"),
+        pytest.param(_Counter.identity, lambda x: x, id="classmethod"),
+        pytest.param(_Counter().identity, lambda x: x, id="classmethod_on_instance"),
+        pytest.param(_Counter.negate, lambda x: -x, id="staticmethod"),
+    ],
+)
+async def test_exercise_method(method, expected, collect_all):
+    # #511: a bound method has its self (or cls) bound, so only the other parameters are generated
+    calls = await collect_all(exercise(method, n=5))
+
+    assert calls
+    assert all(result == expected(x) for (x,), result in calls)
+
+
+async def test_exercise_bound_method_with_spec(collect_all):
+    spec: Spec = {"args": {"x": is_int_p}, "ret": is_int_p}
+
+    calls = await collect_all(exercise(_Counter().add, spec=spec, n=5))
+
+    assert calls
+    assert all(result == x + 10 for (x,), result in calls)
+
+
+async def test_exercise_bound_generator_method(collect_all):
+    calls = await collect_all(exercise(_Counter().items, n=5))
+
+    assert calls
+    assert all(items == [x] for (x,), items in calls)

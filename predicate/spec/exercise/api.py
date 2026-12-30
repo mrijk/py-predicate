@@ -1,7 +1,7 @@
 import inspect
 from collections.abc import AsyncIterator, Callable, Iterator
 from functools import partial
-from types import FunctionType
+from types import FunctionType, MethodType
 from typing import Any
 
 from predicate.is_async_predicate import is_async_p
@@ -21,8 +21,9 @@ def exercise(
     Without a seed one is chosen, and a violation reports it: pass it back to replay the failure.
     """
     seed = new_seed() if seed is None else seed
-    # A partial carries the signature of the function it wraps, so it's exercised like one (#362)
-    is_func = isinstance(f, FunctionType | partial)
+    # A partial carries the signature of the function it wraps, so it's exercised like one (#362); a bound method or
+    # classmethod has its self/cls bound already, so it is too (#511)
+    is_func = isinstance(f, FunctionType | MethodType | partial)
     callable_object: CallableObject = f
     target = f if is_func else callable_object.__call__
     # An async generator function takes the async path too: its items are taken with async for (#380)
