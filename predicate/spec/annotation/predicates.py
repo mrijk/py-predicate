@@ -106,13 +106,14 @@ def _expanding(key: object) -> Iterator[None]:
         _in_progress.reset(token)
 
 
-def _typed_dict_keys(klass: type, hints: Mapping[str, Any]) -> tuple[set[str], set[str]]:
+def _typed_dict_keys(klass: type, hints: Mapping[str, Any]) -> tuple[list[str], list[str]]:
     # Under `from __future__ import annotations` the class can't see NotRequired[...] in its string annotations, so
     # __required_keys__ lists those keys as required; read Required / NotRequired from the resolved hints instead
     optional = set(getattr(klass, "__optional_keys__", frozenset()))
     optional |= {key for key, hint in hints.items() if get_origin(hint) is NotRequired}
     optional -= {key for key, hint in hints.items() if get_origin(hint) is Required}
-    return set(hints) - optional, optional
+    # Generators draw values and sample optional fields in key order. Keep declaration order across hash seeds.
+    return [key for key in hints if key not in optional], [key for key in hints if key in optional]
 
 
 def _typed_dict_predicate(klass: type) -> Predicate[Any]:

@@ -164,6 +164,23 @@ def test_generate_false_typed_dict_violates_predicate(annotation):
     assert_generated_false(predicate)
 
 
+def test_typed_dict_keeps_field_order_for_seeded_generation():
+    class Order(TypedDict):
+        product: str
+        size: NotRequired[int]
+        count: int
+        discount: NotRequired[int]
+        address: str
+        note: NotRequired[str]
+        currency: str
+        gift: NotRequired[bool]
+
+    predicate = annotation_to_predicate(Order)
+
+    assert list(predicate.required) == ["product", "count", "address", "currency"]
+    assert list(predicate.optional) == ["size", "discount", "note", "gift"]
+
+
 def test_exercise_typed_dict_argument_and_return(exercised):
     def rename(config: Config, name: str) -> Config:
         return config | {"name": name}
