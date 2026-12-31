@@ -34,7 +34,7 @@ class ListOfPredicate[T](Predicate[T]):
     @override
     @property
     def klass(self) -> type:
-        return Predicate[self.predicate.klass]  # type: ignore[name-defined]
+        return list
 
     @override
     def explain_failure(self, x: Any, *args: Any, **kwargs: Any) -> Explanation:

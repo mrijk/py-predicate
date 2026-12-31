@@ -29,7 +29,7 @@ class FrozenSetOfPredicate[T](Predicate[T]):
 
     @property
     def klass(self) -> type:
-        return self.predicate.klass
+        return frozenset
 
     @override
     def explain_failure(self, x: Any, *args: Any, **kwargs: Any) -> Explanation:

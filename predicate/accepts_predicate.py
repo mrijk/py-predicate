@@ -1,7 +1,8 @@
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Any, get_origin, override
+from typing import Any, Protocol, get_origin, override
 
+from predicate.implements_protocol_predicate import implements_protocol_p
 from predicate.predicate import Explanation, Predicate
 
 
@@ -17,8 +18,7 @@ class AcceptsPredicate[T](Predicate[type]):
             klass = self.predicate.klass
         except NotImplementedError:
             return True
-        # ponytail: a tuple (from is_instance_p, or the element class of all_p/any_p/set_of_p) accepts every type
-        return isinstance(klass, tuple) or _accepts(x, klass)
+        return _accepts(get_origin(x) or x, klass)
 
     @override
     @property
@@ -35,11 +35,20 @@ class AcceptsPredicate[T](Predicate[type]):
 
 
 def _accepts(x: type, klass: Any) -> bool:
+    if isinstance(klass, tuple):
+        return any(_accepts(x, candidate) for candidate in klass)
     if klass in (Any, type(Any)):
         return True
     if x is bool and klass is int:
         return False
-    return issubclass(x, get_origin(klass) or klass)  # a generic alias such as Predicate[int] can't be used directly
+    origin = get_origin(klass) or klass
+    try:
+        return issubclass(x, origin)
+    except TypeError:
+        # As in is_instance_p, a protocol may require a structural check.
+        if issubclass(origin, Protocol):
+            return implements_protocol_p(origin)(x)
+        raise
 
 
 def accepts_p[T](predicate: Predicate[T]) -> AcceptsPredicate[T]:
