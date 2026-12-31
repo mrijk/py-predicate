@@ -52,7 +52,7 @@ async def _call_async(
 
 
 def _checked(
-    seed: int,
+    reported: str,
     spec: Spec,
     return_p: Predicate[Any],
     item_p: Predicate[Any] | None,
@@ -70,7 +70,7 @@ def _checked(
             case Error(exc):
                 return inputs, unwrap(check_exception(spec, value, exc))
     except SpecViolationError as violation:
-        raise SpecViolationError(f"{violation} (seed={seed})") from violation
+        raise SpecViolationError(f"{violation} ({reported})") from violation
 
 
 type Call = tuple[Arguments, list[object], dict[str, object], Arguments]
@@ -86,32 +86,40 @@ type Check = Callable[[Result[Outcome, Exception], Arguments, Arguments], Exerci
 """Check an outcome against the spec, given the value it was called with and that value's snapshots."""
 
 
+def _reported(seed: int, overload: str | None) -> str:
+    """Return what a violation tells about the run: the seed to replay it, and the overload that was exercised."""
+    return f"seed={seed}" + (f", overload {overload}" if overload else "")
+
+
 def _prepare(
-    target: Callable[..., Any], spec: Spec, n: int, seed: int
+    target: Callable[..., Any], spec: Spec, n: int, seed: int, overload: str | None
 ) -> tuple[Iterator[Call], Predicate[Any] | None, Check]:
     """Return the calls to make, the predicate for a generator's items, and the check for each call's outcome."""
     with seeded(seed):
         return_p, values = generate_values(spec, n)
     sig = resolved_signature(target)
     item_p = yield_predicate(target)
-    return _calls(spec, sig, values), item_p, partial(_checked, seed, spec, return_p, item_p, sig)
+    return _calls(spec, sig, values), item_p, partial(_checked, _reported(seed, overload), spec, return_p, item_p, sig)
 
 
 def run_exercise(
-    f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int, seed: int
+    f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int, seed: int, overload: str | None = None
 ) -> Iterator[ExerciseItem]:
-    """Call f with n generated inputs and check each result; target is what carries f's signature."""
-    calls, item_p, check = _prepare(target, spec, n, seed)
+    """Call f with n generated inputs and check each result; target is what carries f's signature.
+
+    A violation reports the seed and, when f is exercised through one of its overloads, a description of it.
+    """
+    calls, item_p, check = _prepare(target, spec, n, seed, overload)
 
     for value, args, kwargs, old in calls:
         yield check(_call(f, args, kwargs, item_p), value, old)
 
 
 async def async_run_exercise(
-    f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int, seed: int
+    f: Callable[..., Any], target: Callable[..., Any], spec: Spec, n: int, seed: int, overload: str | None = None
 ) -> AsyncIterator[ExerciseItem]:
     """Call f like run_exercise does, for an async f."""
-    calls, item_p, check = _prepare(target, spec, n, seed)
+    calls, item_p, check = _prepare(target, spec, n, seed, overload)
 
     for value, args, kwargs, old in calls:
         yield check(await _call_async(f, args, kwargs, item_p), value, old)
