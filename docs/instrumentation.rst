@@ -369,7 +369,7 @@ Overloaded functions
 
 A function typed with ``typing.overload`` whose implementation has no annotations can't be exercised from the
 implementation alone. ``exercise`` then uses the overloads: each one is a separate contract, so it derives a spec from
-every overload and exercises the function with the inputs of each of them, splitting ``n`` as equally as possible.
+every overload and exercises the function ``n`` times with the inputs of each of them, so ``n`` calls per overload.
 
 .. code-block:: python
 
@@ -382,7 +382,7 @@ every overload and exercises the function with the inputs of each of them, split
     def double(x):
         return x * 2
 
-    list(exercise(double, n=4))  # two calls with an int, two with a str
+    list(exercise(double, n=4))  # 8 calls: four with an int, four with a str
 
 An int is only checked against ``int``, and a str against ``str``. A violation names the overload that was exercised.
 An overload with an unannotated parameter is skipped with an ``UnresolvedAnnotationWarning``. The overloads are not used

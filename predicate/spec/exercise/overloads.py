@@ -13,8 +13,8 @@ from predicate.spec.exercise.runner import async_run_exercise, run_exercise
 from predicate.spec.hints import resolved_signature
 from predicate.spec.spec import Spec, SpecResult, UnresolvedAnnotationWarning
 
-type Plan = tuple[Callable[..., Any], Spec, int]
-"""An overload (it carries the signature), the spec derived from it and the number of calls it gets."""
+type Plan = tuple[Callable[..., Any], Spec]
+"""An overload (it carries the signature) and the spec derived from it."""
 
 
 def _describe(overload: Callable[..., Any]) -> str:
@@ -36,28 +36,26 @@ def _usable(overload: Callable[..., Any], derive: Callable[[Callable[..., Any]],
             return None
 
 
-def overload_plans(f: Callable[..., Any], derive: Callable[[Callable[..., Any]], SpecResult], n: int) -> list[Plan]:
-    """Return the overloads of f a spec can be derived for, each with its share of the n calls.
-
-    The shares are as equal as possible, so with n >= the number of overloads each of them is called.
-    """
+def overload_plans(f: Callable[..., Any], derive: Callable[[Callable[..., Any]], SpecResult]) -> list[Plan]:
+    """Return the overloads of f a spec can be derived for, each with that spec."""
     derived = [(overload, _usable(overload, derive)) for overload in _overloads(f)]
-    usable = [(overload, spec) for overload, spec in derived if spec is not None]
-    return [(overload, spec, n // len(usable) + (i < n % len(usable))) for i, (overload, spec) in enumerate(usable)]
+    return [(overload, spec) for overload, spec in derived if spec is not None]
 
 
-def exercise_overloads(f: Callable[..., Any], plans: list[Plan], seed: int) -> Iterator[ExerciseItem]:
-    """Call f for the inputs of each overload and check the results against that overload's spec.
+def exercise_overloads(f: Callable[..., Any], plans: list[Plan], n: int, seed: int) -> Iterator[ExerciseItem]:
+    """Call f n times for the inputs of each overload and check the results against that overload's spec.
 
     Every overload is exercised with the same seed, so a failure replays from the one seed it reports.
     """
     return chain.from_iterable(
-        run_exercise(f, overload, spec, share, seed, _describe(overload)) for overload, spec, share in plans
+        run_exercise(f, overload, spec, n, seed, _describe(overload)) for overload, spec in plans
     )
 
 
-async def async_exercise_overloads(f: Callable[..., Any], plans: list[Plan], seed: int) -> AsyncIterator[ExerciseItem]:
+async def async_exercise_overloads(
+    f: Callable[..., Any], plans: list[Plan], n: int, seed: int
+) -> AsyncIterator[ExerciseItem]:
     """Call f like exercise_overloads does, for an async f."""
-    for overload, spec, share in plans:
-        async for item in async_run_exercise(f, overload, spec, share, seed, _describe(overload)):
+    for overload, spec in plans:
+        async for item in async_run_exercise(f, overload, spec, n, seed, _describe(overload)):
             yield item

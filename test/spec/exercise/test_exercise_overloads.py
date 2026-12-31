@@ -93,16 +93,11 @@ async def test_exercise_overloads_keep_the_input_and_return_types_together(colle
 
 
 @pytest.mark.parametrize("n", [0, 1, 2, 5, 10])
-async def test_exercise_overloads_make_n_calls(n, collect_all):
+async def test_exercise_overloads_make_n_calls_for_each_overload(n, collect_all):
     calls = await collect_all(exercise(double, n=n))
 
-    assert len(calls) == n
-
-
-async def test_exercise_overloads_call_each_overload_when_n_allows(collect_all):
-    calls = await collect_all(exercise(double, n=2))
-
-    assert {type(x) for (x,), _ in calls} == {int, str}
+    assert len([x for (x,), _ in calls if isinstance(x, int)]) == n
+    assert len([x for (x,), _ in calls if isinstance(x, str)]) == n
 
 
 async def test_exercise_overloads_replay_with_a_seed(collect_all):
