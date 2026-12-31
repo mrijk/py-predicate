@@ -3,10 +3,13 @@
 import types
 from collections.abc import Iterator
 from typing import (
+    Annotated,
     Any,
     Final,
     ForwardRef,
+    Literal,
     TypeVar,
+    Union,
     get_args,
     get_origin,
 )
@@ -21,8 +24,19 @@ from predicate.spec.hints import resolve_or_any
 
 
 def resolve(arg: Any, module_name: str, owner: str) -> Any:
-    """Resolve a string or ForwardRef annotation (Any if it can't be); other annotations stay as they are."""
-    return resolve_or_any(arg, module_name, owner) if isinstance(arg, str | ForwardRef) else arg
+    """Resolve strings and ForwardRefs, including ones nested in a generic alias (Any if unresolvable)."""
+    if isinstance(arg, str | ForwardRef):
+        return resolve_or_any(arg, module_name, owner)
+    origin = get_origin(arg)
+    if origin is None or origin in (Annotated, Literal):
+        return arg
+    raw_args = get_args(arg)
+    args = tuple(resolve(value, module_name, owner) for value in raw_args)
+    if args == raw_args:
+        return arg
+    if origin in union_origins:
+        return Union[args]  # noqa: UP007  Union of a tuple; a single member stays itself
+    return origin[args]
 
 
 def bound_owner(type_var: TypeVar) -> str:

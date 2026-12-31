@@ -6,6 +6,7 @@ from typing import Any
 import pytest
 from more_itertools import take
 
+from predicate.spec.annotation import annotation_to_predicate
 from predicate.spec.exercise import exercise
 from predicate.spec.hints import resolved_signature, type_checking_namespace
 from predicate.spec.spec import UnresolvedAnnotationWarning
@@ -197,3 +198,53 @@ def test_exercise_type_checking_only_class_is_any(f, message):
         values = list(exercise(f, n=3))
 
     assert len(values) == 3
+
+
+def test_exercise_type_var_bound_with_nested_forward_ref(tmp_path, monkeypatch):
+    package = tmp_path / "pkg350"
+    package.mkdir()
+    (package / "__init__.py").write_text("")
+    (package / "types_.py").write_text(
+        "from typing import TYPE_CHECKING, Union\n"
+        "if TYPE_CHECKING:\n"
+        "    from fractions import Fraction\n"
+        "Number = Union[int, 'Fraction']\n"
+        "Items = list['Fraction']\n"
+    )
+    (package / "use.py").write_text(
+        "from typing import TypeVar\n"
+        "from pkg350.types_ import Items, Number\n"
+        "T = TypeVar('T', bound=Number)\n"
+        "ItemsT = TypeVar('ItemsT', bound=Items)\n"
+        "def consume(x: T) -> int:\n"
+        "    return 0\n"
+    )
+    monkeypatch.syspath_prepend(tmp_path)
+    from pkg350 import use  # type: ignore[import-not-found]  # noqa: PLC0415
+
+    predicate = annotation_to_predicate(use.T)
+    items_predicate = annotation_to_predicate(use.ItemsT)
+
+    assert predicate(1)
+    assert predicate(Fraction(1, 2))
+    assert not predicate("not a number")
+    assert items_predicate([Fraction(1, 2)])
+    assert not items_predicate([1])
+    assert len(list(exercise(use.consume, n=3))) == 3
+
+
+def test_unresolvable_nested_type_var_bound_is_any(tmp_path, monkeypatch):
+    package = tmp_path / "pkg350b"
+    package.mkdir()
+    (package / "__init__.py").write_text("")
+    (package / "types_.py").write_text("from typing import Union\nNumber = Union[int, 'Missing']\n")
+    (package / "use.py").write_text(
+        "from typing import TypeVar\nfrom pkg350b.types_ import Number\nT = TypeVar('T', bound=Number)\n"
+    )
+    monkeypatch.syspath_prepend(tmp_path)
+    from pkg350b import use  # type: ignore[import-not-found]  # noqa: PLC0415
+
+    with pytest.warns(UnresolvedAnnotationWarning, match="'Missing' in the bound of TypeVar T"):
+        predicate = annotation_to_predicate(use.T)
+
+    assert predicate("anything")
