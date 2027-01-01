@@ -90,8 +90,6 @@ from predicate.generator.helpers import (
     random_strings,
     random_strings_greater,
     random_strings_lower,
-    random_uuids,
-    random_uuids_between,
     random_values_of_type,
     sample_optional_fields,
     satisfying,
@@ -101,6 +99,7 @@ from predicate.generator.helpers import (
     values_or_nothing,
     with_parameters,
 )
+from predicate.generator.random_stdlib import random_uuids, random_uuids_between
 from predicate.gt_predicate import GtPredicate
 from predicate.has_key_predicate import HasKeyPredicate
 from predicate.has_length_predicate import HasLengthPredicate
