@@ -2,7 +2,7 @@ import keyword
 import sys
 from datetime import datetime
 from inspect import Parameter, Signature, isfunction, signature
-from types import FrameType
+from types import FrameType, ModuleType
 from typing import Any, TypeVar
 from uuid import UUID
 
@@ -196,6 +196,21 @@ def test_generate_true_is_instance_frame():
 
     assert values
     assert all(isinstance(frame, FrameType) for frame in values)
+
+
+def test_exercise_gives_each_call_a_fresh_module(monkeypatch):
+    def identity(module: ModuleType) -> ModuleType:
+        return module
+
+    # Even a fresh module must not share a name with a loaded one: instrument_module looks it up by name.
+    loaded = first(generate_true(is_instance_p(ModuleType)))
+    monkeypatch.setitem(sys.modules, loaded.__name__, loaded)
+    modules = [result for _, result in exercise(identity, n=5, seed=27)]
+
+    assert len(set(modules)) == 5
+    for module in modules:
+        assert module.__name__ not in sys.modules
+        assert any(isfunction(f) and f.__module__ == module.__name__ for f in vars(module).values())
 
 
 def test_random_values_of_type_is_exercisable():

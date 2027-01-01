@@ -280,7 +280,7 @@ def _constructible_classes(klass: Any) -> list[Any]:
 
 
 def _all_subclasses(klass: type) -> list[type]:
-    # ponytail: only subclasses that are already imported, like random_modules
+    # ponytail: only subclasses that are already imported
     direct: list[type] = type.__subclasses__(klass)  # not klass.__subclasses__(): that is unbound for type itself
     return list(dict.fromkeys(chain(direct, *(_all_subclasses(subclass) for subclass in direct))))
 
