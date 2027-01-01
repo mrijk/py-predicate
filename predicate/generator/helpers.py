@@ -512,10 +512,9 @@ def random_frames() -> Iterator[types.FrameType]:
 
 def random_modules() -> Iterator[types.ModuleType]:
     """Yield a fresh, unregistered module with a generated function for each input."""
-    for index, func in enumerate(random_functions()):
-        name = f"generated_{index}"
-        if name in sys.modules:  # instrument_module looks up the function's module by name
-            continue
+    # A name in sys.modules is skipped: instrument_module looks up the function's module by name
+    names = (name for index in count() if (name := f"generated_{index}") not in sys.modules)
+    for name, func in zip(names, random_functions(), strict=False):
         module = types.ModuleType(name)
         func.__module__ = name
         module.__dict__[func.__name__] = func
