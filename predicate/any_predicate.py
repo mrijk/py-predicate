@@ -28,7 +28,7 @@ class AnyPredicate[T](Predicate[T]):
     @override
     @property
     def klass(self) -> type:
-        return self.predicate.klass
+        return Iterable
 
     @override
     @property

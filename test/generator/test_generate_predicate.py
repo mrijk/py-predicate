@@ -140,11 +140,13 @@ def test_generate_set_of_predicate(klass):
 
     assert predicates
 
-    is_klass_predicate = is_predicate_of_p(klass)
+    is_element_predicate = is_predicate_of_p(klass)
+    is_set_predicate = is_predicate_of_p(set)
 
     # invariants over generated samples
     assert all(isinstance(predicate, predicate_type) for predicate in predicates)
-    assert all(is_klass_predicate(predicate) for predicate in predicates)
+    assert all(is_set_predicate(predicate) for predicate in predicates)
+    assert all(is_element_predicate(predicate.predicate) for predicate in predicates)
 
 
 @pytest.mark.parametrize(
